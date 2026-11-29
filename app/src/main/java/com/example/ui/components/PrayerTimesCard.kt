@@ -1,0 +1,243 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.model.PrayerTimesData
+import com.example.ui.theme.EmeraldDark
+import com.example.ui.theme.EmeraldLight
+import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.GoldAccent
+
+@Composable
+fun PrayerTimesCard(
+    prayerData: PrayerTimesData,
+    modifier: Modifier = Modifier,
+    onOpenSettings: (() -> Unit)? = null
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("prayer_times_card"),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(EmeraldDark, EmeraldPrimary, EmeraldLight)
+                    )
+                )
+                .border(1.dp, GoldAccent.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
+                .padding(18.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Header: Location & Dates & Settings Button
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .then(
+                                if (onOpenSettings != null) {
+                                    Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable { onOpenSettings() }
+                                        .padding(vertical = 2.dp)
+                                } else Modifier
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.LocationOn,
+                            contentDescription = "الموقع",
+                            tint = GoldAccent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = prayerData.locationName,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        )
+                        if (onOpenSettings != null) {
+                            Icon(
+                                imageVector = Icons.Default.EditLocationAlt,
+                                contentDescription = "تعديل الموقع",
+                                tint = GoldAccent.copy(alpha = 0.8f),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Surface(
+                            color = GoldAccent.copy(alpha = 0.2f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = prayerData.hijriDateFormatted,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = GoldAccent
+                                ),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+
+                        if (onOpenSettings != null) {
+                            IconButton(
+                                onClick = onOpenSettings,
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .testTag("prayer_settings_icon_button")
+                            ) {
+                                Surface(
+                                    color = Color.White.copy(alpha = 0.15f),
+                                    shape = CircleShape,
+                                    modifier = Modifier.fillMaxSize()
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Tune,
+                                            contentDescription = "إعدادات المواقيت",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Next Prayer Countdown Banner
+                Surface(
+                    color = Color.White.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.NotificationsActive,
+                                contentDescription = "الصلاة القادمة",
+                                tint = GoldAccent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "الصلاة القادمة: صلاة ${prayerData.nextPrayerName}",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AccessTime,
+                                contentDescription = "الوقت المتبقي",
+                                tint = Color.White.copy(alpha = 0.8f),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = prayerData.timeRemainingFormatted,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = Color.White.copy(alpha = 0.9f)
+                                )
+                            )
+                        }
+                    }
+                }
+
+                // 6 Prayer Times Horizontal Grid (Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    prayerData.allPrayers.forEach { item ->
+                        val isNext = item.isNext
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 2.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (isNext) GoldAccent.copy(alpha = 0.28f)
+                                    else if (item.isPassed) Color.Black.copy(alpha = 0.15f)
+                                    else Color.White.copy(alpha = 0.08f)
+                                )
+                                .border(
+                                    width = if (isNext) 1.5.dp else 0.dp,
+                                    color = if (isNext) GoldAccent else Color.Transparent,
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                                .padding(vertical = 8.dp, horizontal = 2.dp)
+                        ) {
+                            Text(
+                                text = item.nameArabic,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
+                                    fontSize = 11.sp,
+                                    color = if (isNext) GoldAccent else Color.White.copy(alpha = 0.85f)
+                                )
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = item.timeFormatted,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 11.sp,
+                                    color = if (isNext) Color.White else Color.White.copy(alpha = 0.95f)
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

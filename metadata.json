@@ -1,0 +1,7 @@
+{
+  "name": "ترتيلي",
+  "description": "تطبيق ديني إسلامي شامل يضم المصحف الشريف بتصفح واقعي، إذاعة القرآن الكريم، قراء العالم الإسلامي، الأذكار، منتدى الأسئلة الدينية، ومواقيت الصلاة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+

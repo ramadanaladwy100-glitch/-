@@ -1,0 +1,688 @@
+package com.example.ui.screens
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.R
+import com.example.data.model.PlayerState
+import com.example.ui.components.InteractiveTasbeehWidget
+import com.example.ui.components.PrayerTimesCard
+import com.example.ui.theme.*
+import com.example.ui.viewmodel.AppNavTab
+import com.example.ui.viewmodel.TarteeliViewModel
+
+@Composable
+fun HomeScreen(
+    viewModel: TarteeliViewModel,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val prayerData by viewModel.prayerTimes.collectAsState()
+    val todayDua by viewModel.todayDua.collectAsState()
+    val userStats by viewModel.userStats.collectAsState()
+    val tasbeehPreset by viewModel.activeTasbeehPreset.collectAsState()
+    val tasbeehCount by viewModel.currentTasbeehCount.collectAsState()
+    val playbackState by viewModel.playbackState.collectAsState()
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp)
+            .testTag("home_screen"),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 90.dp)
+    ) {
+        // Welcome Header with Hero Banner
+        item {
+            Card(
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.fillMaxWidth().testTag("hero_banner_card"),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_quran_hero),
+                        contentDescription = "المصحف الشريف",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+
+                    // Gradient Overlay
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, Color(0xCC08261C), Color(0xF504140E))
+                                )
+                            )
+                    )
+
+                    // Text Content
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Surface(
+                            color = GoldAccent.copy(alpha = 0.9f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = "تطبيق ترتيلي المبارك",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF2A1E00)
+                                ),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                            )
+                        }
+
+                        Column {
+                            Text(
+                                text = "أهلاً بك في رحاب القرآن الكريم",
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            )
+                            Text(
+                                text = "${prayerData.gregorianDateFormatted} • ${prayerData.hijriDateFormatted}",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = GoldAccent.copy(alpha = 0.95f),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5 Prayer Times Card
+        item {
+            PrayerTimesCard(
+                prayerData = prayerData,
+                onOpenSettings = { viewModel.openPrayerSettings() }
+            )
+        }
+
+        // Daily Wird & Continue Reading Card
+        item {
+            val stats = userStats
+            val targetPages = stats?.dailyWirdTargetPages ?: 10
+            val readPages = stats?.todayWirdPagesRead ?: 4
+            val lastSurah = stats?.lastReadSurahName ?: "الكهف"
+            val lastPage = stats?.lastReadPageNumber ?: 293
+            val progressPercent = (readPages.toFloat() / targetPages.toFloat()).coerceIn(0f, 1f)
+
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                modifier = Modifier.fillMaxWidth().testTag("daily_wird_card")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(EmeraldPrimary.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MenuBook,
+                                    contentDescription = null,
+                                    tint = EmeraldPrimary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = "الورد اليومي للقرآن الكريم",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                )
+                                Text(
+                                    text = "أنجزت $readPages من أصل $targetPages صفحات اليوم",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        // +1 Page Quick Action
+                        Button(
+                            onClick = {
+                                viewModel.incrementWirdPage()
+                                Toast.makeText(context, "تمت إضافة صفحة للورد اليومي 🌿", Toast.LENGTH_SHORT).show()
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                            modifier = Modifier.testTag("increment_wird_btn")
+                        ) {
+                            Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("+ صفحة", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    // Progress Bar
+                    LinearProgressIndicator(
+                        progress = { progressPercent },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(10.dp)
+                            .clip(CircleShape),
+                        color = EmeraldPrimary,
+                        trackColor = EmeraldPrimary.copy(alpha = 0.15f)
+                    )
+
+                    // Continue Reading Action Banner
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                viewModel.goToPage(lastPage)
+                                viewModel.setTab(AppNavTab.QURAN)
+                            }
+                            .testTag("continue_reading_btn")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Bookmark,
+                                    contentDescription = null,
+                                    tint = GoldAccent,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "واصل القراءة: سورة $lastSurah (صفحة $lastPage)",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Default.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Live Cairo Quran Radio Banner
+        item {
+            val isPlayingCairo = playbackState.isLiveRadio && playbackState.state == PlayerState.PLAYING
+
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth().testTag("cairo_radio_quick_card"),
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(EmeraldDark, EmeraldPrimary)
+                            )
+                        )
+                        .border(1.dp, GoldAccent.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+                        .padding(18.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(CircleShape)
+                                    .background(GoldAccent.copy(alpha = 0.25f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Radio,
+                                    contentDescription = null,
+                                    tint = GoldAccent,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = "إذاعة القرآن الكريم من القاهرة",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                )
+                                Text(
+                                    text = if (isPlayingCairo) "● جاري البث المباشر الآن" else "بث مباشر رسمي ٢٤ ساعة",
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = if (isPlayingCairo) GoldLight else Color.White.copy(alpha = 0.8f)
+                                    )
+                                )
+                            }
+                        }
+
+                        IconButton(
+                            onClick = {
+                                if (isPlayingCairo) viewModel.togglePlayPause() else viewModel.playCairoRadio()
+                            },
+                            modifier = Modifier
+                                .size(44.dp)
+                                .background(GoldAccent, CircleShape)
+                                .testTag("play_cairo_radio_btn")
+                        ) {
+                            Icon(
+                                imageVector = if (isPlayingCairo) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = if (isPlayingCairo) "إيقاف" else "تشغيل الإذاعة",
+                                tint = Color(0xFF2B1D00),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Quick Shortcuts Grid
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "الأقسام والخدمات السريعة",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickShortcutItem(
+                        title = "المصحف الشريف",
+                        subtitle = "تصفح كتابي واقعي",
+                        icon = Icons.Default.AutoStories,
+                        color = EmeraldPrimary,
+                        modifier = Modifier.weight(1f),
+                        onClick = { viewModel.setTab(AppNavTab.QURAN) }
+                    )
+                    QuickShortcutItem(
+                        title = "كبار القرّاء",
+                        subtitle = "مصر والعالم الإسلامي",
+                        icon = Icons.Default.Headphones,
+                        color = Color(0xFF8D5B18),
+                        modifier = Modifier.weight(1f),
+                        onClick = { viewModel.setTab(AppNavTab.AUDIO) }
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickShortcutItem(
+                        title = "الأحاديث والسيرة",
+                        subtitle = "البخاري ومسلم والسيرة",
+                        icon = Icons.Default.AutoStories,
+                        color = Color(0xFFC5A059),
+                        modifier = Modifier.weight(1f),
+                        onClick = { viewModel.setTab(AppNavTab.HADITH) }
+                    )
+                    QuickShortcutItem(
+                        title = "الأذكار اليومية",
+                        subtitle = "الصباح والمساء والنوم",
+                        icon = Icons.Default.WbSunny,
+                        color = Color(0xFF0F6E56),
+                        modifier = Modifier.weight(1f),
+                        onClick = { viewModel.setTab(AppNavTab.AZKAR) }
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickShortcutItem(
+                        title = "الأسئلة الدينية",
+                        subtitle = "منتدى وتدبر ديني",
+                        icon = Icons.Default.Forum,
+                        color = Color(0xFF28547A),
+                        modifier = Modifier.weight(1f),
+                        onClick = { viewModel.setTab(AppNavTab.COMMUNITY) }
+                    )
+                    QuickShortcutItem(
+                        title = "الختمات والإحصاء",
+                        subtitle = "متابعة الورد والختمة",
+                        icon = Icons.Default.Analytics,
+                        color = Color(0xFF1B5E20),
+                        modifier = Modifier.weight(1f),
+                        onClick = { viewModel.setTab(AppNavTab.STATS) }
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickShortcutItem(
+                        title = "إعدادات المواقيت",
+                        subtitle = "الدولة والمدينة والـ GPS",
+                        icon = Icons.Default.Tune,
+                        color = Color(0xFF9C411A),
+                        modifier = Modifier.weight(1f),
+                        onClick = { viewModel.openPrayerSettings() }
+                    )
+                    QuickShortcutItem(
+                        title = "تحديث فوري",
+                        subtitle = "مزامنة Aladhan API",
+                        icon = Icons.Default.Sync,
+                        color = EmeraldPrimary,
+                        modifier = Modifier.weight(1f),
+                        onClick = { viewModel.refreshPrayerTimes() }
+                    )
+                }
+            }
+        }
+
+        // Featured Hadith Card
+        item {
+            val dailyHadith = viewModel.hadithOfTheDay
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, GoldAccent.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
+                    .clickable { viewModel.setTab(AppNavTab.HADITH) }
+                    .testTag("home_daily_hadith_card")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AutoStories,
+                                contentDescription = null,
+                                tint = GoldAccent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "حديث نبوي شريف",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = EmeraldPrimary
+                                )
+                            )
+                        }
+
+                        Surface(
+                            color = GoldAccent.copy(alpha = 0.15f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = dailyHadith.grade,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = GoldAccent
+                                ),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = dailyHadith.matn,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 24.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = dailyHadith.reference,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        TextButton(
+                            onClick = { viewModel.setTab(AppNavTab.HADITH) },
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text(
+                                text = "قراءة الشرح والسيرة 🌿",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = EmeraldPrimary
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Interactive Tasbeeh Counter
+        item {
+            InteractiveTasbeehWidget(
+                currentCount = tasbeehCount,
+                preset = tasbeehPreset,
+                onTap = { viewModel.tapTasbeeh() },
+                onReset = { viewModel.resetTasbeeh() }
+            )
+        }
+
+        // Dua of the Day Card
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                modifier = Modifier.fillMaxWidth().testTag("dua_of_the_day_card")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Favorite,
+                                contentDescription = null,
+                                tint = GoldAccent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "دعاء اليوم (${todayDua.dayOfWeek})",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = EmeraldPrimary
+                                )
+                            )
+                        }
+
+                        IconButton(
+                            onClick = {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                val clip = ClipData.newPlainText(
+                                    "دعاء اليوم",
+                                    "${todayDua.arabicText}\n[${todayDua.source}]\n- عبر تطبيق ترتيلي"
+                                )
+                                clipboard.setPrimaryClip(clip)
+                                Toast.makeText(context, "تم نسخ دعاء اليوم", Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(imageVector = Icons.Default.ContentCopy, contentDescription = "نسخ الدعاء", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+
+                    Text(
+                        text = "« ${todayDua.arabicText} »",
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 28.sp,
+                            textAlign = TextAlign.Center
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(EmeraldPrimary.copy(alpha = 0.05f))
+                            .padding(14.dp)
+                    )
+
+                    Text(
+                        text = todayDua.source,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickShortcutItem(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { onClick() },
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp,
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(color.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}

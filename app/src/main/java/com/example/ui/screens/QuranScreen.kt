@@ -1,0 +1,622 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import com.example.data.model.Ayah
+import com.example.data.model.Surah
+import com.example.data.quran.QuranDataProvider
+import com.example.ui.components.QuranBookPageView
+import com.example.ui.components.ShareAyahDialog
+import com.example.ui.components.TafsirBottomSheet
+import com.example.ui.theme.EmeraldDark
+import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.GoldAccent
+import com.example.ui.theme.QuranReadingMode
+import com.example.ui.viewmodel.TarteeliViewModel
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun QuranScreen(
+    viewModel: TarteeliViewModel,
+    modifier: Modifier = Modifier
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val currentPage by viewModel.currentPage.collectAsState()
+    val readingMode by viewModel.quranReadingMode.collectAsState()
+    val fontSize by viewModel.quranFontSize.collectAsState()
+    val selectedAyahForTafsir by viewModel.selectedAyahForTafsir.collectAsState()
+    val shareAyahItem by viewModel.shareAyahItem.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsState()
+    val searchResults by viewModel.searchResults.collectAsState()
+    val bookmarks by viewModel.bookmarks.collectAsState()
+
+    var showIndexDialog by remember { mutableStateOf(false) }
+    var showSearchDialog by remember { mutableStateOf(false) }
+    var showJumpPageDialog by remember { mutableStateOf(false) }
+    var selectedIndexTab by remember { mutableStateOf(0) } // 0: Surahs, 1: Juz, 2: Bookmarks
+
+    val pagerState = rememberPagerState(
+        initialPage = currentPage - 1,
+        pageCount = { 604 }
+    )
+
+    // Sync pager when page changes externally
+    LaunchedEffect(currentPage) {
+        if (pagerState.currentPage != currentPage - 1) {
+            pagerState.scrollToPage(currentPage - 1)
+        }
+    }
+
+    // Sync viewModel when user swipes pages
+    LaunchedEffect(pagerState.currentPage) {
+        viewModel.goToPage(pagerState.currentPage + 1)
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    val pageData = viewModel.quranRepo.getPage(currentPage)
+                    Column {
+                        Text(
+                            text = "سورة ${pageData.surahName}",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Text(
+                            text = "الجزء ${pageData.juzNumber} • صفحة $currentPage من ٦٠٤",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
+                actions = {
+                    // Index (فهرس)
+                    IconButton(
+                        onClick = { showIndexDialog = true },
+                        modifier = Modifier.testTag("quran_index_btn")
+                    ) {
+                        Icon(imageVector = Icons.Default.MenuBook, contentDescription = "فهرس السور والأجزاء", tint = EmeraldPrimary)
+                    }
+
+                    // Search (بحث)
+                    IconButton(
+                        onClick = { showSearchDialog = true },
+                        modifier = Modifier.testTag("quran_search_btn")
+                    ) {
+                        Icon(imageVector = Icons.Default.Search, contentDescription = "بحث في القرآن", tint = EmeraldPrimary)
+                    }
+
+                    // Reading Mode (ليلي / ورقي / نهاري)
+                    IconButton(
+                        onClick = {
+                            val nextMode = when (readingMode) {
+                                QuranReadingMode.LIGHT -> QuranReadingMode.SEPIA
+                                QuranReadingMode.SEPIA -> QuranReadingMode.DARK
+                                QuranReadingMode.DARK -> QuranReadingMode.LIGHT
+                            }
+                            viewModel.setQuranReadingMode(nextMode)
+                        },
+                        modifier = Modifier.testTag("reading_mode_btn")
+                    ) {
+                        Icon(
+                            imageVector = when (readingMode) {
+                                QuranReadingMode.LIGHT -> Icons.Default.WbSunny
+                                QuranReadingMode.SEPIA -> Icons.Default.AutoStories
+                                QuranReadingMode.DARK -> Icons.Default.DarkMode
+                            },
+                            contentDescription = "وضع القراءة",
+                            tint = GoldAccent
+                        )
+                    }
+
+                    // Zoom Controls
+                    IconButton(onClick = { viewModel.changeQuranFontSize(2f) }) {
+                        Icon(imageVector = Icons.Default.ZoomIn, contentDescription = "تكبير الخط")
+                    }
+                    IconButton(onClick = { viewModel.changeQuranFontSize(-2f) }) {
+                        Icon(imageVector = Icons.Default.ZoomOut, contentDescription = "تصغير الخط")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            )
+        },
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("quran_screen")
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(bottom = 70.dp)
+        ) {
+            // Horizontal Real Page Turning Book Pager
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                beyondViewportPageCount = 1
+            ) { pageIndex ->
+                val pageData = viewModel.quranRepo.getPage(pageIndex + 1)
+                QuranBookPageView(
+                    page = pageData,
+                    readingMode = readingMode,
+                    fontSizeSp = fontSize,
+                    onAyahClick = { ayah ->
+                        viewModel.selectAyahForTafsir(ayah)
+                    }
+                )
+            }
+
+            // Quick Page Jump Float Floating Bar
+            Surface(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                shape = RoundedCornerShape(20.dp),
+                shadowElevation = 6.dp,
+                border = androidx.compose.foundation.BorderStroke(1.dp, GoldAccent.copy(alpha = 0.3f)),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 12.dp)
+                    .clickable { showJumpPageDialog = true }
+                    .testTag("jump_page_badge")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(imageVector = Icons.Default.ImportContacts, contentDescription = null, tint = GoldAccent, modifier = Modifier.size(16.dp))
+                    Text(
+                        text = "الصفحة $currentPage (اضغط للانتقال السريع)",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                    )
+                }
+            }
+        }
+    }
+
+    // Tafsir Bottom Sheet
+    if (selectedAyahForTafsir != null) {
+        TafsirBottomSheet(
+            ayah = selectedAyahForTafsir,
+            onDismiss = { viewModel.selectAyahForTafsir(null) },
+            onBookmark = { ayah ->
+                viewModel.addBookmark(ayah)
+            },
+            onShareAyah = { ayah ->
+                viewModel.selectAyahForTafsir(null)
+                viewModel.setShareAyah(ayah)
+            }
+        )
+    }
+
+    // Share Ayah Dialog
+    if (shareAyahItem != null) {
+        ShareAyahDialog(
+            ayah = shareAyahItem,
+            onDismiss = { viewModel.setShareAyah(null) }
+        )
+    }
+
+    // Quran Index Dialog (Surahs, Juz, Bookmarks)
+    if (showIndexDialog) {
+        Dialog(onDismissRequest = { showIndexDialog = false }) {
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.85f)
+                    .testTag("quran_index_dialog"),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp)
+                ) {
+                    // Header
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "فهرس القرآن الكريم",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = EmeraldPrimary
+                            )
+                        )
+                        IconButton(onClick = { showIndexDialog = false }) {
+                            Icon(imageVector = Icons.Default.Close, contentDescription = "إغلاق")
+                        }
+                    }
+
+                    // Index Tabs
+                    TabRow(
+                        selectedTabIndex = selectedIndexTab,
+                        containerColor = Color.Transparent,
+                        contentColor = EmeraldPrimary,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    ) {
+                        Tab(
+                            selected = selectedIndexTab == 0,
+                            onClick = { selectedIndexTab = 0 },
+                            text = { Text("السور (١١٤)") }
+                        )
+                        Tab(
+                            selected = selectedIndexTab == 1,
+                            onClick = { selectedIndexTab = 1 },
+                            text = { Text("الأجزاء (٣٠)") }
+                        )
+                        Tab(
+                            selected = selectedIndexTab == 2,
+                            onClick = { selectedIndexTab = 2 },
+                            text = { Text("العلامات (${bookmarks.size})") }
+                        )
+                    }
+
+                    // Content
+                    when (selectedIndexTab) {
+                        0 -> {
+                            // Surahs List
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                items(QuranDataProvider.surahList) { surah ->
+                                    Surface(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable {
+                                                viewModel.goToSurah(surah.number)
+                                                showIndexDialog = false
+                                            },
+                                        color = if (surah.number == viewModel.currentSurahNumber.value) EmeraldPrimary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(32.dp)
+                                                        .clip(CircleShape)
+                                                        .background(GoldAccent.copy(alpha = 0.2f)),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = "${surah.number}",
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = GoldAccent
+                                                        )
+                                                    )
+                                                }
+                                                Column {
+                                                    Text(
+                                                        text = "سورة ${surah.name}",
+                                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                                    )
+                                                    Text(
+                                                        text = "${surah.revelationType} • ${surah.versesCount} آية",
+                                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+
+                                            Text(
+                                                text = "ص ${surah.startPage}",
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = EmeraldPrimary
+                                                )
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        1 -> {
+                            // Juz List
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                items(QuranDataProvider.juzList) { juz ->
+                                    Surface(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable {
+                                                viewModel.goToPage(juz.startPage)
+                                                showIndexDialog = false
+                                            },
+                                        color = MaterialTheme.colorScheme.surfaceVariant
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column {
+                                                Text(
+                                                    text = juz.nameArabic,
+                                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                                )
+                                                Text(
+                                                    text = "يبدأ بسورة ${juz.startSurah}",
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            Text(
+                                                text = "ص ${juz.startPage}",
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = EmeraldPrimary
+                                                )
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        2 -> {
+                            // Bookmarks
+                            if (bookmarks.isEmpty()) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Icon(imageVector = Icons.Default.BookmarkBorder, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text("لا توجد علامات مرجعية محفوظة بعد", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    items(bookmarks) { bookmark ->
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable {
+                                                    viewModel.goToPage(bookmark.pageNumber)
+                                                    showIndexDialog = false
+                                                },
+                                            color = MaterialTheme.colorScheme.surfaceVariant
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(12.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                ) {
+                                                    Icon(imageVector = Icons.Default.Bookmark, contentDescription = null, tint = GoldAccent)
+                                                    Column {
+                                                        Text(
+                                                            text = "سورة ${bookmark.surahName} (الآية ${bookmark.ayahNumber})",
+                                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                                        )
+                                                        Text(
+                                                            text = "صفحة ${bookmark.pageNumber}",
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
+                                                }
+
+                                                IconButton(onClick = { viewModel.deleteBookmark(bookmark.id) }) {
+                                                    Icon(imageVector = Icons.Default.Delete, contentDescription = "حذف العلامة", tint = MaterialTheme.colorScheme.error)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Search Dialog
+    if (showSearchDialog) {
+        Dialog(onDismissRequest = { showSearchDialog = false }) {
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.85f)
+                    .testTag("quran_search_dialog"),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "البحث في آيات القرآن الكريم",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                        )
+                        IconButton(onClick = { showSearchDialog = false }) {
+                            Icon(imageVector = Icons.Default.Close, contentDescription = "إغلاق")
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { viewModel.onSearchQueryChanged(it) },
+                        placeholder = { Text("اكتب كلمة أو آية للبحث...") },
+                        leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
+                        modifier = Modifier.fillMaxWidth().testTag("quran_search_input"),
+                        shape = RoundedCornerShape(14.dp),
+                        singleLine = true
+                    )
+
+                    if (searchResults.isEmpty()) {
+                        Box(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (searchQuery.isBlank()) "ابحث عن أي سورة أو كلمة في القرآن" else "لم يتم العثور على نتائج",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = "تم العثور على ${searchResults.size} نتيجة:",
+                            style = MaterialTheme.typography.labelSmall.copy(color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                        )
+
+                        LazyColumn(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(searchResults) { resultAyah ->
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            viewModel.goToPage(resultAyah.page)
+                                            showSearchDialog = false
+                                        },
+                                    color = MaterialTheme.colorScheme.surfaceVariant
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = "سورة ${resultAyah.surahName} • آية ${resultAyah.numberInSurah}",
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = EmeraldPrimary
+                                                )
+                                            )
+                                            Text(
+                                                text = "ص ${resultAyah.page}",
+                                                style = MaterialTheme.typography.labelSmall.copy(color = GoldAccent)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = "﴿ ${resultAyah.text} ﴾",
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontWeight = FontWeight.SemiBold,
+                                                lineHeight = 22.sp
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Jump Page Slider Dialog
+    if (showJumpPageDialog) {
+        var sliderVal by remember { mutableStateOf(currentPage.toFloat()) }
+        AlertDialog(
+            onDismissRequest = { showJumpPageDialog = false },
+            title = { Text("الانتقال إلى صفحة محددة", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "الصفحة: ${sliderVal.toInt()}",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = EmeraldPrimary
+                        )
+                    )
+                    Slider(
+                        value = sliderVal,
+                        onValueChange = { sliderVal = it },
+                        valueRange = 1f..604f,
+                        steps = 603,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.goToPage(sliderVal.toInt())
+                        showJumpPageDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                ) {
+                    Text("انتقل")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showJumpPageDialog = false }) {
+                    Text("إلغاء")
+                }
+            }
+        )
+    }
+}
