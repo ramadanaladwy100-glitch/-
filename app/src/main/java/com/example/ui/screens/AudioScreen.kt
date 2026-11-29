@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.download.SurahDownloadStatus
 import com.example.data.model.PlayerState
 import com.example.data.model.RadioStation
 import com.example.data.model.Reciter
@@ -44,6 +45,7 @@ fun AudioScreen(
     val playbackState by viewModel.playbackState.collectAsState()
     val selectedReciter by viewModel.selectedReciter.collectAsState()
     val favoriteTracks by viewModel.favoriteTracks.collectAsState()
+    val surahDownloads by viewModel.surahDownloadStates.collectAsState()
 
     var selectedTab by remember { mutableStateOf(0) } // 0: Radio, 1: Reciters (Egypt & World), 2: Favorites
     var reciterFilterEgyptian by remember { mutableStateOf<Boolean?>(null) } // null: All, true: Egyptian, false: Islamic World
@@ -424,7 +426,13 @@ fun AudioScreen(
                     Text(
                         text = "سور القرآن بصوت ${selectedReciter.name}:",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary),
-                        modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)
+                        modifier = Modifier.padding(top = 10.dp)
+                    )
+                    Text(
+                        text = "اضغط على زر التنزيل بجانب أي سورة للاستماع إليها لاحقاً بدون إنترنت",
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 6.dp)
                     )
 
                     LazyColumn(
@@ -491,6 +499,53 @@ fun AudioScreen(
                                     }
 
                                     Row(verticalAlignment = Alignment.CenterVertically) {
+                                        // Offline download button
+                                        when (val dl = surahDownloads["${selectedReciter.id}_${surah.number}"] ?: SurahDownloadStatus.NotDownloaded) {
+                                            is SurahDownloadStatus.Downloading -> {
+                                                CircularProgressIndicator(
+                                                    progress = { dl.progress },
+                                                    modifier = Modifier
+                                                        .size(24.dp)
+                                                        .padding(2.dp),
+                                                    color = EmeraldPrimary,
+                                                    strokeWidth = 2.5.dp
+                                                )
+                                            }
+                                            is SurahDownloadStatus.Downloaded -> {
+                                                IconButton(
+                                                    onClick = { viewModel.deleteSurahDownload(selectedReciter.id, surah.number) }
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.CheckCircle,
+                                                        contentDescription = "تم التنزيل - اضغط للحذف",
+                                                        tint = EmeraldPrimary
+                                                    )
+                                                }
+                                            }
+                                            is SurahDownloadStatus.Failed -> {
+                                                IconButton(
+                                                    onClick = { viewModel.downloadSurah(selectedReciter, surah) }
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Refresh,
+                                                        contentDescription = "فشل التنزيل - إعادة المحاولة",
+                                                        tint = MaterialTheme.colorScheme.error
+                                                    )
+                                                }
+                                            }
+                                            else -> {
+                                                IconButton(
+                                                    onClick = { viewModel.downloadSurah(selectedReciter, surah) }
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Download,
+                                                        contentDescription = "تنزيل للاستماع بدون إنترنت",
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                        }
+
                                         IconButton(
                                             onClick = { viewModel.toggleFavoriteTrack(selectedReciter, surah) }
                                         ) {

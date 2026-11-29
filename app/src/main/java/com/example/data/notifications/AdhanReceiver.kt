@@ -1,0 +1,68 @@
+package com.example.data.notifications
+
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import com.example.R
+import com.example.data.local.TarteeliDatabase
+import com.example.data.repository.PrayerRepository
+import kotlinx.coroutines.runBlocking
+
+class AdhanReceiver : BroadcastReceiver() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        val kind = intent.getStringExtra(AdhanNotificationScheduler.EXTRA_KIND) ?: "adhan"
+        val title = intent.getStringExtra(AdhanNotificationScheduler.EXTRA_TITLE) ?: "تنبيه الصلاة"
+        val body = intent.getStringExtra(AdhanNotificationScheduler.EXTRA_BODY) ?: ""
+        val req = intent.getIntExtra(AdhanNotificationScheduler.EXTRA_REQ, 100)
+
+        AdhanNotificationScheduler.ensureChannels(context)
+        val channel = if (kind == "azkar") AdhanNotificationScheduler.CHANNEL_AZKAR else AdhanNotificationScheduler.CHANNEL_ADHAN
+
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val contentPi = PendingIntent.getActivity(
+            context, req, launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notif = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setAutoCancel(true)
+            .setContentIntent(contentPi)
+            .setPriority(if (kind == "azkar") NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_HIGH)
+            .build()
+
+        try {
+            NotificationManagerCompat.from(context).notify(req, notif)
+        } catch (_: SecurityException) {
+        }
+
+        // Reschedule the whole day so tomorrow's alarms are set with fresh times
+        val pendingResult = goAsync()
+        Thread {
+            try {
+                val db = TarteeliDatabase.getDatabase(context)
+                val repo = PrayerRepository(db.tarteeliDao())
+                val pair = runBlocking {
+                    val settings = repo.getSettingsOnce()
+                    val times = repo.loadPrayerTimes(settings)
+                    settings to times
+                }
+                AdhanNotificationScheduler.scheduleAll(
+                    context,
+                    pair.second,
+                    pair.first.notificationsEnabled,
+                    NotificationPrefs.isAzkarRemindersEnabled(context)
+                )
+            } catch (_: Exception) {
+            } finally {
+                pendingResult.finish()
+            }
+        }.start()
+    }
+}

@@ -6,11 +6,16 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.data.adhan.AdhanItem
 import com.example.data.audio.AppAudioManager
+import com.example.data.download.SurahDownloadManager
 import com.example.data.local.KhatmaEntity
 import com.example.data.local.TarteeliDatabase
 import com.example.data.local.UserStatsEntity
 import com.example.data.model.*
+import com.example.data.mushaf.MushafPdfManager
+import com.example.data.notifications.AdhanNotificationScheduler
+import com.example.data.notifications.NotificationPrefs
 import com.example.data.quran.QuranDataProvider
 import com.example.data.repository.*
 import com.example.ui.theme.QuranReadingMode
@@ -23,6 +28,7 @@ enum class AppNavTab(val title: String, val icon: String) {
     QURAN("المصحف", "book"),
     HADITH("الحديث والسيرة", "auto_stories"),
     AUDIO("التلاوات والإذاعة", "radio"),
+    ADHAN("الأذان", "campaign"),
     AZKAR("الأذكار والتسبيح", "favorite"),
     COMMUNITY("الأسئلة الدينية", "forum"),
     STATS("الإحصائيات", "analytics")
@@ -44,6 +50,8 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     val communityRepo = CommunityRepository(dao)
     val hadithRepo = HadithRepository(dao)
     val audioManager = AppAudioManager(application)
+    val mushafManager = MushafPdfManager(application)
+    val downloadManager = SurahDownloadManager(application)
 
     // Navigation state
     private val _currentTab = MutableStateFlow(AppNavTab.HOME)
@@ -51,6 +59,22 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
 
     private val _isPrayerSettingsOpen = MutableStateFlow(false)
     val isPrayerSettingsOpen: StateFlow<Boolean> = _isPrayerSettingsOpen.asStateFlow()
+
+    private val _isQiblaOpen = MutableStateFlow(false)
+    val isQiblaOpen: StateFlow<Boolean> = _isQiblaOpen.asStateFlow()
+
+    private val _isAsmaOpen = MutableStateFlow(false)
+    val isAsmaOpen: StateFlow<Boolean> = _isAsmaOpen.asStateFlow()
+
+    fun openQibla() { _isQiblaOpen.value = true }
+    fun closeQibla() { _isQiblaOpen.value = false }
+    fun openAsma() { _isAsmaOpen.value = true }
+    fun closeAsma() { _isAsmaOpen.value = false }
+
+    private val _azkarRemindersEnabled = MutableStateFlow(NotificationPrefs.isAzkarRemindersEnabled(application))
+    val azkarRemindersEnabled: StateFlow<Boolean> = _azkarRemindersEnabled.asStateFlow()
+
+    val surahDownloadStates = downloadManager.statuses
 
     fun setTab(tab: AppNavTab) {
         _currentTab.value = tab
@@ -158,6 +182,7 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
+        downloadManager.refresh()
         // Observe settings changes and load prayer times
         viewModelScope.launch {
             prayerRepo.prayerSettings.collect { settings ->
@@ -183,6 +208,12 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
                 _prayerTimes.value = data
                 if (!silent) {
                     _prayerStatusMessage.value = if (data.isLiveApi) "تم تحديث مواقيت الصلاة بنجاح عبر الإنترنت" else "تم حساب المواقيت بدقة فلكية"
+                    AdhanNotificationScheduler.scheduleAll(
+                        getApplication(),
+                        data,
+                        settings.notificationsEnabled,
+                        NotificationPrefs.isAzkarRemindersEnabled(getApplication())
+                    )
                 }
             } catch (e: Exception) {
                 if (!silent) _prayerStatusMessage.value = "تعذر الاتصال بالخادم، تم تفعيل الحساب الفلكي الدقيق"
@@ -263,6 +294,26 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
             val current = prayerRepo.getSettingsOnce()
             val updated = current.copy(notificationsEnabled = enabled)
             prayerRepo.savePrayerSettings(updated)
+            AdhanNotificationScheduler.scheduleAll(
+                getApplication(),
+                _prayerTimes.value,
+                enabled,
+                NotificationPrefs.isAzkarRemindersEnabled(getApplication())
+            )
+        }
+    }
+
+    fun setAzkarRemindersEnabled(enabled: Boolean) {
+        NotificationPrefs.setAzkarRemindersEnabled(getApplication(), enabled)
+        _azkarRemindersEnabled.value = enabled
+        viewModelScope.launch {
+            val settings = prayerRepo.getSettingsOnce()
+            AdhanNotificationScheduler.scheduleAll(
+                getApplication(),
+                _prayerTimes.value,
+                settings.notificationsEnabled,
+                enabled
+            )
         }
     }
 
@@ -390,7 +441,12 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
 
     fun playSurahRecitation(reciter: Reciter, surah: Surah) {
         val formattedNumber = String.format("%03d", surah.number)
-        val audioUrl = "${reciter.serverUrl}$formattedNumber.mp3"
+        val local = downloadManager.localFile(reciter.id, surah.number)
+        val audioUrl = if (local.exists() && local.length() > 0) {
+            local.absolutePath
+        } else {
+            "${reciter.serverUrl}$formattedNumber.mp3"
+        }
         audioManager.playStream(
             url = audioUrl,
             title = "سورة ${surah.name}",
@@ -411,6 +467,23 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
 
     fun seekAudio(pos: Long) {
         audioManager.seekTo(pos)
+    }
+
+    fun playAdhan(adhan: AdhanItem) {
+        audioManager.playStream(
+            url = adhan.audioUrl,
+            title = adhan.title,
+            subtitle = adhan.muezzin,
+            isLiveRadio = false
+        )
+    }
+
+    fun downloadSurah(reciter: Reciter, surah: Surah) {
+        downloadManager.download(reciter, surah.number)
+    }
+
+    fun deleteSurahDownload(reciterId: String, surahNumber: Int) {
+        downloadManager.delete(reciterId, surahNumber)
     }
 
     fun toggleFavoriteTrack(reciter: Reciter, surah: Surah) {

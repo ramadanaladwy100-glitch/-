@@ -1,0 +1,207 @@
+package com.example.ui.screens
+
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.example.ui.theme.EmeraldDark
+import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.GoldAccent
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.tan
+
+private const val KAABA_LAT = 21.422487
+private const val KAABA_LNG = 39.826206
+
+fun qiblaBearing(lat: Double, lng: Double): Double {
+    val kLat = Math.toRadians(KAABA_LAT)
+    val kLng = Math.toRadians(KAABA_LNG)
+    val la = Math.toRadians(lat)
+    val ln = Math.toRadians(lng)
+    val y = sin(kLng - ln)
+    val x = cos(la) * tan(kLat) - sin(la) * cos(kLng - ln)
+    return (Math.toDegrees(atan2(y, x)) + 360.0) % 360.0
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun QiblaCompassScreen(
+    latitude: Double,
+    longitude: Double,
+    locationName: String,
+    onClose: () -> Unit
+) {
+    val context = LocalContext.current
+    var azimuth by remember { mutableStateOf(0f) }
+    var sensorsAvailable by remember { mutableStateOf(true) }
+
+    DisposableEffect(Unit) {
+        val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        if (rotationSensor == null) {
+            sensorsAvailable = false
+        }
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                if (event.sensor.type == Sensor.TYPE_ROTATION_VECTOR) {
+                    val rotationMatrix = FloatArray(9)
+                    SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+                    val orientation = FloatArray(3)
+                    SensorManager.getOrientation(rotationMatrix, orientation)
+                    var deg = Math.toDegrees(orientation[0].toDouble()).toFloat()
+                    if (deg < 0) deg += 360f
+                    azimuth = deg
+                }
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+        }
+        if (rotationSensor != null) {
+            sensorManager.registerListener(listener, rotationSensor, SensorManager.SENSOR_DELAY_UI)
+        }
+        onDispose {
+            sensorManager.unregisterListener(listener)
+        }
+    }
+
+    val bearing = remember(latitude, longitude) { qiblaBearing(latitude, longitude) }
+    val needleAngle = ((bearing - azimuth) + 360f) % 360f
+    val diffToQibla = ((bearing - azimuth) + 360f) % 360f
+    val isAligned = diffToQibla < 6f || diffToQibla > 354f
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("اتجاه القبلة", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onClose) {
+                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "رجوع", tint = EmeraldPrimary)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = "موقعك: $locationName",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "القبلة على بعد ${bearing.toInt()}° من الشمال",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+            )
+
+            if (!sensorsAvailable) {
+                Text(
+                    text = "هاتفك لا يدعم مستشعر البوصلة. اتجه ${bearing.toInt()}° من الشمال الجغرافي.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.size(280.dp)) {
+                    val radius = size.minDimension / 2 - 12.dp.toPx()
+                    val center = Offset(size.width / 2, size.height / 2)
+
+                    drawCircle(color = EmeraldDark, radius = radius + 10.dp.toPx(), center = center)
+                    drawCircle(color = Color(0xFF12211B), radius = radius, center = center)
+                    drawCircle(color = GoldAccent, radius = radius, center = center, style = Stroke(width = 3.dp.toPx()))
+
+                    // Cardinal ticks (rotate with the phone so North points to real North)
+                    rotate(degrees = -azimuth, pivot = center) {
+                        for (i in 0 until 72) {
+                            val angle = Math.toRadians((i * 5).toDouble())
+                            val isCardinal = i % 18 == 0
+                            val tickLen = if (isCardinal) 18.dp.toPx() else 8.dp.toPx()
+                            val color = if (isCardinal) GoldAccent else Color.White.copy(alpha = 0.4f)
+                            val start = Offset(
+                                (center.x + (radius - tickLen) * sin(angle)).toFloat(),
+                                (center.y - (radius - tickLen) * cos(angle)).toFloat()
+                            )
+                            val end = Offset(
+                                (center.x + radius * sin(angle)).toFloat(),
+                                (center.y - radius * cos(angle)).toFloat()
+                            )
+                            drawLine(color = color, start = start, end = end, strokeWidth = if (isCardinal) 3.dp.toPx() else 1.5.dp.toPx())
+                        }
+                    }
+
+                    // Qibla needle
+                    rotate(degrees = needleAngle, pivot = center) {
+                        drawLine(
+                            color = GoldAccent,
+                            start = Offset(center.x, center.y + 24.dp.toPx()),
+                            end = Offset(center.x, center.y - radius + 30.dp.toPx()),
+                            strokeWidth = 6.dp.toPx()
+                        )
+                        drawCircle(color = GoldAccent, radius = 10.dp.toPx(), center = Offset(center.x, center.y - radius + 24.dp.toPx()))
+                    }
+
+                    drawCircle(color = EmeraldPrimary, radius = 8.dp.toPx(), center = center)
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = if (isAligned) EmeraldPrimary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Explore,
+                        contentDescription = null,
+                        tint = if (isAligned) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = if (isAligned) "أنت الآن باتجاه القبلة تقريباً" else "أدر هاتفك حتى يشير السهم الذهبي للأعلى",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = if (isAligned) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isAligned) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
