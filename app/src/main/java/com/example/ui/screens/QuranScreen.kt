@@ -57,7 +57,7 @@ fun QuranScreen(
     var showSearchDialog by remember { mutableStateOf(false) }
     var showJumpPageDialog by remember { mutableStateOf(false) }
     var selectedIndexTab by remember { mutableStateOf(0) } // 0: Surahs, 1: Juz, 2: Bookmarks
-    var pdfMode by remember { androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) } }
+    var pdfMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     val pagerState = rememberPagerState(
         initialPage = currentPage - 1,

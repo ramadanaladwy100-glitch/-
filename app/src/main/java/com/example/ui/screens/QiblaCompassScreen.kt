@@ -87,8 +87,8 @@ fun QiblaCompassScreen(
     }
 
     val bearing = remember(latitude, longitude) { qiblaBearing(latitude, longitude) }
-    val needleAngle = ((bearing - azimuth) + 360f) % 360f
-    val diffToQibla = ((bearing - azimuth) + 360f) % 360f
+    val needleAngle = (((bearing - azimuth.toDouble()) + 360.0) % 360.0).toFloat()
+    val diffToQibla = needleAngle
     val isAligned = diffToQibla < 6f || diffToQibla > 354f
 
     Scaffold(
@@ -146,7 +146,7 @@ fun QiblaCompassScreen(
                     drawCircle(color = GoldAccent, radius = radius, center = center, style = Stroke(width = 3.dp.toPx()))
 
                     // Cardinal ticks (rotate with the phone so North points to real North)
-                    rotate(degrees = -azimuth, pivot = center) {
+                    rotate(degrees = -azimuth.toFloat(), pivot = center) {
                         for (i in 0 until 72) {
                             val angle = Math.toRadians((i * 5).toDouble())
                             val isCardinal = i % 18 == 0
