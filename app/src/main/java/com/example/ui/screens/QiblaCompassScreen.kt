@@ -152,13 +152,15 @@ fun QiblaCompassScreen(
                             val isCardinal = i % 18 == 0
                             val tickLen = if (isCardinal) 18.dp.toPx() else 8.dp.toPx()
                             val color = if (isCardinal) GoldAccent else Color.White.copy(alpha = 0.4f)
+                            val sinA = sin(angle).toFloat()
+                            val cosA = cos(angle).toFloat()
                             val start = Offset(
-                                (center.x + (radius - tickLen) * sin(angle)).toFloat(),
-                                (center.y - (radius - tickLen) * cos(angle)).toFloat()
+                                center.x + (radius - tickLen) * sinA,
+                                center.y - (radius - tickLen) * cosA
                             )
                             val end = Offset(
-                                (center.x + radius * sin(angle)).toFloat(),
-                                (center.y - radius * cos(angle)).toFloat()
+                                center.x + radius * sinA,
+                                center.y - radius * cosA
                             )
                             drawLine(color = color, start = start, end = end, strokeWidth = if (isCardinal) 3.dp.toPx() else 1.5.dp.toPx())
                         }
