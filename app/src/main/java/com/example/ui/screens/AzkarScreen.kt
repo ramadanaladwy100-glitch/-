@@ -56,6 +56,9 @@ fun AzkarScreen(
                 )
             },
             actions = {
+                IconButton(onClick = { viewModel.openAsma() }) {
+                    Icon(imageVector = Icons.Default.AutoAwesome, contentDescription = "أسماء الله الحسنى", tint = GoldAccent)
+                }
                 IconButton(onClick = { showTasbeehDialog = true }) {
                     Icon(imageVector = Icons.Default.TouchApp, contentDescription = "المسبحة", tint = EmeraldPrimary)
                 }

@@ -26,6 +26,7 @@ import androidx.compose.ui.window.Dialog
 import com.example.data.model.Ayah
 import com.example.data.model.Surah
 import com.example.data.quran.QuranDataProvider
+import com.example.ui.components.MushafPdfViewer
 import com.example.ui.components.QuranBookPageView
 import com.example.ui.components.ShareAyahDialog
 import com.example.ui.components.TafsirBottomSheet
@@ -56,6 +57,7 @@ fun QuranScreen(
     var showSearchDialog by remember { mutableStateOf(false) }
     var showJumpPageDialog by remember { mutableStateOf(false) }
     var selectedIndexTab by remember { mutableStateOf(0) } // 0: Surahs, 1: Juz, 2: Bookmarks
+    var pdfMode by remember { androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) } }
 
     val pagerState = rememberPagerState(
         initialPage = currentPage - 1,
@@ -92,6 +94,18 @@ fun QuranScreen(
                     }
                 },
                 actions = {
+                    // Mushaf PDF Mode Toggle (المصحف المصوَّر)
+                    IconButton(
+                        onClick = { pdfMode = !pdfMode },
+                        modifier = Modifier.testTag("mushaf_pdf_toggle")
+                    ) {
+                        Icon(
+                            imageVector = if (pdfMode) Icons.Default.AutoStories else Icons.Default.PictureAsPdf,
+                            contentDescription = if (pdfMode) "العودة للمصحف النصي" else "المصحف المصوَّر PDF",
+                            tint = if (pdfMode) GoldAccent else EmeraldPrimary
+                        )
+                    }
+
                     // Index (فهرس)
                     IconButton(
                         onClick = { showIndexDialog = true },
@@ -154,6 +168,12 @@ fun QuranScreen(
                 .padding(innerPadding)
                 .padding(bottom = 70.dp)
         ) {
+            if (pdfMode) {
+                MushafPdfViewer(
+                    manager = viewModel.mushafManager,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
             // Horizontal Real Page Turning Book Pager
             HorizontalPager(
                 state = pagerState,
@@ -172,6 +192,7 @@ fun QuranScreen(
             }
 
             // Quick Page Jump Float Floating Bar
+            if (!pdfMode) {
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                 shape = RoundedCornerShape(20.dp),
@@ -194,6 +215,8 @@ fun QuranScreen(
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
                     )
                 }
+            }
+            }
             }
         }
     }

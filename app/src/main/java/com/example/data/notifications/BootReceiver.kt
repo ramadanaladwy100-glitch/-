@@ -1,0 +1,36 @@
+package com.example.data.notifications
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import com.example.data.local.TarteeliDatabase
+import com.example.data.repository.PrayerRepository
+import kotlinx.coroutines.runBlocking
+
+class BootReceiver : BroadcastReceiver() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val pendingResult = goAsync()
+        Thread {
+            try {
+                val db = TarteeliDatabase.getDatabase(context)
+                val repo = PrayerRepository(db.tarteeliDao())
+                val pair = runBlocking {
+                    val settings = repo.getSettingsOnce()
+                    val times = repo.loadPrayerTimes(settings)
+                    settings to times
+                }
+                AdhanNotificationScheduler.scheduleAll(
+                    context,
+                    pair.second,
+                    pair.first.notificationsEnabled,
+                    NotificationPrefs.isAzkarRemindersEnabled(context)
+                )
+            } catch (_: Exception) {
+            } finally {
+                pendingResult.finish()
+            }
+        }.start()
+    }
+}

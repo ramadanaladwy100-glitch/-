@@ -38,6 +38,14 @@ import com.example.ui.viewmodel.TarteeliViewModelFactory
 
 class MainActivity : ComponentActivity() {
 
+    private fun requestNotificationPermissionIfNeeded() {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
+            }
+        }
+    }
+
     private val viewModel: TarteeliViewModel by viewModels {
         TarteeliViewModelFactory(application)
     }
@@ -45,6 +53,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        requestNotificationPermissionIfNeeded()
         setContent {
             MyApplicationTheme {
                 // Ensure natural RTL layout direction for Arabic Quran App
@@ -64,6 +73,9 @@ fun TarteeliMainApp(
     val currentTab by viewModel.currentTab.collectAsState()
     val playbackState by viewModel.playbackState.collectAsState()
     val isPrayerSettingsOpen by viewModel.isPrayerSettingsOpen.collectAsState()
+    val isQiblaOpen by viewModel.isQiblaOpen.collectAsState()
+    val isAsmaOpen by viewModel.isAsmaOpen.collectAsState()
+    val prayerSettings by viewModel.prayerSettings.collectAsState()
 
     if (isPrayerSettingsOpen) {
         BackHandler {
@@ -73,6 +85,21 @@ fun TarteeliMainApp(
             viewModel = viewModel,
             onNavigateBack = { viewModel.closePrayerSettings() }
         )
+    } else if (isQiblaOpen) {
+        BackHandler {
+            viewModel.closeQibla()
+        }
+        QiblaCompassScreen(
+            latitude = prayerSettings.latitude,
+            longitude = prayerSettings.longitude,
+            locationName = "${prayerSettings.cityArabic}، ${prayerSettings.countryArabic}",
+            onClose = { viewModel.closeQibla() }
+        )
+    } else if (isAsmaOpen) {
+        BackHandler {
+            viewModel.closeAsma()
+        }
+        AsmaUlHusnaScreen(onClose = { viewModel.closeAsma() })
     } else {
         Scaffold(
             bottomBar = {
@@ -107,6 +134,7 @@ fun TarteeliMainApp(
                                             AppNavTab.QURAN -> if (isSelected) Icons.Default.MenuBook else Icons.Default.Book
                                             AppNavTab.HADITH -> if (isSelected) Icons.Default.AutoStories else Icons.Default.HistoryEdu
                                             AppNavTab.AUDIO -> if (isSelected) Icons.Default.Radio else Icons.Default.Headphones
+                                            AppNavTab.ADHAN -> if (isSelected) Icons.Default.Campaign else Icons.Default.Campaign
                                             AppNavTab.AZKAR -> if (isSelected) Icons.Default.Favorite else Icons.Default.FavoriteBorder
                                             AppNavTab.COMMUNITY -> if (isSelected) Icons.Default.Forum else Icons.Default.ChatBubbleOutline
                                             AppNavTab.STATS -> if (isSelected) Icons.Default.Analytics else Icons.Default.BarChart
@@ -153,6 +181,7 @@ fun TarteeliMainApp(
                         AppNavTab.QURAN -> QuranScreen(viewModel = viewModel)
                         AppNavTab.HADITH -> HadithScreen(viewModel = viewModel)
                         AppNavTab.AUDIO -> AudioScreen(viewModel = viewModel)
+                        AppNavTab.ADHAN -> AdhanScreen(viewModel = viewModel)
                         AppNavTab.AZKAR -> AzkarScreen(viewModel = viewModel)
                         AppNavTab.COMMUNITY -> CommunityScreen(viewModel = viewModel)
                         AppNavTab.STATS -> StatsScreen(viewModel = viewModel)
