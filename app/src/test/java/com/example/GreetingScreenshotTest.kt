@@ -10,7 +10,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import com.example.ui.screens.*
@@ -107,6 +109,19 @@ class GreetingScreenshotTest {
       } }
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-text.png")
+  }
+  @Test fun mushaf_text_screen_screenshot() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.quran.QuranSurahTextProvider.init(app)
+    java.io.File("/tmp/mushaf.pdf").copyTo(java.io.File(app.filesDir, "mushaf_hafs.pdf"), overwrite = true)
+    val vm = TarteeliViewModel(app)
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { com.example.ui.screens.QuranScreen(vm) } }
+    } }
+    composeTestRule.onNodeWithTag("mushaf_pdf_toggle").performClick()
+    composeTestRule.waitForIdle()
+    Thread.sleep(1500)
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-text-screen.png")
   }
   @Test fun calendar_screenshot() {
     composeTestRule.setContent { MyApplicationTheme {
