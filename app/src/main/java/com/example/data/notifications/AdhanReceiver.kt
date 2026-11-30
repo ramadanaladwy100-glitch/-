@@ -29,7 +29,9 @@ class AdhanReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notif = NotificationCompat.Builder(context, channel)
+        // One audio path: full foreground playback when allowed; channel sound as fallback.
+        val foregroundAudio = kind == "adhan" && AdhanPlayerService.start(context)
+        val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(body)
@@ -37,7 +39,8 @@ class AdhanReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .setContentIntent(contentPi)
             .setPriority(if (kind == "azkar") NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_HIGH)
-            .build()
+        if (foregroundAudio) builder.setSilent(true)
+        val notif = builder.build()
 
         try {
             NotificationManagerCompat.from(context).notify(req, notif)
@@ -45,8 +48,7 @@ class AdhanReceiver : BroadcastReceiver() {
         }
 
         // تشغيل الأذان كاملاً حتى لو قصّ النظام صوت الإشعار الطويل
-        // The channel plays the recording once. The foreground service is reserved
-        // for explicit playback, so two copies cannot overlap at prayer time.
+
 
         // Reschedule the whole day so tomorrow's alarms are set with fresh times
         val pendingResult = goAsync()

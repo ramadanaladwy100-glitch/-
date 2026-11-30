@@ -49,6 +49,7 @@ class AdhanPlayerService : Service() {
             .setContentText("حان الآن وقت الصلاة")
             .setContentIntent(contentPi)
             .addAction(0, "إيقاف الأذان", stopIntent)
+            .setSilent(true)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
@@ -119,15 +120,17 @@ class AdhanPlayerService : Service() {
         const val ACTION_STOP = "com.example.action.STOP_ADHAN_PLAYER"
         const val NOTIF_ID = 9001
 
-        fun start(context: Context) {
-            try {
+        fun start(context: Context): Boolean {
+            return try {
                 val intent = Intent(context, AdhanPlayerService::class.java)
                 if (Build.VERSION.SDK_INT >= 26) {
                     context.startForegroundService(intent)
                 } else {
                     context.startService(intent)
                 }
+                true
             } catch (_: Exception) {
+                false
             }
         }
     }

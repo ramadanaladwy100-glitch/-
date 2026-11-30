@@ -342,6 +342,17 @@ fun HifzScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
     val sInfo = surahs.first { it.number == surah }
     val a = ayahs.getOrNull(ayahIdx)
     val done = MoreStore.hifzDone(ctx, surah).also { tick.let { _ -> } }
+    var listening by remember { mutableStateOf(false) }
+    var listenError by remember { mutableStateOf(false) }
+    val repeatPlayer = remember {
+        com.example.data.audio.PageAyahPlayer(
+            onAyah = { count = it + 1 },
+            onFinished = { listening = false },
+            onError = { listening = false; listenError = true }
+        )
+    }
+    DisposableEffect(Unit) { onDispose { repeatPlayer.stop() } }
+    LaunchedEffect(ayahIdx) { repeatPlayer.stop(); listening = false }
     SubScaffold("حفظ: ${sInfo.name}", { surah = 0 }) {
         Text("حفظت ${done.size} من ${ayahs.size} آية", fontSize = 13.sp)
         LinearProgressIndicator(progress = { done.size / ayahs.size.coerceAtLeast(1).toFloat() }, modifier = Modifier.fillMaxWidth(), color = EmeraldPrimary)
@@ -357,6 +368,16 @@ fun HifzScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(5, 10, 20, 33).forEach { n -> FilterChip(selected = target == n, onClick = { target = n; MoreStore.setHifzRepeatTarget(ctx, n) }, label = { Text("$n") }) }
             }
+            OutlinedButton(onClick = {
+                if (listening) { repeatPlayer.stop(); listening = false }
+                else {
+                    viewModel.stopAudio()
+                    val folder = ctx.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE).getString("ayah_reciter", "Alafasy_128kbps") ?: "Alafasy_128kbps"
+                    listening = true; listenError = false; count = 0
+                    repeatPlayer.start(folder, List(target) { surah to a.numberInSurah })
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text(if (listening) "إيقاف التكرار الصوتي" else "استمع للآية $target مرات") }
+            Text(if (listenError) "تعذر الصوت. تأكد من الإنترنت." else "التكرار الصوتي بقارئ الآيات المختار في المصحف، ويحتاج إلى إنترنت.", fontSize = 12.sp)
             Button(onClick = { count++ }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("كررت الآية: $count / $target", fontSize = 16.sp) }
             if (count >= target) {
                 Button(onClick = {

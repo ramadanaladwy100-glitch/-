@@ -272,11 +272,14 @@ private fun MushafPdfPager(pdfFile: File) {
     var readError by remember { mutableStateOf(false) }
     var showReciterDialog by remember { mutableStateOf(false) }
     var ayahReciter by remember { mutableStateOf(prefs.getString("ayah_reciter", "Alafasy_128kbps") ?: "Alafasy_128kbps") }
+    var playingPage by remember { mutableStateOf(currentPage) }
+    val playingPageState = rememberUpdatedState(playingPage)
     val currentPageState = rememberUpdatedState(currentPage)
     val reciterState = rememberUpdatedState(ayahReciter)
     val playerHolder = remember { arrayOfNulls<com.example.data.audio.PageAyahPlayer>(1) }
 
     fun startReadingPage(page: Int) {
+        playingPage = page
         val ayahs = com.example.data.quran.QuranSurahTextProvider.getPage(page).ayahs
         val items = ayahs.map { it.surahNumber to it.numberInSurah }
         readingTotal = items.size
@@ -291,7 +294,7 @@ private fun MushafPdfPager(pdfFile: File) {
         val player = com.example.data.audio.PageAyahPlayer(
             onAyah = { readingAyah = it + 1 },
             onFinished = {
-                val next = currentPageState.value + 1
+                val next = playingPageState.value + 1
                 if (next <= pageCount) {
                     jumpToPage(next)
                     startReadingPage(next)
