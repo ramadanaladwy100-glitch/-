@@ -419,8 +419,7 @@ class PrayerRepository(private val dao: TarteeliDao) {
         val gregorianFormat = SimpleDateFormat("EEEE، d MMMM yyyy", Locale("ar"))
         val gregorianFormatted = gregorianFormat.format(Date())
 
-        val day = calendar.get(Calendar.DAY_OF_MONTH)
-        val hijriFormatted = "${day + 2} ربيع الأول ١٤٤٨ هـ"
+        val hijriFormatted = com.example.data.more.HijriUtils.formatted(calendar)
 
         val locationLabel = if (settings.isAutoLocation) {
             "${settings.cityArabic} (حساب دقيق)"

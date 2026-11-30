@@ -8,7 +8,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.icu.util.IslamicCalendar
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.R
@@ -68,9 +67,8 @@ object ReminderScheduler {
 
     /** Hijri month (0-based) and day for a given calendar */
     private fun hijri(cal: Calendar): Pair<Int, Int> {
-        val h = IslamicCalendar()
-        h.timeInMillis = cal.timeInMillis
-        return h.get(Calendar.MONTH) to h.get(Calendar.DAY_OF_MONTH)
+        val h = HijriUtils.of(cal)
+        return h.month to h.day
     }
 
     /** Text describing why tomorrow is a recommended fasting day, or null */

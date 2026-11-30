@@ -63,6 +63,23 @@ class TarteeliFeaturesTest {
         assertTrue(text.contains("tarteeli-backup"))
         assertTrue(text.contains("987"))
     }
+    @Test fun hijriConversionMatchesKnownDates() {
+        fun d(y: Int, m: Int, day: Int) = Calendar.getInstance().apply { clear(); set(y, m - 1, day, 12, 0) }.timeInMillis
+        val anchors = listOf(
+            Triple(d(2026, 11, 30), Triple(20, 5, 1448), "2026-11-30 = 20 Jumada II 1448"),
+            Triple(d(2026, 6, 16), Triple(1, 0, 1448), "2026-06-16 = 1 Muharram 1448"),
+            Triple(d(2027, 2, 8), Triple(1, 8, 1448), "2027-02-08 = 1 Ramadan 1448")
+        )
+        anchors.forEach { (millis, expected, label) ->
+            val h = com.example.data.more.HijriUtils.of(millis)
+            assertEquals("$label month", expected.second, h.month)
+            assertEquals("$label year", expected.third, h.year)
+            assertTrue("$label day ${h.day} near ${expected.first}", kotlin.math.abs(h.day - expected.first) <= 1)
+        }
+        // white days land mid-Hijri-month and Ramadan is skipped
+        val ramadan = Calendar.getInstance().apply { clear(); set(2027, 1, 9, 12, 0) } // 2 Ramadan 1448
+        assertNull(ReminderScheduler.fastingReasonFor(ramadan))
+    }
     @Test fun mondayAndThursdayFastingReminders() {
         // Search ordinary non-Ramadan Mondays/Thursdays rather than assume a Gregorian date.
         val c = Calendar.getInstance().apply { set(2026, 0, 1) }

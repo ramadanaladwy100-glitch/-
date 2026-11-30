@@ -48,7 +48,7 @@ fun HijriCalendarScreen(onBack: () -> Unit) {
     var offset by remember { mutableIntStateOf(0) }
     val today = remember { android.icu.util.IslamicCalendar().apply { calculationType = android.icu.util.IslamicCalendar.CalculationType.ISLAMIC_UMALQURA } }
     val cal = remember(offset) { (today.clone() as android.icu.util.IslamicCalendar).apply { set(Calendar.DAY_OF_MONTH, 1); add(Calendar.MONTH, offset) } }
-    val months = listOf("محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة")
+    val months = com.example.data.more.HijriUtils.MONTHS_AR
     val days = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
     val blank = cal.get(Calendar.DAY_OF_WEEK) - 1
     val ctx = LocalContext.current
