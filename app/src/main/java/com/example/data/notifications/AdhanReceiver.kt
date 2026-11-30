@@ -32,6 +32,7 @@ class AdhanReceiver : BroadcastReceiver() {
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(body)
+            .setSound(if (kind == "adhan") android.net.Uri.parse("android.resource://${context.packageName}/${NotificationPrefs.voiceRaw(context)}") else android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)
             .setAutoCancel(true)
             .setContentIntent(contentPi)
             .setPriority(if (kind == "azkar") NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_HIGH)

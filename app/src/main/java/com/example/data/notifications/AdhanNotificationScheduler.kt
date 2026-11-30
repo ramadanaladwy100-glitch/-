@@ -26,6 +26,7 @@ object AdhanNotificationScheduler {
     const val EXTRA_REQ = "req"
 
     fun ensureChannels(context: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         // حذف القنوات القديمة من النسخ السابقة حتى لا تظهر في إعدادات النظام

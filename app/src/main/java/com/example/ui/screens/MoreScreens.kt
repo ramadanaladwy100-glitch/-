@@ -44,7 +44,7 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     DUAS("أدعية وأذكار الصلاة والنوم", "بعد الصلاة وقبل النوم", Icons.Default.Favorite),
     HIFZ("حفظ القرآن", "كرر الآية وتابع حفظك", Icons.Default.School),
     WIDGET("ويدجت مواقيت الصلاة", "أضفه على الشاشة الرئيسية", Icons.Default.Widgets),
-    TASBEEH("السبحة", "عداد التسبيح", Icons.Default.TouchApp),
+    TASBEEH("السبحة", "عداد التسبيح", Icons.Default.RadioButtonChecked),
     CALENDAR("التقويم الهجري", "الأشهر والأيام", Icons.Default.CalendarMonth),
     RECITERS("كل القراء", "بحث واستماع وتحميل", Icons.Default.Search),
     TOOLS("أدوات القارئ", "المؤقت والنسخ الاحتياطي وحجم الخط", Icons.Default.SettingsBackupRestore)

@@ -397,7 +397,7 @@ fun AudioScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Person,
+                                        imageVector = Icons.Default.Headphones,
                                         contentDescription = null,
                                         tint = if (isSelected) GoldAccent else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -440,7 +440,7 @@ fun AudioScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         contentPadding = PaddingValues(bottom = 90.dp)
                     ) {
-                        val surahs = QuranDataProvider.surahList
+                        val surahs = QuranDataProvider.surahList.filter { selectedReciter.availableSurahs == null || it.number in selectedReciter.availableSurahs }
                         items(surahs) { surah ->
                             val isPlayingThis = !playbackState.isLiveRadio &&
                                     playbackState.reciterId == selectedReciter.id &&
