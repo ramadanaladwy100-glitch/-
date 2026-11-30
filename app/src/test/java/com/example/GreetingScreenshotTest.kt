@@ -58,6 +58,25 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/reader-tools.png")
   }
+  @Test fun adhan_settings_screenshot() {
+    val vm = TarteeliViewModel(ApplicationProvider.getApplicationContext<Application>())
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { AdhanScreen(vm) } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/adhan.png")
+  }
+  @Test fun mushaf_screenshot() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.quran.QuranSurahTextProvider.init(app)
+    java.io.File("/tmp/mushaf.pdf").copyTo(java.io.File(app.filesDir, "mushaf_hafs.pdf"), overwrite = true)
+    val manager = com.example.data.mushaf.MushafPdfManager(app)
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { com.example.ui.components.MushafPdfViewer(manager) } }
+    } }
+    composeTestRule.waitForIdle()
+    Thread.sleep(3000)
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf.png")
+  }
   @Test fun calendar_screenshot() {
     composeTestRule.setContent { MyApplicationTheme {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { HijriCalendarScreen({}) } }
