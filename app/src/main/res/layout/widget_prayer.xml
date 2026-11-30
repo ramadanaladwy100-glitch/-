@@ -8,12 +8,26 @@
     android:orientation="vertical"
     android:padding="12dp">
 
-    <TextView
-        android:id="@+id/w_title"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="#F6EBC8"
-        android:textSize="12sp" />
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/w_title"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:textColor="#F6EBC8"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/w_hijri"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#F6EBC8"
+            android:textSize="11sp" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/w_next"
@@ -29,4 +43,83 @@
         android:layout_height="wrap_content"
         android:textColor="#FFFFFF"
         android:textSize="13sp" />
+
+    <LinearLayout
+        android:id="@+id/w_times_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/w_t1"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:lines="2"
+            android:textSize="10sp"
+            android:textColor="#CCF6EBC8" />
+        <TextView
+            android:id="@+id/w_t2"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:lines="2"
+            android:textSize="10sp"
+            android:textColor="#CCF6EBC8" />
+        <TextView
+            android:id="@+id/w_t3"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:lines="2"
+            android:textSize="10sp"
+            android:textColor="#CCF6EBC8" />
+        <TextView
+            android:id="@+id/w_t4"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:lines="2"
+            android:textSize="10sp"
+            android:textColor="#CCF6EBC8" />
+        <TextView
+            android:id="@+id/w_t5"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:lines="2"
+            android:textSize="10sp"
+            android:textColor="#CCF6EBC8" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/w_verse"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:maxLines="2"
+        android:textColor="#F6EBC8"
+        android:textSize="11sp" />
+
+    <TextView
+        android:id="@+id/w_tasbih"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="#083F34"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:text="📿 افتح السبحة"
+        android:textColor="#E8B93C"
+        android:textSize="12sp"
+        android:textStyle="bold" />
 </LinearLayout>

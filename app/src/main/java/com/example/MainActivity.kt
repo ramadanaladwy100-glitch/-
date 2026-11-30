@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
         try { com.example.data.notifications.SalawatScheduler.reschedule(this) } catch (_: Exception) {}
         try { com.example.data.more.ReminderScheduler.rescheduleAll(this) } catch (_: Exception) {}
         com.example.data.quran.QuranSurahTextProvider.init(this)
+        try { intent?.getStringExtra("open_tab")?.let { viewModel.setTab(com.example.ui.viewmodel.AppNavTab.valueOf(it)) } } catch (_: Exception) {}
         enableEdgeToEdge()
         requestNotificationPermissionIfNeeded()
         setContent {

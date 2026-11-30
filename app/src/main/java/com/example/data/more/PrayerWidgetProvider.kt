@@ -6,26 +6,82 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
+import android.view.View
 import android.widget.RemoteViews
 import com.example.R
 import java.util.Calendar
 
 class PrayerWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        for (id in appWidgetIds) appWidgetManager.updateAppWidget(id, build(context))
+        for (id in appWidgetIds) {
+            val opts = appWidgetManager.getAppWidgetOptions(id)
+            appWidgetManager.updateAppWidget(id, build(context, opts))
+        }
+    }
+
+    override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle?) {
+        appWidgetManager.updateAppWidget(appWidgetId, build(context, newOptions))
     }
 
     companion object {
+        // آية اليوم: تتغير كل يوم (قائمة قصيرة ثابتة تدور مع أيام السنة)
+        private val DAILY_VERSES = listOf(
+            "إِنَّ مَعَ الْعُسْرِ يُسْرًا (الشرح: 6)",
+            "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ (البقرة: 152)",
+            "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ (الرعد: 28)",
+            "وَقُل رَّبِّ زِدْنِي عِلْمًا (طه: 114)",
+            "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي (طه: 25-26)",
+            "إِنَّ اللَّهَ مَعَ الصَّابِرِينَ (البقرة: 153)",
+            "وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ (الحديد: 4)",
+            "حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ (آل عمران: 173)",
+            "وَنَحْنُ أَقْرَبُ إِلَيْهِ مِنْ حَبْلِ الْوَرِيدِ (ق: 16)",
+            "لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ (الزمر: 53)",
+            "وَاصْبِرْ فَإِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ (هود: 115)",
+            "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِينَا عَذَابَ النَّارِ (البقرة: 201)",
+            "قُلْ هُوَ اللَّهُ أَحَدٌ (الإخلاص: 1)",
+            "وَقُلْ رَبِّ اغْفِرْ وَارْحَمْ وَأَنْتَ خَيْرُ الرَّاحِمِينَ (المؤمنون: 118)",
+            "إِنَّا لَنَنصُرُ رُسُلَنَا وَالَّذِينَ آمَنُوا فِي الْحَيَاةِ الدُّنْيَا (غافر: 51)",
+            "وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ عَلَيْهِ تَوَكَّلْتُ وَإِلَيْهِ أُنِيبُ (هود: 88)"
+        )
+
         fun refresh(context: Context) {
             try {
                 val mgr = AppWidgetManager.getInstance(context)
                 val ids = mgr.getAppWidgetIds(ComponentName(context, PrayerWidgetProvider::class.java))
-                for (id in ids) mgr.updateAppWidget(id, build(context))
+                for (id in ids) mgr.updateAppWidget(id, build(context, mgr.getAppWidgetOptions(id)))
             } catch (_: Exception) {}
         }
 
-        private fun build(context: Context): RemoteViews {
+        private fun hijriToday(context: Context): String {
+            return try {
+                val adjust = context.getSharedPreferences("tarteeli_more", Context.MODE_PRIVATE).getInt("hijri_adjust", 0)
+                val cal = android.icu.util.IslamicCalendar().apply {
+                    calculationType = android.icu.util.IslamicCalendar.CalculationType.ISLAMIC_UMALQURA
+                    add(android.icu.util.Calendar.DAY_OF_MONTH, adjust)
+                }
+                val months = HijriUtils.MONTHS_AR
+                "${cal.get(android.icu.util.Calendar.DAY_OF_MONTH)} ${months[cal.get(android.icu.util.Calendar.MONTH)]} ${cal.get(android.icu.util.Calendar.YEAR)}هـ"
+            } catch (_: Exception) { "" }
+        }
+
+        private fun build(context: Context, options: Bundle?): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.widget_prayer)
+
+            // Resizable: compact height hides the extra rows
+            val minHeight = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 200
+            val expanded = minHeight >= 120
+            v.setViewVisibility(R.id.w_times_row, if (expanded) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.w_verse, if (expanded) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.w_tasbih, if (expanded) View.VISIBLE else View.GONE)
+
+            // Hijri date
+            v.setTextViewText(R.id.w_hijri, hijriToday(context))
+
+            // Daily verse
+            val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+            v.setTextViewText(R.id.w_verse, DAILY_VERSES[dayOfYear % DAILY_VERSES.size])
+
             val times = MoreStore.loadPrayerTimes(context).filter { it.first != "الشروق" }
             if (times.isEmpty()) {
                 v.setTextViewText(R.id.w_title, "ترتيلي")
@@ -34,16 +90,36 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             } else {
                 val now = Calendar.getInstance()
                 val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
-                val next = times.firstOrNull { it.second * 60 + it.third > nowMin } ?: times.first()
+                val nextIdx = times.indexOfFirst { it.second * 60 + it.third > nowMin }.let { if (it < 0) 0 else it }
+                val next = times[nextIdx]
                 val remain = ((next.second * 60 + next.third) - nowMin).let { if (it <= 0) it + 1440 else it }
                 v.setTextViewText(R.id.w_title, "الصلاة القادمة")
                 v.setTextViewText(R.id.w_next, next.first)
                 v.setTextViewText(R.id.w_time, String.format("%02d:%02d  (بعد %d س %d د)", next.second, next.third, remain / 60, remain % 60))
+
+                // All five times, next one highlighted in gold
+                val ids = listOf(R.id.w_t1, R.id.w_t2, R.id.w_t3, R.id.w_t4, R.id.w_t5)
+                for (i in ids.indices) {
+                    if (i < times.size) {
+                        val t = times[i]
+                        v.setTextViewText(ids[i], String.format("%s\n%02d:%02d", t.first, t.second, t.third))
+                        v.setTextColor(ids[i], if (i == nextIdx) 0xFFE8B93C.toInt() else 0xCCF6EBC8.toInt())
+                    } else {
+                        v.setTextViewText(ids[i], "")
+                    }
+                }
             }
+
+            // Root tap: open the app
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
             if (launch != null) {
                 val pi = PendingIntent.getActivity(context, 450, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 v.setOnClickPendingIntent(R.id.w_root, pi)
+
+                // Tasbih shortcut: open the app straight on the Azkar/Tasbeeh tab
+                val tasbih = Intent(launch).putExtra("open_tab", "AZKAR")
+                val piTasbih = PendingIntent.getActivity(context, 451, tasbih, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                v.setOnClickPendingIntent(R.id.w_tasbih, piTasbih)
             }
             return v
         }
