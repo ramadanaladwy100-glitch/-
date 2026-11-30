@@ -89,7 +89,7 @@ fun QuranScreen(
             textPlayerHolder[0]?.stop()
             isReadingText = false
         } else {
-            readingPageNum = pagerState.currentPage + 1
+            readingPageNum = currentPage
             val pg = viewModel.quranRepo.getPage(readingPageNum)
             val items = pg.ayahs.map { it.surahNumber to it.numberInSurah }
             readingAyahTotal = items.size
