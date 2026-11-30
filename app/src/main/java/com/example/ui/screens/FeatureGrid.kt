@@ -44,16 +44,16 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
         Feature("الأسئلة الدينية", Icons.Default.QuestionAnswer) { viewModel.setTab(AppNavTab.COMMUNITY) },
         Feature("إعدادات المواقيت", Icons.Default.Tune) { viewModel.openPrayerSettings() }
     )
-    val colors = listOf(Color(0xFF087F70), Color(0xFF4669B3), Color(0xFFA96E19), Color(0xFF8855A5), Color(0xFFBD5365), Color(0xFF3186A1))
+    val colors = listOf(Color(0xFF008A67), Color(0xFF286BE0), Color(0xFFC96A00), Color(0xFF8F3CCB), Color(0xFFD43276), Color(0xFF008BA8))
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
         features.chunked(3).forEachIndexed { rowIndex, row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 row.forEachIndexed { col, f ->
                     val color = colors[(rowIndex * 3 + col) % colors.size]
                     Card(onClick = f.action, shape = RoundedCornerShape(20.dp), modifier = Modifier.weight(1f).height(112.dp),
-                        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.09f))) {
+                        colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.lerp(Color.White, color, 0.18f))) {
                         Column(Modifier.fillMaxSize().padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                            Box(Modifier.size(44.dp).background(color.copy(alpha = 0.13f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(44.dp).background(color.copy(alpha = 0.20f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
                                 Icon(f.icon, null, tint = color, modifier = Modifier.size(27.dp))
                             }
                             Spacer(Modifier.height(7.dp))
