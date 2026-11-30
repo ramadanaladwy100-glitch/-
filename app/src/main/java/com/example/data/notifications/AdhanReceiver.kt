@@ -20,7 +20,7 @@ class AdhanReceiver : BroadcastReceiver() {
         val req = intent.getIntExtra(AdhanNotificationScheduler.EXTRA_REQ, 100)
 
         AdhanNotificationScheduler.ensureChannels(context)
-        val channel = if (kind == "azkar") AdhanNotificationScheduler.CHANNEL_AZKAR else AdhanNotificationScheduler.CHANNEL_ADHAN
+        val channel = if (kind == "azkar") AdhanNotificationScheduler.CHANNEL_AZKAR else NotificationPrefs.voiceChannel(context)
 
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
         val contentPi = PendingIntent.getActivity(
@@ -43,9 +43,8 @@ class AdhanReceiver : BroadcastReceiver() {
         }
 
         // تشغيل الأذان كاملاً حتى لو قصّ النظام صوت الإشعار الطويل
-        if (kind == "adhan") {
-            AdhanPlayerService.start(context)
-        }
+        // The channel plays the recording once. The foreground service is reserved
+        // for explicit playback, so two copies cannot overlap at prayer time.
 
         // Reschedule the whole day so tomorrow's alarms are set with fresh times
         val pendingResult = goAsync()

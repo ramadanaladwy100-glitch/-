@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TarteeliDao {
+    @Query("DELETE FROM bookmarks") suspend fun clearBackupBookmarks()
+    @Query("DELETE FROM khatmat") suspend fun clearBackupKhatmat()
     // User Stats
     @Query("SELECT * FROM user_stats WHERE id = 1")
     fun getUserStats(): Flow<UserStatsEntity?>

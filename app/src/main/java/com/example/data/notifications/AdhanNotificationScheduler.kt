@@ -50,6 +50,12 @@ object AdhanNotificationScheduler {
                 }
             )
         }
+        if (nm.getNotificationChannel("adhan_tobar_v1") == null) {
+            nm.createNotificationChannel(NotificationChannel("adhan_tobar_v1", "الأذان بصوت نصر الدين طوبار", NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(Uri.parse("android.resource://${context.packageName}/${R.raw.adhan_tobar}"), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                enableVibration(true)
+            })
+        }
         if (nm.getNotificationChannel(CHANNEL_AZKAR) == null) {
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_AZKAR, "تذكير الأذكار", NotificationManager.IMPORTANCE_DEFAULT).apply {
@@ -150,6 +156,7 @@ object AdhanNotificationScheduler {
         if (adhanEnabled) {
             val prayers = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
             prayers.forEachIndexed { idx, p ->
+                if (!NotificationPrefs.prayerEnabled(context, idx)) return@forEachIndexed
                 scheduleExact(
                     context,
                     nextOccurrence(p.hour24, p.minute),

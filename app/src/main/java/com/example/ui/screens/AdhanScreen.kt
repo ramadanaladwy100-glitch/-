@@ -202,6 +202,35 @@ fun AdhanScreen(
                 }
             }
 
+            item {
+                val context = LocalContext.current
+                var revision by remember { mutableStateOf(0) }
+                revision.let { }
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Text("اختار الصلوات اللي يشتغل لها الأذان", fontWeight = FontWeight.Bold)
+                    listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").forEachIndexed { index, name ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(name)
+                            Switch(checked = com.example.data.notifications.NotificationPrefs.prayerEnabled(context, index), onCheckedChange = {
+                                com.example.data.notifications.NotificationPrefs.setPrayerEnabled(context, index, it)
+                                revision++
+                                com.example.data.notifications.AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders)
+                            })
+                        }
+                    }
+                    Text("صوت الأذان (موجود داخل التطبيق)", fontWeight = FontWeight.Bold)
+                    listOf("egypt" to "الأذان المصري", "tobar" to "نصر الدين طوبار").forEach { (id, title) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = com.example.data.notifications.NotificationPrefs.voice(context) == id, onClick = {
+                                com.example.data.notifications.NotificationPrefs.setVoice(context, id); revision++
+                                com.example.data.notifications.AdhanNotificationScheduler.ensureChannels(context)
+                            })
+                            Text(title)
+                        }
+                    }
+                    Text("رفع صوت الإشعارات والسماح بالتنبيهات ضروري. بعض الأجهزة قد تقصر مدة صوت الإشعار.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
             item { com.example.ui.components.SalawatSettingsCard() }
 
             // اختبار الأذان + استثناء البطارية

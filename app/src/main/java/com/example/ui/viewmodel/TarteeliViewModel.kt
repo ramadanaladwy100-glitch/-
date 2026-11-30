@@ -77,6 +77,22 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
 
     val surahDownloadStates = downloadManager.statuses
 
+    private val _moreDestination = MutableStateFlow<String?>(null)
+    val moreDestination: StateFlow<String?> = _moreDestination.asStateFlow()
+    fun openMore(name: String?) { _moreDestination.value = name; _currentTab.value = AppNavTab.MORE }
+    private var sleepJob: kotlinx.coroutines.Job? = null
+    private val _sleepMinutes = MutableStateFlow(0)
+    val sleepMinutes: StateFlow<Int> = _sleepMinutes.asStateFlow()
+    fun setSleepTimer(minutes: Int) {
+        sleepJob?.cancel()
+        _sleepMinutes.value = minutes
+        if (minutes > 0) sleepJob = viewModelScope.launch {
+            var left = minutes
+            while (left > 0) { delay(60_000); left--; _sleepMinutes.value = left }
+            stopAudio()
+        }
+    }
+
     fun setTab(tab: AppNavTab) {
         _currentTab.value = tab
     }
@@ -119,7 +135,7 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     private val _quranViewMode = MutableStateFlow(QuranViewMode.BOOK_PAGE)
     val quranViewMode: StateFlow<QuranViewMode> = _quranViewMode.asStateFlow()
 
-    private val _quranFontSize = MutableStateFlow(24f)
+    private val _quranFontSize = MutableStateFlow(application.getSharedPreferences("tarteeli_mushaf", Context.MODE_PRIVATE).getFloat("font_size", 24f))
     val quranFontSize: StateFlow<Float> = _quranFontSize.asStateFlow()
 
     private val _selectedAyahForTafsir = MutableStateFlow<Ayah?>(null)
@@ -379,6 +395,7 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
 
     fun changeQuranFontSize(delta: Float) {
         _quranFontSize.value = (_quranFontSize.value + delta).coerceIn(18f, 40f)
+        getApplication<Application>().getSharedPreferences("tarteeli_mushaf", Context.MODE_PRIVATE).edit().putFloat("font_size", _quranFontSize.value).apply()
     }
 
     fun selectAyahForTafsir(ayah: Ayah?) {

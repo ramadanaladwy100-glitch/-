@@ -82,6 +82,16 @@ fun TarteeliMainApp(
     val prayerSettings by viewModel.prayerSettings.collectAsState()
     val prayerData by viewModel.prayerTimes.collectAsState()
     val appCtx = androidx.compose.ui.platform.LocalContext.current
+    val profile = androidx.compose.runtime.remember { appCtx.getSharedPreferences("tarteeli_profile", android.content.Context.MODE_PRIVATE) }
+    var showName by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(!profile.contains("name")) }
+    var name by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    if (showName) AlertDialog(
+        onDismissRequest = {}, title = { Text("اسمك إيه؟") },
+        text = { OutlinedTextField(value = name, onValueChange = { name = it.take(40) }, label = { Text("اسمك") }, singleLine = true) },
+        confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = {
+            profile.edit().putString("name", name.trim()).apply(); showName = false
+        }) { Text("ابدأ") } }
+    )
     androidx.compose.runtime.LaunchedEffect(prayerData) {
         try {
             val items = prayerData.allPrayers
@@ -212,16 +222,20 @@ fun TarteeliMainApp(
 
 @Composable
 fun MoreScreenHost(viewModel: TarteeliViewModel) {
-    var sub by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val sub by viewModel.moreDestination.collectAsState()
     val current = sub?.let { n -> MoreSub.entries.firstOrNull { it.name == n } }
-    if (current != null) BackHandler { sub = null }
+    if (current != null) BackHandler { viewModel.openMore(null) }
     when (current) {
-        null -> MoreHubScreen(viewModel = viewModel, onOpen = { sub = it.name })
-        MoreSub.PRAYER_TRACKER -> PrayerTrackerScreen(onBack = { sub = null })
-        MoreSub.WIRD -> WirdScreen(viewModel = viewModel, onBack = { sub = null })
-        MoreSub.FASTING -> FastingScreen(onBack = { sub = null })
-        MoreSub.DUAS -> DuasScreen(onBack = { sub = null })
-        MoreSub.HIFZ -> HifzScreen(viewModel = viewModel, onBack = { sub = null })
-        MoreSub.WIDGET -> WidgetInfoScreen(onBack = { sub = null })
+        null -> MoreHubScreen(viewModel = viewModel, onOpen = { viewModel.openMore(it.name) })
+        MoreSub.PRAYER_TRACKER -> PrayerTrackerScreen(onBack = { viewModel.openMore(null) })
+        MoreSub.WIRD -> WirdScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
+        MoreSub.FASTING -> FastingScreen(onBack = { viewModel.openMore(null) })
+        MoreSub.DUAS -> DuasScreen(onBack = { viewModel.openMore(null) })
+        MoreSub.HIFZ -> HifzScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
+        MoreSub.WIDGET -> WidgetInfoScreen(onBack = { viewModel.openMore(null) })
+        MoreSub.TASBEEH -> TasbeehFullScreen(viewModel, onBack = { viewModel.openMore(null) })
+        MoreSub.CALENDAR -> HijriCalendarScreen(onBack = { viewModel.openMore(null) })
+        MoreSub.RECITERS -> OnlineRecitersScreen(viewModel, onBack = { viewModel.openMore(null) })
+        MoreSub.TOOLS -> ReaderToolsScreen(viewModel, onBack = { viewModel.openMore(null) })
     }
 }

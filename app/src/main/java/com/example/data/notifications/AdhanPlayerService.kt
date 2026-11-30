@@ -43,7 +43,7 @@ class AdhanPlayerService : Service() {
         )
 
         AdhanNotificationScheduler.ensureChannels(this)
-        val notification: Notification = NotificationCompat.Builder(this, AdhanNotificationScheduler.CHANNEL_ADHAN)
+        val notification: Notification = NotificationCompat.Builder(this, NotificationPrefs.voiceChannel(this))
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle("الأذان")
             .setContentText("حان الآن وقت الصلاة")
@@ -79,7 +79,7 @@ class AdhanPlayerService : Service() {
                 )
                 setDataSource(
                     this@AdhanPlayerService,
-                    android.net.Uri.parse("android.resource://$packageName/${R.raw.adhan_egypt}")
+                    android.net.Uri.parse("android.resource://$packageName/${NotificationPrefs.voiceRaw(this@AdhanPlayerService)}")
                 )
                 isLooping = false
                 setOnCompletionListener {

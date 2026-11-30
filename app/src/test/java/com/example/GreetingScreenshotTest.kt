@@ -1,8 +1,21 @@
 package com.example
 
+import android.app.Application
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.core.app.ApplicationProvider
+import com.example.ui.screens.*
 import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.viewmodel.TarteeliViewModel
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -16,13 +29,30 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel8, sdk = [36])
 class GreetingScreenshotTest {
-
   @get:Rule val composeTestRule = createComposeRule()
-
-  @Test
-  fun greeting_screenshot() {
-    composeTestRule.setContent { MyApplicationTheme { Greeting("Robolectric") } }
-
-    composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/greeting.png")
+  @Test fun feature_grid_screenshot() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    val vm = TarteeliViewModel(app)
+    composeTestRule.setContent {
+      MyApplicationTheme {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+          Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { FeatureGrid(vm, {}) } }
+        }
+      }
+    }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/feature-grid.png")
+  }
+  @Test fun reader_tools_screenshot() {
+    val vm = TarteeliViewModel(ApplicationProvider.getApplicationContext<Application>())
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { ReaderToolsScreen(vm, {}) } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/reader-tools.png")
+  }
+  @Test fun calendar_screenshot() {
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { HijriCalendarScreen({}) } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/calendar.png")
   }
 }

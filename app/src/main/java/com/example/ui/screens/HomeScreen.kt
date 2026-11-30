@@ -60,6 +60,14 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(top = 12.dp, bottom = 90.dp)
     ) {
+        item {
+            val name = context.getSharedPreferences("tarteeli_profile", Context.MODE_PRIVATE).getString("name", "") ?: ""
+            Column {
+                Text(if (name.isBlank()) "أهلاً بك في ترتيلي" else "أهلاً يا $name", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                Text(prayerData.hijriDateFormatted, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+            }
+        }
+        item { FeatureGrid(viewModel, onOpen = { viewModel.openMore(it.name) }) }
         // Welcome Header with Hero Banner
         item {
             Card(

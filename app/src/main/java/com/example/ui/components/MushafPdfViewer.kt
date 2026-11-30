@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
@@ -221,6 +222,7 @@ private fun MushafPdfPager(pdfFile: File) {
     val pagerState = rememberPagerState(initialPage = lastPage - 1, pageCount = { pageCount })
 
     // تكبير أساسي محفوظ لصفحة المصحف حتى تظهر أكبر للقارئ
+    var nightMode by remember { mutableStateOf(prefs.getBoolean("night_mode", false)) }
     var baseScale by remember { mutableStateOf(prefs.getFloat(KEY_PAGE_SCALE, 1.12f).coerceIn(1f, 1.8f)) }
 
     fun setBaseScale(v: Float) {
@@ -314,6 +316,7 @@ private fun MushafPdfPager(pdfFile: File) {
                 rendererMutex = rendererMutex,
                 pageIndex = pageIndex,
                 baseScale = baseScale,
+                nightMode = nightMode,
                 onTap = { uiVisible = !uiVisible }
             )
         }
@@ -335,6 +338,9 @@ private fun MushafPdfPager(pdfFile: File) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { nightMode = !nightMode; prefs.edit().putBoolean("night_mode", nightMode).apply() }) {
+                            Icon(androidx.compose.material.icons.Icons.Default.DarkMode, "الوضع الليلي", tint = EmeraldPrimary)
+                        }
                         IconButton(
                             onClick = { showIndexDialog = true },
                             modifier = Modifier.testTag("mushaf_index_btn")
@@ -738,6 +744,7 @@ private fun MushafPdfPage(
     rendererMutex: Mutex,
     pageIndex: Int,
     baseScale: Float,
+    nightMode: Boolean,
     onTap: () -> Unit
 ) {
     val bitmap by produceState<Bitmap?>(initialValue = null, pageIndex) {
@@ -797,6 +804,11 @@ private fun MushafPdfPage(
         if (bmp != null) {
             Image(
                 bitmap = bmp.asImageBitmap(),
+                colorFilter = if (nightMode) androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+                    androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
+                        -1f,0f,0f,0f,255f, 0f,-1f,0f,0f,255f, 0f,0f,-1f,0f,255f, 0f,0f,0f,1f,0f
+                    ))
+                ) else null,
                 contentDescription = "صفحة المصحف ${pageIndex + 1}",
                 modifier = Modifier
                     .fillMaxSize()

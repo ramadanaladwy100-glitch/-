@@ -43,7 +43,11 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     FASTING("تذكير الصيام", "الاثنين والخميس والأيام البيض", Icons.Default.NightsStay),
     DUAS("أدعية وأذكار الصلاة والنوم", "بعد الصلاة وقبل النوم", Icons.Default.Favorite),
     HIFZ("حفظ القرآن", "كرر الآية وتابع حفظك", Icons.Default.School),
-    WIDGET("ويدجت مواقيت الصلاة", "أضفه على الشاشة الرئيسية", Icons.Default.Widgets)
+    WIDGET("ويدجت مواقيت الصلاة", "أضفه على الشاشة الرئيسية", Icons.Default.Widgets),
+    TASBEEH("السبحة", "عداد التسبيح", Icons.Default.TouchApp),
+    CALENDAR("التقويم الهجري", "الأشهر والأيام", Icons.Default.CalendarMonth),
+    RECITERS("كل القراء", "بحث واستماع وتحميل", Icons.Default.Search),
+    TOOLS("أدوات القارئ", "المؤقت والنسخ الاحتياطي وحجم الخط", Icons.Default.SettingsBackupRestore)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,22 +58,8 @@ fun MoreHubScreen(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
             title = { Text("المزيد", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)) },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
         )
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 90.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            item { SectionLabel("عبادتي") }
-            items(listOf(MoreSub.PRAYER_TRACKER, MoreSub.WIRD, MoreSub.FASTING, MoreSub.DUAS, MoreSub.HIFZ, MoreSub.WIDGET)) { s ->
-                HubRow(s.title, s.subtitle, s.icon) { onOpen(s) }
-            }
-            item { SectionLabel("المكتبة") }
-            item { HubRow("الحديث والسيرة", "الصحيحان وأحاديث وسيرة", Icons.Default.AutoStories) { viewModel.setTab(AppNavTab.HADITH) } }
-            item { HubRow("التلاوات والإذاعة", "قراء وتحميل للاستماع بدون نت", Icons.Default.Headphones) { viewModel.setTab(AppNavTab.AUDIO) } }
-            item { HubRow("الأسئلة الدينية", "اسأل وتصفح الأسئلة", Icons.Default.Forum) { viewModel.setTab(AppNavTab.COMMUNITY) } }
-            item { HubRow("الإحصائيات", "تقدمك في القراءة والذكر", Icons.Default.BarChart) { viewModel.setTab(AppNavTab.STATS) } }
-            item { HubRow("القبلة", "اتجاه القبلة", Icons.Default.Explore) { viewModel.openQibla() } }
-            item { HubRow("أسماء الله الحسنى", "معانيها وشرحها", Icons.Default.AutoAwesome) { viewModel.openAsma() } }
-            item { HubRow("إعدادات المواقيت", "المدينة وطريقة الحساب", Icons.Default.Tune) { viewModel.openPrayerSettings() } }
+        androidx.compose.foundation.lazy.LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 90.dp)) {
+            item { FeatureGrid(viewModel, onOpen) }
         }
     }
 }

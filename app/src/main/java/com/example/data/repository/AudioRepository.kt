@@ -76,7 +76,8 @@ class AudioRepository(private val dao: TarteeliDao) {
             nationality = "مصر",
             riwayah = "تلاوات نادرة ومجودة",
             isEgyptian = true,
-            serverUrl = "https://server14.mp3quran.net/refat/"
+            serverUrl = "https://cdn.mp3quran.net/audio/muhammad-refaat/r1/",
+            availableSurahs = setOf(1,10,11,12,17,18,19,20,48,54,55,56,69,72,73,75,76,77,78,79,81,82,83,85,86,87,88,89,96,98,100)
         ),
         Reciter(
             id = "banna",
