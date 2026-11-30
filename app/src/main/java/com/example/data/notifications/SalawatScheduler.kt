@@ -1,0 +1,125 @@
+package com.example.data.notifications
+
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import java.util.Calendar
+
+object SalawatScheduler {
+    const val ACTION = "com.example.action.SALAWAT_ALARM"
+    const val EXTRA_TEST = "test"
+    private const val REQ = 300
+
+    const val CH_DEFAULT = "salawat_default_v1"
+    const val CH_VIBRATE = "salawat_vibrate_v1"
+    const val CH_SILENT = "salawat_silent_v1"
+
+    fun channelFor(mode: Int) = when (mode) {
+        SalawatPrefs.SOUND_VIBRATE -> CH_VIBRATE
+        SalawatPrefs.SOUND_SILENT -> CH_SILENT
+        else -> CH_DEFAULT
+    }
+
+    fun ensureChannels(context: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (nm.getNotificationChannel(CH_DEFAULT) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(CH_DEFAULT, "الصلاة على النبي (بصوت)", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "تذكير دوري بالصلاة على النبي ﷺ"
+                }
+            )
+        }
+        if (nm.getNotificationChannel(CH_VIBRATE) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(CH_VIBRATE, "الصلاة على النبي (اهتزاز فقط)", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "تذكير بالاهتزاز بدون صوت"
+                    setSound(null, null)
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 250, 150, 250)
+                }
+            )
+        }
+        if (nm.getNotificationChannel(CH_SILENT) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(CH_SILENT, "الصلاة على النبي (صامت)", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "إشعار هادئ بدون صوت ولا اهتزاز"
+                    setSound(null, null)
+                    enableVibration(false)
+                }
+            )
+        }
+    }
+
+    private fun pending(context: Context, test: Boolean = false): PendingIntent {
+        val i = Intent(context, SalawatReceiver::class.java).apply {
+            action = ACTION
+            putExtra(EXTRA_TEST, test)
+        }
+        return PendingIntent.getBroadcast(
+            context, if (test) REQ + 1 else REQ, i,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    fun isQuiet(context: Context, cal: Calendar): Boolean {
+        if (!SalawatPrefs.quietEnabled(context)) return false
+        val s = SalawatPrefs.quietStartHour(context)
+        val e = SalawatPrefs.quietEndHour(context)
+        val h = cal.get(Calendar.HOUR_OF_DAY)
+        return when {
+            s == e -> false
+            s < e -> h in s until e
+            else -> h >= s || h < e
+        }
+    }
+
+    /** next trigger: now + interval, pushed to the end of quiet hours when it falls inside them */
+    fun nextTrigger(context: Context, now: Long = System.currentTimeMillis()): Long {
+        val cal = Calendar.getInstance().apply { timeInMillis = now + SalawatPrefs.intervalMinutes(context) * 60_000L }
+        if (isQuiet(context, cal)) {
+            val end = SalawatPrefs.quietEndHour(context)
+            cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
+            cal.set(Calendar.HOUR_OF_DAY, end)
+            if (cal.timeInMillis <= now) cal.add(Calendar.DAY_OF_YEAR, 1)
+            // guard: if still quiet (odd settings), fall back to plain interval
+            if (isQuiet(context, cal)) cal.timeInMillis = now + SalawatPrefs.intervalMinutes(context) * 60_000L
+        }
+        return cal.timeInMillis
+    }
+
+    private fun set(context: Context, at: Long, pi: PendingIntent) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        try {
+            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            }
+        } catch (_: Exception) {
+            try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) } catch (_: Exception) {}
+        }
+    }
+
+    fun cancel(context: Context) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        am.cancel(pending(context))
+    }
+
+    /** call after any settings change, on app start, after boot, and after each fire */
+    fun reschedule(context: Context) {
+        cancel(context)
+        if (!SalawatPrefs.isEnabled(context)) return
+        ensureChannels(context)
+        set(context, nextTrigger(context), pending(context))
+    }
+
+    fun scheduleTest(context: Context, seconds: Int = 8) {
+        ensureChannels(context)
+        set(context, System.currentTimeMillis() + seconds * 1000L, pending(context, true))
+    }
+}

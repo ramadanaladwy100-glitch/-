@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        try { com.example.data.notifications.SalawatScheduler.reschedule(this) } catch (_: Exception) {}
         enableEdgeToEdge()
         requestNotificationPermissionIfNeeded()
         setContent {

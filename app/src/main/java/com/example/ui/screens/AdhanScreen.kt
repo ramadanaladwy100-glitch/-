@@ -202,6 +202,8 @@ fun AdhanScreen(
                 }
             }
 
+            item { com.example.ui.components.SalawatSettingsCard() }
+
             // اختبار الأذان + استثناء البطارية
             item {
                 val context = LocalContext.current
