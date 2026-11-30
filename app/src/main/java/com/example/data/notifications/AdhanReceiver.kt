@@ -24,6 +24,19 @@ class AdhanReceiver : BroadcastReceiver() {
         val channel = if (kind == "azkar") AdhanNotificationScheduler.CHANNEL_AZKAR else NotificationPrefs.voiceChannel(context)
 
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        var fullScreenPi: PendingIntent? = null
+        if (kind == "adhan" && NotificationPrefs.isFullScreenAdhanEnabled(context)) {
+            val alertIntent = Intent(context, com.example.ui.screens.AdhanAlertActivity::class.java).apply {
+                putExtra(com.example.ui.screens.AdhanAlertActivity.EXTRA_PRAYER_NAME, title)
+                putExtra(com.example.ui.screens.AdhanAlertActivity.EXTRA_PRAYER_TIME, body)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            fullScreenPi = PendingIntent.getActivity(
+                context, req + 1000, alertIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            try { context.startActivity(alertIntent) } catch (_: Exception) {}
+        }
         val contentPi = PendingIntent.getActivity(
             context, req, launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -46,6 +59,7 @@ class AdhanReceiver : BroadcastReceiver() {
             .setContentIntent(contentPi)
             .setPriority(if (kind == "azkar") NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_HIGH)
         if (foregroundAudio) builder.setSilent(true)
+        if (fullScreenPi != null) builder.setFullScreenIntent(fullScreenPi, true)
         val notif = builder.build()
 
         try {

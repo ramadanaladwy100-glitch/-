@@ -38,6 +38,11 @@ object NotificationPrefs {
         }
     }
 
+    fun isFullScreenAdhanEnabled(c: Context) =
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("fullscreen_adhan", true)
+    fun setFullScreenAdhanEnabled(c: Context, enabled: Boolean) =
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("fullscreen_adhan", enabled).apply()
+
     private const val KEY_AZKAR = "azkar_reminders_enabled"
 
     fun isAzkarRemindersEnabled(context: Context): Boolean =

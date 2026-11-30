@@ -59,6 +59,18 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/reader-tools.png")
   }
+  @Test fun adhan_alert_screenshot() {
+    composeTestRule.setContent { MyApplicationTheme(darkTheme = true) {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface {
+        com.example.ui.screens.AdhanAlertContent(
+          prayerName = "الظهر",
+          prayerTime = "12:27",
+          onStop = {}, onPrayedNow = {}, onOpenQibla = {}, onOpenQuran = {}, onOpenSettings = {}
+        )
+      } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/adhan-alert.png")
+  }
   @Test fun adhan_settings_screenshot() {
     val vm = TarteeliViewModel(ApplicationProvider.getApplicationContext<Application>())
     composeTestRule.setContent { MyApplicationTheme {

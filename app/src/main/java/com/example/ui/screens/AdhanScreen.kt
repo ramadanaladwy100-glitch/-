@@ -310,6 +310,31 @@ fun AdhanScreen(
                     tonalElevation = 1.dp
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        var fullScreen by remember { mutableStateOf(NotificationPrefs.isFullScreenAdhanEnabled(context)) }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("شاشة الأذان الكاملة", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "عرض شاشة كاملة فوق القفل عند الأذان",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = fullScreen,
+                                onCheckedChange = {
+                                    fullScreen = it
+                                    NotificationPrefs.setFullScreenAdhanEnabled(context, it)
+                                },
+                                colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary),
+                                modifier = Modifier.testTag("fullscreen_adhan_switch")
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
                         Button(
                             onClick = {
                                 AdhanNotificationScheduler.testNow(context)

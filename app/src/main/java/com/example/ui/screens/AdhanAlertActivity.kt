@@ -1,0 +1,320 @@
+package com.example.ui.screens
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.notifications.AdhanPlayerService
+import com.example.ui.theme.MyApplicationTheme
+import kotlin.random.Random
+
+/**
+ * شاشة الأذان الكاملة: تظهر فوق شاشة القفل عند دخول وقت الصلاة.
+ * الخلفية رسم أصلي بالكود (سماء ليلية ومسجد) بدون أي أصول خارجية.
+ */
+class AdhanAlertActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
+        try {
+            val km = getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager
+            km.requestDismissKeyguard(this, null)
+        } catch (_: Exception) {}
+
+        val prayerName = intent.getStringExtra(EXTRA_PRAYER_NAME) ?: "الصلاة"
+        val prayerTime = intent.getStringExtra(EXTRA_PRAYER_TIME) ?: ""
+
+        setContent {
+            MyApplicationTheme(darkTheme = true) {
+                AdhanAlertContent(
+                    prayerName = prayerName,
+                    prayerTime = prayerTime,
+                    onStop = { stopAdhan() },
+                    onPrayedNow = {
+                        stopAdhan()
+                        finish()
+                    },
+                    onOpenQibla = { openMain("qibla") },
+                    onOpenQuran = { openMain("quran") },
+                    onOpenSettings = { openMain("adhan_settings") }
+                )
+            }
+        }
+    }
+
+    private fun stopAdhan() {
+        try {
+            startService(
+                android.content.Intent(this, AdhanPlayerService::class.java)
+                    .setAction(AdhanPlayerService.ACTION_STOP)
+            )
+        } catch (_: Exception) {}
+    }
+
+    private fun openMain(target: String) {
+        stopAdhan()
+        try {
+            val launch = packageManager.getLaunchIntentForPackage(packageName)
+            launch?.putExtra("navigate_to", target)
+            launch?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (launch != null) startActivity(launch)
+        } catch (_: Exception) {}
+        finish()
+    }
+
+    companion object {
+        const val EXTRA_PRAYER_NAME = "prayer_name"
+        const val EXTRA_PRAYER_TIME = "prayer_time"
+    }
+}
+
+@Composable
+fun AdhanAlertContent(
+    prayerName: String,
+    prayerTime: String,
+    onStop: () -> Unit,
+    onPrayedNow: () -> Unit,
+    onOpenQibla: () -> Unit,
+    onOpenQuran: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("adhan_alert_screen")
+    ) {
+        MosqueNightBackground(modifier = Modifier.fillMaxSize())
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // top icons: settings, volume, close
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AlertIcon(icon = { Icon(Icons.Default.Settings, null, tint = Color.White) }, tag = "alert_settings_btn") { onOpenSettings() }
+                    AlertIcon(icon = { Icon(Icons.Default.VolumeOff, null, tint = Color.White) }, tag = "alert_mute_btn") { onStop() }
+                }
+                AlertIcon(icon = { Icon(Icons.Default.Close, null, tint = Color.White) }, tag = "alert_close_btn") { onPrayedNow() }
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                text = prayerTime,
+                fontSize = 72.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                modifier = Modifier.testTag("alert_time")
+            )
+            Text(
+                text = "حان الآن وقت صلاة $prayerName",
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFFFD97A),
+                modifier = Modifier.testTag("alert_prayer_name")
+            )
+
+            Spacer(modifier = Modifier.weight(1.6f))
+
+            Button(
+                onClick = onPrayedNow,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .testTag("alert_prayed_btn"),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E9E5A))
+            ) {
+                Text("صل الآن", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                AlertShortcut(
+                    label = "القبلة",
+                    icon = { Icon(Icons.Default.Explore, null, tint = Color.White) },
+                    tag = "alert_qibla_btn",
+                    modifier = Modifier.weight(1f)
+                ) { onOpenQibla() }
+                AlertShortcut(
+                    label = "القرآن",
+                    icon = { Icon(Icons.Default.MenuBook, null, tint = Color.White) },
+                    tag = "alert_quran_btn",
+                    modifier = Modifier.weight(1f)
+                ) { onOpenQuran() }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+    }
+}
+
+@Composable
+private fun AlertIcon(icon: @Composable () -> Unit, tag: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.16f))
+            .clickable { onClick() }
+            .testTag(tag),
+        contentAlignment = Alignment.Center
+    ) { icon() }
+}
+
+@Composable
+private fun AlertShortcut(
+    label: String,
+    icon: @Composable () -> Unit,
+    tag: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.White.copy(alpha = 0.16f))
+            .clickable { onClick() }
+            .padding(vertical = 12.dp)
+            .testTag(tag),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        icon()
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+    }
+}
+
+/** خلفية ليلية أصلية: سماء متدرجة ونجوم ومسجد بقبة ومئذنتين، مرسومة بالكود. */
+@Composable
+fun MosqueNightBackground(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+
+        // night sky
+        drawRect(
+            Brush.verticalGradient(
+                listOf(Color(0xFF07182E), Color(0xFF0E2F45), Color(0xFF14425A))
+            )
+        )
+
+        // stars
+        val rnd = Random(7)
+        repeat(70) {
+            val x = rnd.nextFloat() * w
+            val y = rnd.nextFloat() * h * 0.55f
+            val r = 1.5f + rnd.nextFloat() * 2.5f
+            drawCircle(Color.White.copy(alpha = 0.25f + rnd.nextFloat() * 0.5f), r, Offset(x, y))
+        }
+
+        // crescent moon
+        val moonCenter = Offset(w * 0.78f, h * 0.14f)
+        val moonR = w * 0.07f
+        drawCircle(Color(0xFFFFD97A), moonR, moonCenter)
+        drawCircle(Color(0xFF07182E), moonR * 0.85f, Offset(moonCenter.x + moonR * 0.35f, moonCenter.y - moonR * 0.15f))
+
+        // glow behind the mosque
+        drawCircle(
+            Brush.radialGradient(
+                listOf(Color(0xFF2E6B8A).copy(alpha = 0.8f), Color.Transparent),
+                center = Offset(w / 2f, h * 0.62f),
+                radius = w * 0.7f
+            ),
+            radius = w * 0.7f,
+            center = Offset(w / 2f, h * 0.62f)
+        )
+
+        drawMosque(w, h)
+    }
+}
+
+private fun DrawScope.drawMosque(w: Float, h: Float) {
+    val silhouette = Color(0xFF04121F)
+    val groundY = h
+
+    // main building
+    drawRect(silhouette, topLeft = Offset(w * 0.18f, h * 0.72f), size = Size(w * 0.64f, h * 0.28f))
+
+    // dome
+    val domePath = Path().apply {
+        moveTo(w * 0.30f, h * 0.72f)
+        cubicTo(w * 0.30f, h * 0.55f, w * 0.70f, h * 0.55f, w * 0.70f, h * 0.72f)
+        close()
+    }
+    drawPath(domePath, silhouette)
+
+    // dome finial
+    drawRect(silhouette, topLeft = Offset(w * 0.492f, h * 0.50f), size = Size(w * 0.016f, h * 0.075f))
+    drawCircle(silhouette, w * 0.016f, Offset(w * 0.5f, h * 0.50f))
+
+    // minarets
+    listOf(w * 0.10f, w * 0.86f).forEach { x ->
+        drawRect(silhouette, topLeft = Offset(x, h * 0.42f), size = Size(w * 0.045f, h * 0.58f))
+        // balcony
+        drawRect(silhouette, topLeft = Offset(x - w * 0.012f, h * 0.55f), size = Size(w * 0.069f, h * 0.018f))
+        // cap
+        val cap = Path().apply {
+            moveTo(x - w * 0.008f, h * 0.42f)
+            lineTo(x + w * 0.0225f, h * 0.36f)
+            lineTo(x + w * 0.053f, h * 0.42f)
+            close()
+        }
+        drawPath(cap, silhouette)
+    }
+
+    // arched door with warm light
+    val doorPath = Path().apply {
+        moveTo(w * 0.44f, groundY)
+        lineTo(w * 0.44f, h * 0.86f)
+        cubicTo(w * 0.44f, h * 0.80f, w * 0.56f, h * 0.80f, w * 0.56f, h * 0.86f)
+        lineTo(w * 0.56f, groundY)
+        close()
+    }
+    drawPath(doorPath, Color(0xFFFFD97A).copy(alpha = 0.9f))
+
+    // small windows
+    listOf(0.24f, 0.34f, 0.62f, 0.72f).forEach { fx ->
+        drawRect(
+            Color(0xFFFFD97A).copy(alpha = 0.55f),
+            topLeft = Offset(w * fx, h * 0.80f),
+            size = Size(w * 0.035f, h * 0.05f)
+        )
+    }
+}
