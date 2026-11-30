@@ -38,7 +38,7 @@ fun TasbeehFullScreen(vm: TarteeliViewModel, onBack: () -> Unit) {
     val preset by vm.activeTasbeehPreset.collectAsState()
     val count by vm.currentTasbeehCount.collectAsState()
     ExtraFrame("السبحة الإلكترونية", onBack) {
-        InteractiveTasbeehWidget(count, preset, onTap = { vm.tapTasbeeh() }, onReset = { vm.resetTasbeeh() })
+        InteractiveTasbeehWidget(count, preset, onTap = { vm.tapTasbeeh() }, onReset = { vm.resetTasbeeh() }, presets = vm.azkarRepo.tasbeehPresets, onSelectPreset = { vm.selectTasbeehPreset(it) })
         Text("يمكنك اختيار أذكار أخرى من قسم الأذكار والتسبيح.")
         Button(onClick = { vm.setTab(com.example.ui.viewmodel.AppNavTab.AZKAR) }) { Text("اختيار الذكر") }
     }

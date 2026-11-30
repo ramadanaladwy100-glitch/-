@@ -180,7 +180,9 @@ fun AzkarScreen(
                     currentCount = tasbeehCount,
                     preset = activePreset,
                     onTap = { viewModel.tapTasbeeh() },
-                    onReset = { viewModel.resetTasbeeh() }
+                    onReset = { viewModel.resetTasbeeh() },
+                    presets = viewModel.azkarRepo.tasbeehPresets,
+                    onSelectPreset = { viewModel.selectTasbeehPreset(it) }
                 )
             }
         }
