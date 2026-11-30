@@ -19,6 +19,7 @@ class SalawatReceiver : BroadcastReceiver() {
             SalawatScheduler.ensureChannels(context)
             val mode = SalawatPrefs.soundMode(context)
             val phrase = SalawatPrefs.selectedPhrases(context).toList().random().let { SalawatPrefs.PHRASES[it] }
+            val rich = SalawatPrefs.RICH.random()
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
             val contentPi = PendingIntent.getActivity(
                 context, 301, launch,
@@ -26,9 +27,9 @@ class SalawatReceiver : BroadcastReceiver() {
             )
             val b = NotificationCompat.Builder(context, SalawatScheduler.channelFor(mode))
                 .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle("صلِّ على النبي ﷺ")
-                .setContentText(phrase)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(phrase))
+                .setContentTitle(phrase)
+                .setContentText(rich)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(rich))
                 .setAutoCancel(true)
                 .setContentIntent(contentPi)
             when (mode) {

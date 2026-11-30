@@ -130,6 +130,19 @@ object AdhanNotificationScheduler {
         }
     }
 
+    private val MORNING_TEXTS = listOf(
+        "أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له. (رواه مسلم)",
+        "اللهم بك أصبحنا وبك أمسينا وبك نحيا وبك نموت وإليك النشور. (رواه الترمذي)",
+        "بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم (ثلاث مرات). (رواه أبو داود والترمذي)",
+        "من قال: سبحان الله وبحمده، مائة مرة، حُطَّت خطاياه وإن كانت مثل زبد البحر. (رواه البخاري ومسلم)"
+    )
+    private val EVENING_TEXTS = listOf(
+        "أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له. (رواه مسلم)",
+        "اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك المصير. (رواه الترمذي)",
+        "بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم (ثلاث مرات). (رواه أبو داود والترمذي)",
+        "من قال: سبحان الله وبحمده، مائة مرة، حُطَّت خطاياه وإن كانت مثل زبد البحر. (رواه البخاري ومسلم)"
+    )
+
     fun scheduleAll(context: Context, times: PrayerTimesData, adhanEnabled: Boolean, azkarEnabled: Boolean) {
         ensureChannels(context)
         cancelAll(context)
@@ -143,7 +156,7 @@ object AdhanNotificationScheduler {
                     alarmPendingIntent(
                         context, 100 + idx, "adhan",
                         "حان الآن وقت صلاة ${p.nameArabic}",
-                        "تنبيه من تطبيق ترتيلي"
+                        "حيّ على الصلاة، حيّ على الفلاح. قال ﷺ: «الصلاة على وقتها» (متفق عليه)"
                     )
                 )
             }
@@ -154,12 +167,12 @@ object AdhanNotificationScheduler {
             scheduleExact(
                 context,
                 nextOccurrence(times.fajr.hour24, times.fajr.minute, 25),
-                alarmPendingIntent(context, 105, "azkar", "أذكار الصباح", "لا تنسَ أذكار الصباح من تطبيق ترتيلي")
+                alarmPendingIntent(context, 105, "azkar", "أذكار الصباح", MORNING_TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % MORNING_TEXTS.size])
             )
             scheduleExact(
                 context,
                 nextOccurrence(times.asr.hour24, times.asr.minute, 25),
-                alarmPendingIntent(context, 106, "azkar", "أذكار المساء", "لا تنسَ أذكار المساء من تطبيق ترتيلي")
+                alarmPendingIntent(context, 106, "azkar", "أذكار المساء", EVENING_TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % EVENING_TEXTS.size])
             )
         }
     }
