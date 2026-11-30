@@ -28,6 +28,7 @@ fun OnlineRecitersScreen(vm: TarteeliViewModel, onBack: () -> Unit) {
     val ctx = LocalContext.current
     var reciters by remember { mutableStateOf<List<Reciter>>(emptyList()) }
     var query by remember { mutableStateOf("") }
+    var cached by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Reciter?>(null) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf(false) }
@@ -42,7 +43,7 @@ fun OnlineRecitersScreen(vm: TarteeliViewModel, onBack: () -> Unit) {
                     OkHttpClient().newCall(Request.Builder().url("https://www.mp3quran.net/api/v3/reciters?language=ar").header("User-Agent", "Mozilla/5.0 Tarteeli/2.0").build()).execute().use { response ->
                         check(response.isSuccessful); response.body!!.string().also { JSONObject(it).getJSONArray("reciters"); cache.writeText(it) }
                     }
-                } catch (e: Exception) { if (cache.exists()) cache.readText() else throw e }
+                } catch (e: Exception) { if (cache.exists()) { cached = true; cache.readText() } else throw e }
                 val a = JSONObject(json).getJSONArray("reciters")
                 buildList {
                     for (i in 0 until a.length()) {
@@ -71,6 +72,7 @@ fun OnlineRecitersScreen(vm: TarteeliViewModel, onBack: () -> Unit) {
             if (error) TextButton(onClick = { retry++ }) { Text("تعذر جلب القراء. اضغط لإعادة المحاولة") }
             val normalized = normalizeReciter(query)
             val filtered = reciters.filter { normalizeReciter(it.name + it.riwayah).contains(normalized) }
+            if (cached) Text("قائمة محفوظة سابقًا. التحميل الجديد يحتاج إلى إنترنت.", Modifier.padding(horizontal = 16.dp))
             Text("${reciters.map { it.name }.distinct().size} قارئ • مصدر المكتبة: mp3quran.net", Modifier.padding(16.dp))
             LazyColumn(contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(filtered, key = { it.id }) { r ->
@@ -83,7 +85,7 @@ fun OnlineRecitersScreen(vm: TarteeliViewModel, onBack: () -> Unit) {
         } else {
             Text("${current.riwayah}\nحمّل السورة مرة واحدة للاستماع بدون إنترنت.", Modifier.padding(16.dp))
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(QuranDataProvider.surahList.filter { current.availableSurahs == null || it.number in current.availableSurahs }, key = { it.number }) { surah ->
+                items(QuranDataProvider.surahList.filter { current.availableSurahs?.contains(it.number) != false }, key = { it.number }) { surah ->
                     val status = states["${current.id}_${surah.number}"] ?: vm.downloadManager.status(current.id, surah.number)
                     Card { Row(Modifier.fillMaxWidth().padding(12.dp)) {
                         Column(Modifier.weight(1f)) {

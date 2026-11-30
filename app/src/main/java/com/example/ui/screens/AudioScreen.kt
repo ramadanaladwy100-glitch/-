@@ -67,6 +67,10 @@ fun AudioScreen(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
         )
 
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = { viewModel.openMore(MoreSub.RECITERS.name) }) { Text("بحث في كل القراء") }
+            TextButton(onClick = { viewModel.openMore(MoreSub.TOOLS.name) }) { Text("مؤقت النوم") }
+        }
         // Segmented Tabs: Radio / Reciters / Favorites
         TabRow(
             selectedTabIndex = selectedTab,
@@ -440,7 +444,7 @@ fun AudioScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         contentPadding = PaddingValues(bottom = 90.dp)
                     ) {
-                        val surahs = QuranDataProvider.surahList.filter { selectedReciter.availableSurahs == null || it.number in selectedReciter.availableSurahs }
+                        val surahs = QuranDataProvider.surahList.filter { selectedReciter.availableSurahs?.contains(it.number) != false }
                         items(surahs) { surah ->
                             val isPlayingThis = !playbackState.isLiveRadio &&
                                     playbackState.reciterId == selectedReciter.id &&
