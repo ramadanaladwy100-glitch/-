@@ -226,7 +226,7 @@ fun InteractiveTasbeehWidget(
             // Big counter  count / target  + rounds
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "$currentCount / $target",
+                    text = "\u2066$currentCount / $target\u2069",
                     style = MaterialTheme.typography.displaySmall.copy(
                         fontWeight = FontWeight.ExtraBold,
                         color = theme.counter
