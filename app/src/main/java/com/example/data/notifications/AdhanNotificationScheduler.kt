@@ -17,6 +17,7 @@ object AdhanNotificationScheduler {
 
     // v2 channels: the old ones had no adhan sound; channel sound can't be changed after creation
     const val CHANNEL_ADHAN = "adhan_alerts_v3"
+    const val CHANNEL_ADHAN_CUSTOM = "adhan_custom_v1"
     const val CHANNEL_AZKAR = "azkar_reminders_v2"
     const val ACTION_ALARM = "com.example.action.PRAYER_ALARM"
 
@@ -59,6 +60,15 @@ object AdhanNotificationScheduler {
                     enableVibration(true)
                 })
             }
+        }
+        // قناة الأصوات المخصصة: صامتة، الصوت الكامل يشغّله AdhanPlayerService من الملف
+        if (nm.getNotificationChannel(CHANNEL_ADHAN_CUSTOM) == null) {
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_ADHAN_CUSTOM, "الأذان: صوت مخصص", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "أذان من ملف اخترته أو حمّلته"
+                setSound(null, null)
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 300, 200, 300)
+            })
         }
         if (nm.getNotificationChannel(CHANNEL_AZKAR) == null) {
             nm.createNotificationChannel(
@@ -123,6 +133,18 @@ object AdhanNotificationScheduler {
     }
 
     /** جدولة تنبيه تجريبي بعد [secondsFromNow] ثانية حتى يتأكد المستخدم أن الأذان يعمل */
+    fun testNow(context: Context) {
+        ensureChannels(context)
+        val intent = Intent(context, AdhanReceiver::class.java).apply {
+            action = ACTION_ALARM
+            putExtra(EXTRA_KIND, "adhan")
+            putExtra(EXTRA_TITLE, "تجربة الأذان 🕌")
+            putExtra(EXTRA_BODY, "هكذا سيصلك الأذان عند دخول وقت الصلاة")
+            putExtra(EXTRA_REQ, 199)
+        }
+        context.sendBroadcast(intent)
+    }
+
     fun scheduleTestAlarm(context: Context, secondsFromNow: Int = 15) {
         ensureChannels(context)
         val triggerAt = System.currentTimeMillis() + secondsFromNow * 1000L

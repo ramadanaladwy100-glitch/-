@@ -41,6 +41,8 @@ fun CommunityScreen(
     val questions by viewModel.communityQuestions.collectAsState()
     val sortByMostActive by viewModel.communitySortByMostActive.collectAsState()
     val selectedQuestion by viewModel.selectedCommunityQuestion.collectAsState()
+    val islamQaResult by viewModel.islamQaResult.collectAsState()
+    val islamQaLoading by viewModel.islamQaLoading.collectAsState()
     val answers by viewModel.questionAnswers.collectAsState()
 
     var showAskDialog by remember { mutableStateOf(false) }
@@ -213,6 +215,15 @@ fun CommunityScreen(
                             }
                         }
                     }
+                }
+
+                // Islam Q&A card
+                item {
+                    IslamQaCard(
+                        loading = islamQaLoading,
+                        result = islamQaResult,
+                        onRetry = { viewModel.retryIslamQa() }
+                    )
                 }
 
                 // Answers Section
@@ -648,6 +659,113 @@ private fun AnswerCardItem(
                         text = "${answer.likesCount}",
                         style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IslamQaCard(
+    loading: Boolean,
+    result: com.example.data.network.IslamQaResult?,
+    onRetry: () -> Unit
+) {
+    val context = LocalContext.current
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = EmeraldPrimary.copy(alpha = 0.07f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("islamqa_card")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(imageVector = Icons.Default.MenuBook, contentDescription = null, tint = EmeraldPrimary)
+                Text(
+                    text = "إجابة من الإسلام سؤال وجواب",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = EmeraldPrimary
+                )
+            }
+            when {
+                loading -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = EmeraldPrimary)
+                        Text(
+                            "جاري البحث عن إجابة مطابقة...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                result is com.example.data.network.IslamQaResult.Success -> {
+                    Text(
+                        text = result.answer.questionTitle,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    )
+                    val full = result.answer.answerText
+                    val shown = if (full.length > 1200) full.take(1200).trimEnd() + "…" else full
+                    Text(
+                        text = shown,
+                        style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp)
+                    )
+                    TextButton(
+                        onClick = {
+                            try {
+                                context.startActivity(
+                                    android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse(result.answer.sourceUrl)
+                                    )
+                                )
+                            } catch (_: Exception) {}
+                        },
+                        modifier = Modifier.testTag("islamqa_source_link")
+                    ) {
+                        Icon(imageVector = Icons.Default.OpenInNew, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            "المصدر: الإسلام سؤال وجواب (islamqa.info)",
+                            color = EmeraldPrimary,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+                result is com.example.data.network.IslamQaResult.NoMatch -> {
+                    Text(
+                        "لم نجد إجابة مطابقة لهذا السؤال على موقع الإسلام سؤال وجواب.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                result is com.example.data.network.IslamQaResult.NetworkError -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            "تعذر الاتصال بالإنترنت لجلب الإجابة.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = onRetry, modifier = Modifier.testTag("islamqa_retry_btn")) {
+                            Text("إعادة المحاولة", color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
         }

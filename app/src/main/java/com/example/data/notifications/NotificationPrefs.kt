@@ -18,7 +18,25 @@ object NotificationPrefs {
     }
     fun soundUri(c: Context, id: String = voice(c)): android.net.Uri = android.net.Uri.parse("android.resource://${c.packageName}/raw/adhan_${if (id == "egypt") "egypt" else id}")
     fun voiceRaw(c: Context) = rawForVoice(voice(c))
-    fun voiceChannel(c: Context) = if (voice(c) == "egypt") AdhanNotificationScheduler.CHANNEL_ADHAN else "adhan_${voice(c)}_v2"
+
+    fun isCustomVoiceId(id: String) = id.startsWith("file:")
+
+    fun customVoice(c: Context, id: String): com.example.data.adhan.CustomAdhanVoice? =
+        com.example.data.adhan.AdhanVoiceManager.loadCustomVoices(c).firstOrNull { it.id == id }
+
+    fun voiceTitle(c: Context, id: String): String =
+        voices.firstOrNull { it.first == id }?.second
+            ?: customVoice(c, id)?.title
+            ?: voices.first().second
+
+    fun voiceChannel(c: Context): String {
+        val v = voice(c)
+        return when {
+            isCustomVoiceId(v) -> AdhanNotificationScheduler.CHANNEL_ADHAN_CUSTOM
+            v == "egypt" -> AdhanNotificationScheduler.CHANNEL_ADHAN
+            else -> "adhan_${v}_v2"
+        }
+    }
 
     private const val KEY_AZKAR = "azkar_reminders_enabled"
 

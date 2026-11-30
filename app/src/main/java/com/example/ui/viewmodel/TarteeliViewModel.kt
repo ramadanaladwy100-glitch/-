@@ -493,6 +493,49 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
         audioManager.seekTo(pos)
     }
 
+    val adhanVoiceManager = com.example.data.adhan.AdhanVoiceManager(getApplication())
+    val customAdhanVoices = adhanVoiceManager.customVoices
+    val adhanDownloadStatuses = adhanVoiceManager.statuses
+
+    fun previewAdhanVoice(voiceId: String) {
+        val custom = com.example.data.notifications.NotificationPrefs.customVoice(getApplication(), voiceId)
+        if (custom != null) {
+            audioManager.playStream(
+                url = custom.path,
+                title = custom.title,
+                subtitle = "معاينة صوت الأذان",
+                isLiveRadio = false
+            )
+        } else {
+            audioManager.playResource(
+                resId = com.example.data.notifications.NotificationPrefs.rawForVoice(voiceId),
+                title = com.example.data.notifications.NotificationPrefs.voiceTitle(getApplication(), voiceId),
+                subtitle = "معاينة صوت الأذان"
+            )
+        }
+    }
+
+    fun previewAdhanUrl(audioUrl: String, title: String) {
+        audioManager.playStream(url = audioUrl, title = title, subtitle = "معاينة صوت الأذان", isLiveRadio = false)
+    }
+
+    fun addAdhanVoiceFromUri(uri: android.net.Uri, displayName: String?): Boolean {
+        val v = adhanVoiceManager.addFromUri(uri, displayName) ?: return false
+        com.example.data.notifications.NotificationPrefs.setVoice(getApplication(), v.id)
+        com.example.data.notifications.AdhanNotificationScheduler.ensureChannels(getApplication())
+        return true
+    }
+
+    fun removeCustomAdhanVoice(voiceId: String) {
+        adhanVoiceManager.remove(voiceId)
+        if (com.example.data.notifications.NotificationPrefs.voice(getApplication()) == voiceId) {
+            com.example.data.notifications.NotificationPrefs.setVoice(getApplication(), "egypt")
+            com.example.data.notifications.AdhanNotificationScheduler.ensureChannels(getApplication())
+        }
+    }
+
+    fun downloadAdhan(item: com.example.data.adhan.AdhanItem) = adhanVoiceManager.download(item)
+
     fun playAdhan(adhan: AdhanItem) {
         audioManager.playStream(
             url = adhan.audioUrl,
@@ -582,8 +625,36 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
         _communitySortByMostActive.value = byMostActive
     }
 
+    private val islamQaService = com.example.data.network.IslamQaService()
+    private val _islamQaResult = MutableStateFlow<com.example.data.network.IslamQaResult?>(null)
+    val islamQaResult: StateFlow<com.example.data.network.IslamQaResult?> = _islamQaResult.asStateFlow()
+    private val _islamQaLoading = MutableStateFlow(false)
+    val islamQaLoading: StateFlow<Boolean> = _islamQaLoading.asStateFlow()
+
     fun selectCommunityQuestion(question: CommunityQuestion?) {
         _selectedCommunityQuestion.value = question
+        _islamQaResult.value = null
+        if (question != null) {
+            fetchIslamQaAnswer(question.title)
+        }
+    }
+
+    fun retryIslamQa() {
+        _selectedCommunityQuestion.value?.let { fetchIslamQaAnswer(it.title) }
+    }
+
+    private fun fetchIslamQaAnswer(query: String) {
+        if (query.isBlank()) return
+        _islamQaLoading.value = true
+        viewModelScope.launch {
+            try {
+                _islamQaResult.value = islamQaService.searchAnswer(query.trim())
+            } catch (_: Exception) {
+                _islamQaResult.value = com.example.data.network.IslamQaResult.NetworkError
+            } finally {
+                _islamQaLoading.value = false
+            }
+        }
     }
 
     fun askQuestion(title: String, content: String, category: String, authorName: String) {

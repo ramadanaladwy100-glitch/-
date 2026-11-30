@@ -131,6 +131,15 @@ object SalawatScheduler {
         set(context, nextTrigger(context), pending(context))
     }
 
+    fun testNow(context: Context) {
+        ensureChannels(context)
+        val intent = Intent(context, SalawatReceiver::class.java).apply {
+            action = ACTION
+            putExtra(EXTRA_TEST, true)
+        }
+        context.sendBroadcast(intent)
+    }
+
     fun scheduleTest(context: Context, seconds: Int = 8) {
         ensureChannels(context)
         set(context, System.currentTimeMillis() + seconds * 1000L, pending(context, true))

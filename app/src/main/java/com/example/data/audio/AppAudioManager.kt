@@ -87,6 +87,43 @@ class AppAudioManager(private val context: Context) {
         }
     }
 
+    fun playResource(resId: Int, title: String, subtitle: String) {
+        try {
+            stop()
+            _playbackState.value = CurrentPlayback(
+                title = title,
+                subtitle = subtitle,
+                isLiveRadio = false,
+                state = PlayerState.BUFFERING,
+                audioUrl = "raw://$resId"
+            )
+            val mp = MediaPlayer.create(context, resId)
+            if (mp == null) {
+                _playbackState.value = _playbackState.value.copy(state = PlayerState.ERROR)
+                return
+            }
+            mediaPlayer = mp
+            mp.setOnCompletionListener {
+                _playbackState.value = _playbackState.value.copy(state = PlayerState.PAUSED, currentPositionMs = 0)
+                stopProgressTracker()
+            }
+            mp.setOnErrorListener { _, _, _ ->
+                _playbackState.value = _playbackState.value.copy(state = PlayerState.ERROR)
+                stopProgressTracker()
+                true
+            }
+            mp.start()
+            _playbackState.value = _playbackState.value.copy(
+                state = PlayerState.PLAYING,
+                durationMs = mp.duration.toLong()
+            )
+            startProgressTracker()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            _playbackState.value = _playbackState.value.copy(state = PlayerState.ERROR)
+        }
+    }
+
     fun togglePlayPause() {
         val current = _playbackState.value
         mediaPlayer?.let { mp ->

@@ -100,9 +100,9 @@ fun SalawatSettingsCard() {
                     }
                 }
                 OutlinedButton(
-                    onClick = { SalawatScheduler.scheduleTest(ctx) },
+                    onClick = { SalawatScheduler.testNow(ctx) },
                     modifier = Modifier.fillMaxWidth().testTag("salawat_test_btn")
-                ) { Text("تجربة التذكير (بعد 8 ثواني)", color = EmeraldPrimary) }
+                ) { Text("تجربة التذكير الآن", color = EmeraldPrimary) }
                 Spacer(Modifier.height(4.dp))
             }
         }

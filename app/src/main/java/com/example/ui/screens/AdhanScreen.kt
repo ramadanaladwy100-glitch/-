@@ -1,7 +1,8 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,11 +16,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import com.example.data.adhan.AdhanDownloadStatus
 import com.example.data.notifications.AdhanNotificationScheduler
+import com.example.data.notifications.NotificationPrefs
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,11 +29,9 @@ import androidx.compose.ui.unit.sp
 import com.example.data.adhan.AdhanItem
 import com.example.data.adhan.AdhanProvider
 import com.example.data.model.PlayerState
-import com.example.ui.theme.EmeraldDark
-import com.example.ui.theme.EmeraldLight
+import com.example.data.model.PrayerTimeItem
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
-import com.example.ui.theme.GoldLight
 import com.example.ui.viewmodel.TarteeliViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,6 +43,24 @@ fun AdhanScreen(
     val playbackState by viewModel.playbackState.collectAsState()
     val prayerSettings by viewModel.prayerSettings.collectAsState()
     val azkarReminders by viewModel.azkarRemindersEnabled.collectAsState()
+    val prayerTimes by viewModel.prayerTimes.collectAsState()
+    val customVoices by viewModel.customAdhanVoices.collectAsState()
+    val downloadStatuses by viewModel.adhanDownloadStatuses.collectAsState()
+    val context = LocalContext.current
+    var prefsRevision by remember { mutableStateOf(0) }
+
+    val pickAudioLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val name = try {
+                context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                    val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (c.moveToFirst() && idx >= 0) c.getString(idx) else null
+                }
+            } catch (_: Exception) { null }
+            viewModel.addAdhanVoiceFromUri(uri, name)
+            prefsRevision++
+        }
+    }
 
     Column(
         modifier = modifier
@@ -66,89 +84,16 @@ fun AdhanScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp)
         ) {
-            // Egyptian Adhan Hero Section
+            // Today's prayer times with per-prayer on/off
             item {
                 Text(
-                    text = "الأذان المصري 🇪🇬",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
-                )
-            }
-
-            items(AdhanProvider.egyptianAdhan) { adhan ->
-                EgyptianAdhanCard(
-                    adhan = adhan,
-                    isPlayingThis = playbackState.audioUrl == adhan.audioUrl && playbackState.state == PlayerState.PLAYING,
-                    onPlay = { viewModel.playAdhan(adhan) },
-                    onToggle = { viewModel.togglePlayPause() }
-                )
-            }
-
-            // World Adhan Section
-            item {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "الأذان من أنحاء العالم الإسلامي",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
-                )
-            }
-
-            items(AdhanProvider.worldAdhan) { adhan ->
-                WorldAdhanRow(
-                    adhan = adhan,
-                    isPlayingThis = playbackState.audioUrl == adhan.audioUrl && playbackState.state == PlayerState.PLAYING,
-                    onPlay = { viewModel.playAdhan(adhan) },
-                    onToggle = { viewModel.togglePlayPause() }
-                )
-            }
-
-            // Qibla Entry
-            item {
-                Spacer(modifier = Modifier.height(6.dp))
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable { viewModel.openQibla() }
-                        .testTag("qibla_entry_card"),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = EmeraldPrimary.copy(alpha = 0.10f))
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(imageVector = Icons.Default.Explore, contentDescription = null, tint = GoldAccent)
-                            Column {
-                                Text("اتجاه القبلة", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    "بوصلة تحدد اتجاه الكعبة من موقعك",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Icon(imageVector = Icons.Default.ChevronLeft, contentDescription = null, tint = EmeraldPrimary)
-                    }
-                }
-            }
-
-            // Notification Settings
-            item {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "التنبيهات",
+                    text = "مواقيت اليوم",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
                 )
             }
 
             item {
+                prefsRevision.let { }
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
@@ -173,69 +118,187 @@ fun AdhanScreen(
                             Switch(
                                 checked = prayerSettings.notificationsEnabled,
                                 onCheckedChange = { viewModel.togglePrayerNotifications(it) },
-                                colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
+                                colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary),
+                                modifier = Modifier.testTag("adhan_master_switch")
                             )
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        val prayers = listOf(
+                            prayerTimes.fajr,
+                            prayerTimes.dhuhr,
+                            prayerTimes.asr,
+                            prayerTimes.maghrib,
+                            prayerTimes.isha
+                        )
+                        prayers.forEachIndexed { index, prayer ->
+                            PrayerTimeToggleRow(
+                                prayer = prayer,
+                                enabled = NotificationPrefs.prayerEnabled(context, index),
+                                onToggle = { checked ->
+                                    NotificationPrefs.setPrayerEnabled(context, index, checked)
+                                    prefsRevision++
+                                    AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders)
+                                },
+                                tag = "prayer_toggle_$index"
+                            )
+                            if (index < prayers.lastIndex) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Muezzin picker with preview
+            item {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "صوت الأذان",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                )
+            }
+
+            item {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 1.dp
+                ) {
+                    Column {
+                        val builtinIds = NotificationPrefs.voices.map { it.first }
+                        val allVoices = NotificationPrefs.voices.map { (id, title) -> Triple(id, title, false) } +
+                            customVoices.map { Triple(it.id, it.title, true) }
+                        allVoices.forEachIndexed { index, (id, title, isCustom) ->
+                            val selected = NotificationPrefs.voice(context) == id
+                            val playingUrl = if (isCustom) {
+                                customVoices.firstOrNull { it.id == id }?.path
+                            } else {
+                                "raw://${NotificationPrefs.rawForVoice(id)}"
+                            }
+                            VoicePickerRow(
+                                title = title,
+                                selected = selected,
+                                isCustom = isCustom,
+                                isPlayingThis = playbackState.audioUrl == playingUrl && playbackState.state == PlayerState.PLAYING,
+                                onSelect = {
+                                    NotificationPrefs.setVoice(context, id)
+                                    prefsRevision++
+                                    AdhanNotificationScheduler.ensureChannels(context)
+                                },
+                                onPreview = {
+                                    if (playbackState.audioUrl == playingUrl && playbackState.state == PlayerState.PLAYING) {
+                                        viewModel.togglePlayPause()
+                                    } else {
+                                        viewModel.previewAdhanVoice(id)
+                                    }
+                                },
+                                onDelete = if (isCustom) {
+                                    {
+                                        viewModel.removeCustomAdhanVoice(id)
+                                        prefsRevision++
+                                    }
+                                } else null,
+                                tag = "voice_row_${id.replace(":", "_")}"
+                            )
+                            if (index < allVoices.lastIndex) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                            }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { pickAudioLauncher.launch(arrayOf("audio/*")) }
+                                .padding(horizontal = 12.dp, vertical = 12.dp)
+                                .testTag("voice_add_from_phone"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("تذكير أذكار الصباح والمساء", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    "تنبيه يومي بعد الفجر وبعد العصر",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Switch(
-                                checked = azkarReminders,
-                                onCheckedChange = { viewModel.setAzkarRemindersEnabled(it) },
-                                colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
+                            Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = EmeraldPrimary)
+                            Text(
+                                "أضف أذان من موبايلك (mp3)",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = EmeraldPrimary
                             )
                         }
                     }
                 }
             }
 
+            // Download adhans from the internet
             item {
-                val context = LocalContext.current
-                var revision by remember { mutableStateOf(0) }
-                revision.let { }
-                Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                    Text("اختار الصلوات اللي يشتغل لها الأذان", fontWeight = FontWeight.Bold)
-                    listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").forEachIndexed { index, name ->
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(name)
-                            Switch(checked = com.example.data.notifications.NotificationPrefs.prayerEnabled(context, index), onCheckedChange = {
-                                com.example.data.notifications.NotificationPrefs.setPrayerEnabled(context, index, it)
-                                revision++
-                                com.example.data.notifications.AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders)
-                            })
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "حمّل أذانًا من الإنترنت",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                )
+            }
+
+            items(AdhanProvider.egyptianAdhan + AdhanProvider.worldAdhan) { adhan ->
+                val status = downloadStatuses[adhan.id]
+                    ?: if (viewModel.adhanVoiceManager.isDownloaded(adhan.id)) AdhanDownloadStatus.Downloaded else AdhanDownloadStatus.NotDownloaded
+                AdhanDownloadRow(
+                    adhan = adhan,
+                    status = status,
+                    isPlayingThis = playbackState.audioUrl == adhan.audioUrl && playbackState.state == PlayerState.PLAYING,
+                    onPreview = {
+                        if (playbackState.audioUrl == adhan.audioUrl && playbackState.state == PlayerState.PLAYING) {
+                            viewModel.togglePlayPause()
+                        } else {
+                            viewModel.previewAdhanUrl(adhan.audioUrl, adhan.title)
                         }
-                    }
-                    Text("صوت الأذان (موجود داخل التطبيق)", fontWeight = FontWeight.Bold)
-                    com.example.data.notifications.NotificationPrefs.voices.forEach { (id, title) ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = com.example.data.notifications.NotificationPrefs.voice(context) == id, onClick = {
-                                com.example.data.notifications.NotificationPrefs.setVoice(context, id); revision++
-                                com.example.data.notifications.AdhanNotificationScheduler.ensureChannels(context)
-                            })
-                            Text(title)
+                    },
+                    onDownload = { viewModel.downloadAdhan(adhan) },
+                    tag = "adhan_dl_${adhan.id}"
+                )
+            }
+
+            item {
+                Text(
+                    text = "تسجيلات الأذان من أرشيف الإنترنت (archive.org) بترخيص مجاني CC BY-NC-ND 4.0. التحميل يحفظ الملف داخل التطبيق ويتيح اختياره كصوت للأذان بدون إنترنت.",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+
+            // Azkar + salawat reminders
+            item {
+                Spacer(modifier = Modifier.height(6.dp))
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 1.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("تذكير أذكار الصباح والمساء", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "تنبيه يومي بعد الفجر وبعد العصر",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
+                        Switch(
+                            checked = azkarReminders,
+                            onCheckedChange = { viewModel.setAzkarRemindersEnabled(it) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
+                        )
                     }
-                    Text("رفع صوت الإشعارات والسماح بالتنبيهات ضروري. بعض الأجهزة قد تقصر مدة صوت الإشعار.", style = MaterialTheme.typography.bodySmall)
                 }
             }
+
             item { com.example.ui.components.SalawatSettingsCard() }
 
-            // اختبار الأذان + استثناء البطارية
+            // Instant adhan test + battery exemption
             item {
-                val context = LocalContext.current
                 val powerManager = context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
                 var batteryIgnored by remember {
                     mutableStateOf(powerManager.isIgnoringBatteryOptimizations(context.packageName))
@@ -249,14 +312,14 @@ fun AdhanScreen(
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Button(
                             onClick = {
-                                AdhanNotificationScheduler.scheduleTestAlarm(context)
+                                AdhanNotificationScheduler.testNow(context)
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("adhan_test_btn"),
                             colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                         ) {
-                            Text("اختبار الأذان (يشتغل بعد 15 ثانية)", color = Color.White)
+                            Text("اختبار الأذان الآن", color = Color.White)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         if (!batteryIgnored) {
@@ -298,100 +361,199 @@ fun AdhanScreen(
                                 color = EmeraldPrimary
                             )
                         }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            "رفع صوت الإشعارات والسماح بالتنبيهات ضروري. بعض الأجهزة قد تقصر مدة صوت الإشعار.",
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
 
+            // Qibla entry
             item {
+                Spacer(modifier = Modifier.height(6.dp))
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable { viewModel.openQibla() }
+                        .testTag("qibla_entry_card"),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = EmeraldPrimary.copy(alpha = 0.10f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(imageVector = Icons.Default.Explore, contentDescription = null, tint = GoldAccent)
+                            Column {
+                                Text("اتجاه القبلة", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "بوصلة تحدد اتجاه الكعبة من موقعك",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Icon(imageVector = Icons.Default.ChevronLeft, contentDescription = null, tint = EmeraldPrimary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrayerTimeToggleRow(
+    prayer: PrayerTimeItem,
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    tag: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "تسجيلات الأذان من أرشيف الإنترنت (archive.org) بترخيص مجاني CC BY-NC-ND 4.0 وتُشغَّل عبر الإنترنت.",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp)
+                    prayer.nameArabic,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (prayer.isNext) GoldAccent else MaterialTheme.colorScheme.onSurface
+                )
+                if (prayer.isNext) {
+                    Text(
+                        "التالية",
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
+                        color = GoldAccent
+                    )
+                }
+            }
+        }
+        Text(
+            prayer.timeFormatted,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Switch(
+            checked = enabled,
+            onCheckedChange = onToggle,
+            colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary),
+            modifier = Modifier.testTag(tag)
+        )
+    }
+}
+
+@Composable
+private fun VoicePickerRow(
+    title: String,
+    selected: Boolean,
+    isCustom: Boolean,
+    isPlayingThis: Boolean,
+    onSelect: () -> Unit,
+    onPreview: () -> Unit,
+    onDelete: (() -> Unit)?,
+    tag: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onSelect() }
+            .background(if (selected) EmeraldPrimary.copy(alpha = 0.10f) else Color.Transparent)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag(tag),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Icon(
+                imageVector = if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                contentDescription = null,
+                tint = if (selected) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Column {
+                Text(
+                    title,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (isCustom) {
+                    Text(
+                        "صوت مخصص",
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        if (onDelete != null) {
+            IconButton(onClick = onDelete, modifier = Modifier.size(34.dp).testTag("${tag}_delete")) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = "حذف",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun EgyptianAdhanCard(
-    adhan: AdhanItem,
-    isPlayingThis: Boolean,
-    onPlay: () -> Unit,
-    onToggle: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .clickable { if (isPlayingThis) onToggle() else onPlay() },
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
-    ) {
-        Box(
+        IconButton(
+            onClick = onPreview,
             modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(EmeraldDark, EmeraldPrimary, EmeraldLight)))
-                .border(1.dp, GoldAccent.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
-                .padding(16.dp)
+                .size(38.dp)
+                .background(if (isPlayingThis) EmeraldPrimary else GoldAccent.copy(alpha = 0.18f), CircleShape)
+                .testTag("${tag}_play")
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = adhan.title,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = Color.White),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = adhan.muezzin,
-                        style = MaterialTheme.typography.bodyMedium.copy(color = GoldLight),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                IconButton(
-                    onClick = { if (isPlayingThis) onToggle() else onPlay() },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(GoldAccent, CircleShape)
-                ) {
-                    Icon(
-                        imageVector = if (isPlayingThis) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlayingThis) "إيقاف" else "تشغيل",
-                        tint = Color(0xFF2B1D00)
-                    )
-                }
-            }
+            Icon(
+                imageVector = if (isPlayingThis) Icons.Default.Pause else Icons.Default.PlayArrow,
+                contentDescription = if (isPlayingThis) "إيقاف المعاينة" else "معاينة",
+                tint = if (isPlayingThis) Color.White else GoldAccent
+            )
         }
     }
 }
 
 @Composable
-private fun WorldAdhanRow(
+private fun AdhanDownloadRow(
     adhan: AdhanItem,
+    status: AdhanDownloadStatus,
     isPlayingThis: Boolean,
-    onPlay: () -> Unit,
-    onToggle: () -> Unit
+    onPreview: () -> Unit,
+    onDownload: () -> Unit,
+    tag: String
 ) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable { if (isPlayingThis) onToggle() else onPlay() },
-        color = if (isPlayingThis) EmeraldPrimary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
+            .clip(RoundedCornerShape(14.dp)),
+        color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(14.dp),
         tonalElevation = 1.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .testTag(tag),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -427,16 +589,46 @@ private fun WorldAdhanRow(
             }
 
             IconButton(
-                onClick = { if (isPlayingThis) onToggle() else onPlay() },
+                onClick = onPreview,
                 modifier = Modifier
                     .size(38.dp)
                     .background(if (isPlayingThis) EmeraldPrimary else MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+                    .testTag("${tag}_play")
             ) {
                 Icon(
                     imageVector = if (isPlayingThis) Icons.Default.Pause else Icons.Default.PlayArrow,
-                    contentDescription = "تشغيل",
+                    contentDescription = "معاينة",
                     tint = if (isPlayingThis) Color.White else EmeraldPrimary
                 )
+            }
+
+            when (status) {
+                is AdhanDownloadStatus.Downloaded -> {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = "تم التحميل",
+                        tint = EmeraldPrimary,
+                        modifier = Modifier.padding(start = 6.dp)
+                    )
+                }
+                is AdhanDownloadStatus.Downloading -> {
+                    Text(
+                        text = "${(status.progress * 100).toInt()}%",
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                        color = EmeraldPrimary,
+                        modifier = Modifier.padding(start = 6.dp)
+                    )
+                }
+                is AdhanDownloadStatus.Failed -> {
+                    IconButton(onClick = onDownload, modifier = Modifier.size(38.dp).testTag("${tag}_download")) {
+                        Icon(imageVector = Icons.Default.Refresh, contentDescription = "إعادة المحاولة", tint = MaterialTheme.colorScheme.error)
+                    }
+                }
+                else -> {
+                    IconButton(onClick = onDownload, modifier = Modifier.size(38.dp).testTag("${tag}_download")) {
+                        Icon(imageVector = Icons.Default.Download, contentDescription = "تحميل", tint = EmeraldPrimary)
+                    }
+                }
             }
         }
     }

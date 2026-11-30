@@ -78,10 +78,16 @@ class AdhanPlayerService : Service() {
                         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                         .build()
                 )
-                setDataSource(
-                    this@AdhanPlayerService,
-                    android.net.Uri.parse("android.resource://$packageName/${NotificationPrefs.voiceRaw(this@AdhanPlayerService)}")
-                )
+                val selectedVoice = NotificationPrefs.voice(this@AdhanPlayerService)
+                val custom = NotificationPrefs.customVoice(this@AdhanPlayerService, selectedVoice)
+                if (custom != null) {
+                    setDataSource(custom.path)
+                } else {
+                    setDataSource(
+                        this@AdhanPlayerService,
+                        android.net.Uri.parse("android.resource://$packageName/${NotificationPrefs.voiceRaw(this@AdhanPlayerService)}")
+                    )
+                }
                 isLooping = false
                 setOnCompletionListener {
                     try { it.release() } catch (_: Exception) {}
