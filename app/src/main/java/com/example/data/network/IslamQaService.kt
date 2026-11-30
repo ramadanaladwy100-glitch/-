@@ -48,13 +48,13 @@ object IslamQaParser {
     }
 
     fun stripHtml(html: String): String {
-        var t = html
+        // decode entities first so encoded tags become real tags we can strip
+        var t = androidTextDecode(html)
         t = t.replace(Regex("""<script[\s\S]*?</script>"""), " ")
         t = t.replace(Regex("""<style[\s\S]*?</style>"""), " ")
         t = t.replace(Regex("""<br\s*/?>"""), "\n")
         t = t.replace(Regex("""</p>"""), "\n\n")
         t = t.replace(Regex("""<[^>]+>"""), "")
-        t = androidTextDecode(t)
         t = t.replace(Regex("""[ \t]+"""), " ")
         t = t.replace(Regex("""\n\s*\n\s*\n+"""), "\n\n")
         return t.trim()
