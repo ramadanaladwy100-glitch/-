@@ -157,9 +157,9 @@ fun HomeScreen(
         item {
             val stats = userStats
             val targetPages = stats?.dailyWirdTargetPages ?: 10
-            val readPages = stats?.todayWirdPagesRead ?: 4
-            val lastSurah = stats?.lastReadSurahName ?: "الكهف"
-            val lastPage = stats?.lastReadPageNumber ?: 293
+            val readPages = stats?.todayWirdPagesRead ?: 0
+            val lastSurah = stats?.lastReadSurahName ?: "الفاتحة"
+            val lastPage = stats?.lastReadPageNumber ?: 1
             val progressPercent = (readPages.toFloat() / targetPages.toFloat()).coerceIn(0f, 1f)
 
             Card(

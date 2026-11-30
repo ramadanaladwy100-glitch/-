@@ -16,7 +16,7 @@ import java.util.Calendar
 object AdhanNotificationScheduler {
 
     // v2 channels: the old ones had no adhan sound; channel sound can't be changed after creation
-    const val CHANNEL_ADHAN = "adhan_alerts_v2"
+    const val CHANNEL_ADHAN = "adhan_alerts_v3"
     const val CHANNEL_AZKAR = "azkar_reminders_v2"
     const val ACTION_ALARM = "com.example.action.PRAYER_ALARM"
 
@@ -34,7 +34,7 @@ object AdhanNotificationScheduler {
         nm.deleteNotificationChannel("azkar_reminders")
 
         if (nm.getNotificationChannel(CHANNEL_ADHAN) == null) {
-            val adhanSound = Uri.parse("android.resource://${context.packageName}/${R.raw.adhan_egypt}")
+            val adhanSound = NotificationPrefs.soundUri(context, "egypt")
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_ADHAN, "تنبيهات الأذان", NotificationManager.IMPORTANCE_HIGH).apply {
                     description = "رفع الأذان عند دخول وقت كل صلاة"
@@ -52,10 +52,10 @@ object AdhanNotificationScheduler {
             )
         }
         NotificationPrefs.voices.filter { it.first != "egypt" }.forEach { (id, name) ->
-            val channel = "adhan_${id}_v1"
+            val channel = "adhan_${id}_v2"
             if (nm.getNotificationChannel(channel) == null) {
                 nm.createNotificationChannel(NotificationChannel(channel, "الأذان: $name", NotificationManager.IMPORTANCE_HIGH).apply {
-                    setSound(Uri.parse("android.resource://${context.packageName}/${NotificationPrefs.rawForVoice(id)}"), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    setSound(NotificationPrefs.soundUri(context, id), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                     enableVibration(true)
                 })
             }

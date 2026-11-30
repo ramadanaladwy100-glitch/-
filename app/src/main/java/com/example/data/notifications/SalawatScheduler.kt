@@ -19,9 +19,9 @@ object SalawatScheduler {
     const val CH_SILENT = "salawat_silent_v1"
 
     val CLIP_RES = listOf(com.example.R.raw.salawat_1, com.example.R.raw.salawat_2, com.example.R.raw.salawat_3, com.example.R.raw.salawat_4, com.example.R.raw.salawat_5)
-    fun clipChannel(i: Int) = "salawat_clip${i + 1}_v1"
+    fun clipChannel(i: Int) = "salawat_clip${i + 1}_v2"
     fun clipUri(context: Context, i: Int): android.net.Uri =
-        android.net.Uri.parse("android.resource://${context.packageName}/${CLIP_RES[i]}")
+        android.net.Uri.parse("android.resource://${context.packageName}/raw/salawat_${i + 1}")
 
     fun channelFor(mode: Int) = when (mode) {
         SalawatPrefs.SOUND_VIBRATE -> CH_VIBRATE

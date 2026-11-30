@@ -34,7 +34,7 @@ class TarteeliFeaturesTest {
         assertFalse(NotificationPrefs.prayerEnabled(ctx, 1))
         assertTrue(NotificationPrefs.prayerEnabled(ctx, 0))
         assertEquals(R.raw.adhan_tobar, NotificationPrefs.voiceRaw(ctx))
-        assertEquals("adhan_tobar_v1", NotificationPrefs.voiceChannel(ctx))
+        assertEquals("adhan_tobar_v2", NotificationPrefs.voiceChannel(ctx))
     }
     @Test fun prayerTrackerTracksFiveSeparatePrayers() {
         val key = "test-day"
