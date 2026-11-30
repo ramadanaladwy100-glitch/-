@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ImportContacts
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -58,6 +60,7 @@ private const val MUSHAF_PAGES = 604
 private const val PREFS = "tarteeli_mushaf"
 private const val KEY_LAST_PAGE = "last_page"
 private const val KEY_BOOKMARKS = "page_bookmarks"
+private const val KEY_PAGE_SCALE = "page_scale"
 
 private fun surahNameForPage(page: Int): String {
     var name = "الفاتحة"
@@ -214,6 +217,14 @@ private fun MushafPdfPager(pdfFile: File) {
     val lastPage = remember { prefs.getInt(KEY_LAST_PAGE, 1).coerceIn(1, pageCount) }
     val pagerState = rememberPagerState(initialPage = lastPage - 1, pageCount = { pageCount })
 
+    // تكبير أساسي محفوظ لصفحة المصحف حتى تظهر أكبر للقارئ
+    var baseScale by remember { mutableStateOf(prefs.getFloat(KEY_PAGE_SCALE, 1.12f).coerceIn(1f, 1.8f)) }
+
+    fun setBaseScale(v: Float) {
+        baseScale = v.coerceIn(1f, 1.8f)
+        prefs.edit().putFloat(KEY_PAGE_SCALE, baseScale).apply()
+    }
+
     var uiVisible by remember { mutableStateOf(true) }
     var showIndexDialog by remember { mutableStateOf(false) }
     var showBookmarksDialog by remember { mutableStateOf(false) }
@@ -258,6 +269,7 @@ private fun MushafPdfPager(pdfFile: File) {
                 renderer = rendererHolder.first,
                 rendererMutex = rendererMutex,
                 pageIndex = pageIndex,
+                baseScale = baseScale,
                 onTap = { uiVisible = !uiVisible }
             )
         }
@@ -328,6 +340,52 @@ private fun MushafPdfPager(pdfFile: File) {
                                 tint = if (isCurrentBookmarked) GoldAccent else EmeraldPrimary
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        // أزرار تكبير وتصغير الصفحة (محفوظة تلقائياً)
+        if (uiVisible) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    shape = CircleShape,
+                    shadowElevation = 4.dp
+                ) {
+                    IconButton(
+                        onClick = { setBaseScale(baseScale + 0.1f) },
+                        modifier = Modifier.testTag("mushaf_zoom_in")
+                    ) {
+                        Icon(Icons.Default.ZoomIn, contentDescription = "تكبير الصفحة", tint = EmeraldPrimary)
+                    }
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        text = "${(baseScale * 100).toInt()}٪",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    shape = CircleShape,
+                    shadowElevation = 4.dp
+                ) {
+                    IconButton(
+                        onClick = { setBaseScale(baseScale - 0.1f) },
+                        modifier = Modifier.testTag("mushaf_zoom_out")
+                    ) {
+                        Icon(Icons.Default.ZoomOut, contentDescription = "تصغير الصفحة", tint = EmeraldPrimary)
                     }
                 }
             }
@@ -581,6 +639,7 @@ private fun MushafPdfPage(
     renderer: PdfRenderer,
     rendererMutex: Mutex,
     pageIndex: Int,
+    baseScale: Float,
     onTap: () -> Unit
 ) {
     val bitmap by produceState<Bitmap?>(initialValue = null, pageIndex) {
@@ -588,7 +647,7 @@ private fun MushafPdfPage(
             rendererMutex.withLock {
                 try {
                     val page = renderer.openPage(pageIndex)
-                    val width = 1200
+                    val width = 1600
                     val height = (page.height.toFloat() / page.width * width).toInt()
                     val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                     bmp.eraseColor(android.graphics.Color.WHITE)
@@ -602,8 +661,9 @@ private fun MushafPdfPage(
         }
     }
 
-    var scale by remember { mutableStateOf(1f) }
+    var pinchScale by remember { mutableStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
+    val scale = baseScale * pinchScale
 
     Box(
         modifier = Modifier
@@ -613,22 +673,22 @@ private fun MushafPdfPage(
                 detectTapGestures(
                     onTap = { onTap() },
                     onDoubleTap = {
-                        if (scale > 1f) {
-                            scale = 1f
+                        if (pinchScale > 1f) {
+                            pinchScale = 1f
                             offset = Offset.Zero
                         } else {
-                            scale = 2.5f
+                            pinchScale = 2.2f
                         }
                     }
                 )
             }
             .then(
-                if (scale > 1f) {
+                if (pinchScale > 1f) {
                     Modifier.pointerInput(pageIndex) {
                         detectTransformGestures { _, pan, zoom, _ ->
-                            scale = (scale * zoom).coerceIn(1f, 4f)
+                            pinchScale = (pinchScale * zoom).coerceIn(1f, 4f)
                             offset += pan
-                            if (scale <= 1f) offset = Offset.Zero
+                            if (pinchScale <= 1f) offset = Offset.Zero
                         }
                     }
                 } else Modifier

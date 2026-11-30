@@ -175,7 +175,7 @@ fun QuranScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(bottom = 70.dp)
+                .padding(bottom = if (pdfMode) 0.dp else 70.dp)
         ) {
             if (pdfMode) {
                 MushafPdfViewer(
