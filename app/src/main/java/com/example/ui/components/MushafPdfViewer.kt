@@ -1,36 +1,79 @@
 package com.example.ui.components
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ImportContacts
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.example.data.mushaf.MushafPdfManager
 import com.example.data.mushaf.MushafState
+import com.example.data.quran.QuranDataProvider
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+
+private const val MUSHAF_PAGES = 604
+private const val PREFS = "tarteeli_mushaf"
+private const val KEY_LAST_PAGE = "last_page"
+private const val KEY_BOOKMARKS = "page_bookmarks"
+
+private fun surahNameForPage(page: Int): String {
+    var name = "الفاتحة"
+    for (s in QuranDataProvider.surahList) {
+        if (s.startPage <= page) name = s.name else break
+    }
+    return name
+}
+
+private fun juzNumberForPage(page: Int): Int {
+    var juz = 1
+    for (j in QuranDataProvider.juzList) {
+        if (j.startPage <= page) juz = j.number else break
+    }
+    return juz
+}
 
 @Composable
 fun MushafPdfViewer(
@@ -45,21 +88,27 @@ fun MushafPdfViewer(
                 MushafDownloadPrompt(
                     progress = null,
                     error = null,
-                    onStart = { manager.download() }
+                    resumedBytes = manager.downloadedBytes(),
+                    onStart = { manager.download() },
+                    onCancel = {}
                 )
             }
             is MushafState.Downloading -> {
                 MushafDownloadPrompt(
                     progress = s.progress,
                     error = null,
-                    onStart = {}
+                    resumedBytes = 0L,
+                    onStart = {},
+                    onCancel = { manager.cancelDownload() }
                 )
             }
             is MushafState.Failed -> {
                 MushafDownloadPrompt(
                     progress = null,
                     error = s.message,
-                    onStart = { manager.download() }
+                    resumedBytes = manager.downloadedBytes(),
+                    onStart = { manager.download() },
+                    onCancel = {}
                 )
             }
             is MushafState.Ready -> {
@@ -73,7 +122,9 @@ fun MushafPdfViewer(
 private fun MushafDownloadPrompt(
     progress: Float?,
     error: String?,
-    onStart: () -> Unit
+    resumedBytes: Long,
+    onStart: () -> Unit,
+    onCancel: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -83,12 +134,12 @@ private fun MushafDownloadPrompt(
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "المصحف المصوَّر (PDF)",
+            text = "المصحف الشريف",
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
         )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "مصحف حفص عن عاصم (604 صفحات) من مصدر موثوق (إسلام ويب - وزارة الأوقاف والشؤون الإسلامية بقطر). يتم تنزيله مرة واحدة فقط ثم يعمل بدون إنترنت.",
+            text = "مصحف المدينة النبوية (حفص عن عاصم) كاملاً ٦٠٤ صفحات، من مصدر موثوق (إسلام ويب - وزارة الأوقاف والشؤون الإسلامية بقطر). يُنزَّل مرة واحدة (حوالي ٦٦ ميجا) ثم يعمل بدون إنترنت.",
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -106,6 +157,10 @@ private fun MushafDownloadPrompt(
                 text = "جارٍ تنزيل المصحف... ${(progress * 100).toInt()}%",
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
             )
+            Spacer(modifier = Modifier.height(16.dp))
+            TextButton(onClick = onCancel) {
+                Text("إيقاف مؤقت (يكمل لاحقاً من حيث توقف)", color = MaterialTheme.colorScheme.error)
+            }
         } else {
             if (error != null) {
                 Text(
@@ -115,18 +170,31 @@ private fun MushafDownloadPrompt(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }
+            if (resumedBytes > 0) {
+                Text(
+                    text = "تم تنزيل ${resumedBytes / (1024 * 1024)} ميجا من قبل، سيُستكمل من حيث توقف",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = GoldAccent
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
             Button(
                 onClick = onStart,
-                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                modifier = Modifier.testTag("mushaf_download_btn")
             ) {
-                Text(if (error != null) "إعادة المحاولة" else "تنزيل المصحف الآن", color = Color.White)
+                Text(if (error != null || resumedBytes > 0) "استكمال التنزيل" else "تنزيل المصحف الآن", color = Color.White)
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MushafPdfPager(pdfFile: File) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+
     val rendererMutex = remember { Mutex() }
     val rendererHolder = remember(pdfFile) {
         val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
@@ -135,7 +203,6 @@ private fun MushafPdfPager(pdfFile: File) {
     DisposableEffect(pdfFile) {
         onDispose {
             try {
-                rendererMutex.tryLock()
                 rendererHolder.first.close()
                 rendererHolder.second.close()
             } catch (_: Exception) {
@@ -143,34 +210,369 @@ private fun MushafPdfPager(pdfFile: File) {
         }
     }
 
-    val pageCount = remember(rendererHolder) { rendererHolder.first.pageCount }
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { pageCount })
+    val pageCount = remember(rendererHolder) { rendererHolder.first.pageCount.coerceAtLeast(1) }
+    val lastPage = remember { prefs.getInt(KEY_LAST_PAGE, 1).coerceIn(1, pageCount) }
+    val pagerState = rememberPagerState(initialPage = lastPage - 1, pageCount = { pageCount })
+
+    var uiVisible by remember { mutableStateOf(true) }
+    var showIndexDialog by remember { mutableStateOf(false) }
+    var showBookmarksDialog by remember { mutableStateOf(false) }
+    var showJumpDialog by remember { mutableStateOf(false) }
+    var selectedIndexTab by remember { mutableStateOf(0) }
+
+    var bookmarks by remember {
+        mutableStateOf(
+            prefs.getStringSet(KEY_BOOKMARKS, emptySet())
+                ?.mapNotNull { it.toIntOrNull() }
+                ?.sorted() ?: emptyList()
+        )
+    }
+
+    val scope = rememberCoroutineScope()
+
+    // حفظ آخر صفحة مقروءة تلقائياً
+    LaunchedEffect(pagerState.currentPage) {
+        prefs.edit().putInt(KEY_LAST_PAGE, pagerState.currentPage + 1).apply()
+    }
+
+    fun toggleBookmark(page: Int) {
+        bookmarks = if (page in bookmarks) bookmarks - page else (bookmarks + page).sorted()
+        prefs.edit().putStringSet(KEY_BOOKMARKS, bookmarks.map { it.toString() }.toSet()).apply()
+    }
+
+    fun jumpToPage(page: Int) {
+        val target = page.coerceIn(1, pageCount) - 1
+        scope.launch { pagerState.scrollToPage(target) }
+    }
+
+    val currentPage = pagerState.currentPage + 1
+    val isCurrentBookmarked = currentPage in bookmarks
 
     Box(modifier = Modifier.fillMaxSize()) {
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            beyondViewportPageCount = 1
         ) { pageIndex ->
             MushafPdfPage(
                 renderer = rendererHolder.first,
                 rendererMutex = rendererMutex,
-                pageIndex = pageIndex
+                pageIndex = pageIndex,
+                onTap = { uiVisible = !uiVisible }
             )
         }
 
-        Surface(
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 10.dp)
+        // الشريط العلوي
+        androidx.compose.animation.AnimatedVisibility(
+            visible = uiVisible,
+            modifier = Modifier.align(Alignment.TopCenter)
         ) {
-            Text(
-                text = "صفحة ${pagerState.currentPage + 1} من $pageCount",
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary),
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-            )
+            Surface(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                shadowElevation = 6.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = { showIndexDialog = true },
+                            modifier = Modifier.testTag("mushaf_index_btn")
+                        ) {
+                            Icon(Icons.Default.MenuBook, contentDescription = "فهرس السور والأجزاء", tint = EmeraldPrimary)
+                        }
+                        IconButton(
+                            onClick = { showBookmarksDialog = true },
+                            modifier = Modifier.testTag("mushaf_bookmarks_btn")
+                        ) {
+                            BadgedBox(badge = {
+                                if (bookmarks.isNotEmpty()) {
+                                    Badge(containerColor = GoldAccent) { Text("${bookmarks.size}", color = Color(0xFF2B1D00)) }
+                                }
+                            }) {
+                                Icon(Icons.Default.Bookmark, contentDescription = "العلامات", tint = EmeraldPrimary)
+                            }
+                        }
+                    }
+
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "سورة ${surahNameForPage(currentPage)}",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                        )
+                        Text(
+                            text = "الجزء ${juzNumberForPage(currentPage)} • صفحة $currentPage من $pageCount",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = { showJumpDialog = true },
+                            modifier = Modifier.testTag("mushaf_jump_btn")
+                        ) {
+                            Icon(Icons.Default.ImportContacts, contentDescription = "انتقال إلى صفحة", tint = EmeraldPrimary)
+                        }
+                        IconButton(
+                            onClick = { toggleBookmark(currentPage) },
+                            modifier = Modifier.testTag("mushaf_bookmark_toggle")
+                        ) {
+                            Icon(
+                                imageVector = if (isCurrentBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                contentDescription = if (isCurrentBookmarked) "إزالة العلامة" else "حفظ علامة",
+                                tint = if (isCurrentBookmarked) GoldAccent else EmeraldPrimary
+                            )
+                        }
+                    }
+                }
+            }
         }
+
+        // رقم الصفحة أسفل الشاشة
+        if (uiVisible) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 10.dp)
+            ) {
+                Text(
+                    text = "صفحة $currentPage من $pageCount",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
+        }
+    }
+
+    // فهرس السور والأجزاء
+    if (showIndexDialog) {
+        Dialog(onDismissRequest = { showIndexDialog = false }) {
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.85f)
+                    .testTag("mushaf_index_dialog"),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "فهرس المصحف",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                        )
+                        IconButton(onClick = { showIndexDialog = false }) {
+                            Icon(Icons.Default.Close, contentDescription = "إغلاق")
+                        }
+                    }
+
+                    TabRow(
+                        selectedTabIndex = selectedIndexTab,
+                        containerColor = Color.Transparent,
+                        contentColor = EmeraldPrimary,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    ) {
+                        Tab(selected = selectedIndexTab == 0, onClick = { selectedIndexTab = 0 }, text = { Text("السور (١١٤)") })
+                        Tab(selected = selectedIndexTab == 1, onClick = { selectedIndexTab = 1 }, text = { Text("الأجزاء (٣٠)") })
+                    }
+
+                    when (selectedIndexTab) {
+                        0 -> LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(QuranDataProvider.surahList) { surah ->
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            jumpToPage(surah.startPage)
+                                            showIndexDialog = false
+                                        },
+                                    color = if (surah.name == surahNameForPage(currentPage)) EmeraldPrimary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Box(
+                                                modifier = Modifier.size(32.dp).clip(CircleShape).background(GoldAccent.copy(alpha = 0.2f)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text("${surah.number}", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary))
+                                            }
+                                            Column {
+                                                Text("سورة ${surah.name}", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                                Text(surah.revelationType, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        }
+                                        Text("ص ${surah.startPage}", style = MaterialTheme.typography.labelMedium, color = EmeraldPrimary)
+                                    }
+                                }
+                            }
+                        }
+                        else -> LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(QuranDataProvider.juzList) { juz ->
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            jumpToPage(juz.startPage)
+                                            showIndexDialog = false
+                                        },
+                                    color = if (juz.number == juzNumberForPage(currentPage)) EmeraldPrimary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Box(
+                                                modifier = Modifier.size(32.dp).clip(CircleShape).background(GoldAccent.copy(alpha = 0.2f)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text("${juz.number}", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary))
+                                            }
+                                            Column {
+                                                Text(juz.nameArabic, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                                Text("يبدأ بسورة ${juz.startSurah}", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        }
+                                        Text("ص ${juz.startPage}", style = MaterialTheme.typography.labelMedium, color = EmeraldPrimary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // العلامات المرجعية
+    if (showBookmarksDialog) {
+        Dialog(onDismissRequest = { showBookmarksDialog = false }) {
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.7f)
+                    .testTag("mushaf_bookmarks_dialog"),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "العلامات المرجعية",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                        )
+                        IconButton(onClick = { showBookmarksDialog = false }) {
+                            Icon(Icons.Default.Close, contentDescription = "إغلاق")
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    if (bookmarks.isEmpty()) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                "لا توجد علامات بعد. اضغط على أيقونة العلامة أعلى الشاشة لحفظ أي صفحة.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    } else {
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(bookmarks) { page ->
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            jumpToPage(page)
+                                            showBookmarksDialog = false
+                                        },
+                                    color = MaterialTheme.colorScheme.surfaceVariant
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Icon(Icons.Default.Bookmark, contentDescription = null, tint = GoldAccent)
+                                            Column {
+                                                Text("صفحة $page", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                                Text(
+                                                    "سورة ${surahNameForPage(page)} • الجزء ${juzNumberForPage(page)}",
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                        IconButton(onClick = { toggleBookmark(page) }) {
+                                            Icon(Icons.Default.Close, contentDescription = "حذف العلامة", tint = MaterialTheme.colorScheme.error)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // الانتقال إلى صفحة
+    if (showJumpDialog) {
+        var jumpText by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showJumpDialog = false },
+            title = { Text("الانتقال إلى صفحة", fontWeight = FontWeight.Bold, color = EmeraldPrimary) },
+            text = {
+                OutlinedTextField(
+                    value = jumpText,
+                    onValueChange = { input -> jumpText = input.filter { it.isDigit() }.take(3) },
+                    label = { Text("رقم الصفحة (1 - $pageCount)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("mushaf_jump_field")
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        jumpText.toIntOrNull()?.let { jumpToPage(it) }
+                        showJumpDialog = false
+                    }
+                ) { Text("انتقال", color = EmeraldPrimary, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showJumpDialog = false }) { Text("إلغاء") }
+            }
+        )
     }
 }
 
@@ -178,7 +580,8 @@ private fun MushafPdfPager(pdfFile: File) {
 private fun MushafPdfPage(
     renderer: PdfRenderer,
     rendererMutex: Mutex,
-    pageIndex: Int
+    pageIndex: Int,
+    onTap: () -> Unit
 ) {
     val bitmap by produceState<Bitmap?>(initialValue = null, pageIndex) {
         value = withContext(Dispatchers.IO) {
@@ -208,6 +611,7 @@ private fun MushafPdfPage(
             .background(Color(0xFFE9F2EA))
             .pointerInput(pageIndex) {
                 detectTapGestures(
+                    onTap = { onTap() },
                     onDoubleTap = {
                         if (scale > 1f) {
                             scale = 1f

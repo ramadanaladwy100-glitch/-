@@ -1,0 +1,134 @@
+package com.example.data.notifications
+
+import android.app.Notification
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import com.example.R
+
+/**
+ * يشغّل الأذان كاملاً في المقدمة عند دخول وقت الصلاة.
+ * صوت الإشعار نفسه يحمل الأذان أيضاً، وهذه الخدمة احتياط إضافي للأجهزة
+ * التي تقصّ صوت الإشعار الطويل.
+ */
+class AdhanPlayerService : Service() {
+
+    private var mediaPlayer: MediaPlayer? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        val stopIntent = PendingIntent.getService(
+            this, 0,
+            Intent(this, AdhanPlayerService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val launch = packageManager.getLaunchIntentForPackage(packageName)
+        val contentPi = PendingIntent.getActivity(
+            this, 0, launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        AdhanNotificationScheduler.ensureChannels(this)
+        val notification: Notification = NotificationCompat.Builder(this, AdhanNotificationScheduler.CHANNEL_ADHAN)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("الأذان")
+            .setContentText("حان الآن وقت الصلاة")
+            .setContentIntent(contentPi)
+            .addAction(0, "إيقاف الأذان", stopIntent)
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                ServiceCompat.startForeground(
+                    this, NOTIF_ID, notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                )
+            } else {
+                startForeground(NOTIF_ID, notification)
+            }
+        } catch (_: Exception) {
+            // لو تعذر تشغيل الخدمة يبقى صوت الإشعار هو الأساس
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        try {
+            mediaPlayer?.release()
+            mediaPlayer = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                setDataSource(
+                    this@AdhanPlayerService,
+                    android.net.Uri.parse("android.resource://$packageName/${R.raw.adhan_egypt}")
+                )
+                isLooping = false
+                setOnCompletionListener {
+                    try { it.release() } catch (_: Exception) {}
+                    mediaPlayer = null
+                    stopSelf()
+                }
+                setOnErrorListener { mp, _, _ ->
+                    try { mp.release() } catch (_: Exception) {}
+                    mediaPlayer = null
+                    stopSelf()
+                    true
+                }
+                prepare()
+                start()
+            }
+        } catch (_: Exception) {
+            stopSelf()
+        }
+
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        try {
+            mediaPlayer?.let {
+                if (it.isPlaying) it.stop()
+                it.release()
+            }
+        } catch (_: Exception) {
+        }
+        mediaPlayer = null
+        super.onDestroy()
+    }
+
+    companion object {
+        const val ACTION_STOP = "com.example.action.STOP_ADHAN_PLAYER"
+        const val NOTIF_ID = 9001
+
+        fun start(context: Context) {
+            try {
+                val intent = Intent(context, AdhanPlayerService::class.java)
+                if (Build.VERSION.SDK_INT >= 26) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+}

@@ -6,13 +6,18 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.net.Uri
+import android.os.Build
+import com.example.R
 import com.example.data.model.PrayerTimesData
 import java.util.Calendar
 
 object AdhanNotificationScheduler {
 
-    const val CHANNEL_ADHAN = "adhan_alerts"
-    const val CHANNEL_AZKAR = "azkar_reminders"
+    // v2 channels: the old ones had no adhan sound; channel sound can't be changed after creation
+    const val CHANNEL_ADHAN = "adhan_alerts_v2"
+    const val CHANNEL_AZKAR = "azkar_reminders_v2"
     const val ACTION_ALARM = "com.example.action.PRAYER_ALARM"
 
     const val EXTRA_KIND = "kind" // "adhan" or "azkar"
@@ -22,10 +27,26 @@ object AdhanNotificationScheduler {
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        // حذف القنوات القديمة من النسخ السابقة حتى لا تظهر في إعدادات النظام
+        nm.deleteNotificationChannel("adhan_alerts")
+        nm.deleteNotificationChannel("azkar_reminders")
+
         if (nm.getNotificationChannel(CHANNEL_ADHAN) == null) {
+            val adhanSound = Uri.parse("android.resource://${context.packageName}/${R.raw.adhan_egypt}")
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_ADHAN, "تنبيهات الأذان", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "تنبيه عند دخول وقت كل صلاة"
+                    description = "رفع الأذان عند دخول وقت كل صلاة"
+                    setSound(
+                        adhanSound,
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build()
+                    )
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 300, 200, 300)
+                    setShowBadge(true)
                 }
             )
         }
@@ -77,14 +98,29 @@ object AdhanNotificationScheduler {
     private fun scheduleExact(context: Context, triggerAt: Long, pi: PendingIntent) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         try {
-            // setAlarmClock is exact and does not require SCHEDULE_EXACT_ALARM
+            // setAlarmClock is exact, fires in Doze, and does not require SCHEDULE_EXACT_ALARM
             am.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAt, showIntent(context)), pi)
         } catch (e: Exception) {
             try {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+                if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+                } else {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+                }
             } catch (_: Exception) {
             }
         }
+    }
+
+    /** جدولة تنبيه تجريبي بعد [secondsFromNow] ثانية حتى يتأكد المستخدم أن الأذان يعمل */
+    fun scheduleTestAlarm(context: Context, secondsFromNow: Int = 15) {
+        ensureChannels(context)
+        val triggerAt = System.currentTimeMillis() + secondsFromNow * 1000L
+        scheduleExact(
+            context,
+            triggerAt,
+            alarmPendingIntent(context, 199, "adhan", "تجربة الأذان 🕌", "هكذا سيصلك الأذان عند دخول وقت الصلاة")
+        )
     }
 
     fun cancelAll(context: Context) {

@@ -42,6 +42,11 @@ class AdhanReceiver : BroadcastReceiver() {
         } catch (_: SecurityException) {
         }
 
+        // تشغيل الأذان كاملاً حتى لو قصّ النظام صوت الإشعار الطويل
+        if (kind == "adhan") {
+            AdhanPlayerService.start(context)
+        }
+
         // Reschedule the whole day so tomorrow's alarms are set with fresh times
         val pendingResult = goAsync()
         Thread {

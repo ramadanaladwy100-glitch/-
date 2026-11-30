@@ -11,25 +11,42 @@ data class AdhanItem(
 
 object AdhanProvider {
 
-    // تسجيلات الأذان من موقع إسلام ويب (islamweb.net) التابع لوزارة الأوقاف والشؤون الإسلامية بقطر
-    private const val BASE = "https://quran-fjamfcbbeybteyat.z01.azurefd.net/Audio3/Adan"
+    // تسجيلات أذان من أرشيف الإنترنت (archive.org)، مجموعة مرخّصة CC BY-NC-ND 4.0
+    // https://archive.org/details/Mp3CollectionAdzan
+    private const val BASE = "https://archive.org/download/Mp3CollectionAdzan"
 
     // الأذان المصري
     val egyptianAdhan: List<AdhanItem> = listOf(
         AdhanItem(
-            id = "eg_refaat",
-            title = "أذان القاهرة (التسجيل التاريخي الشهير)",
-            muezzin = "الشيخ محمد رفعت",
+            id = "eg_classic",
+            title = "الأذان المصري",
+            muezzin = "على الطريقة المصرية",
             place = "مصر",
-            audioUrl = "$BASE/1027.mp3",
+            audioUrl = "$BASE/Adzan%20%28Egypt%29.mp3",
             isEgyptian = true
         ),
         AdhanItem(
-            id = "eg_kabara_rast",
-            title = "أذان على مقام رست - سنة 1957",
-            muezzin = "الشيخ محمد صلاح الدين كبارة",
+            id = "eg_2",
+            title = "الأذان المصري - تسجيل آخر",
+            muezzin = "على الطريقة المصرية",
             place = "مصر",
-            audioUrl = "$BASE/320766.mp3",
+            audioUrl = "$BASE/adzan-mesir2.mp3",
+            isEgyptian = true
+        ),
+        AdhanItem(
+            id = "eg_fajr",
+            title = "أذان الفجر المصري",
+            muezzin = "على الطريقة المصرية (بالترتيل)",
+            place = "مصر",
+            audioUrl = "$BASE/adzan_subuh-mesir.mp3",
+            isEgyptian = true
+        ),
+        AdhanItem(
+            id = "eg_3",
+            title = "أذان من مصر",
+            muezzin = "تسجيل من مصر",
+            place = "مصر",
+            audioUrl = "$BASE/athan_egypt.mp3",
             isEgyptian = true
         )
     )
@@ -37,32 +54,32 @@ object AdhanProvider {
     // أذان من أنحاء العالم الإسلامي
     val worldAdhan: List<AdhanItem> = listOf(
         AdhanItem(
-            id = "makkah_mulla",
+            id = "makkah",
             title = "أذان الحرم المكي",
-            muezzin = "الشيخ علي بن أحمد ملا",
+            muezzin = "من مكة المكرمة",
             place = "مكة المكرمة",
-            audioUrl = "$BASE/1010.mp3"
+            audioUrl = "$BASE/Adzan%20%28%20Makkah%20%29.mp3"
         ),
         AdhanItem(
-            id = "hijazi_kabara",
-            title = "الأذان الحجازي",
-            muezzin = "الشيخ محمد صلاح الدين كبارة",
-            place = "الحجاز",
-            audioUrl = "$BASE/320767.mp3"
+            id = "madinah",
+            title = "أذان الحرم النبوي",
+            muezzin = "من المدينة المنورة",
+            place = "المدينة المنورة",
+            audioUrl = "$BASE/Adzan%20%28%20Madina%20%29.mp3"
         ),
         AdhanItem(
-            id = "palestine",
-            title = "أذان من فلسطين",
-            muezzin = "الشيخ صهيب هاني خطبا",
+            id = "aqsa",
+            title = "أذان المسجد الأقصى",
+            muezzin = "من القدس",
             place = "فلسطين",
-            audioUrl = "$BASE/163562.mp3"
+            audioUrl = "$BASE/Adzan%20%28%20Alaqsa%20%29.mp3"
         ),
         AdhanItem(
             id = "afasy",
             title = "الأذان",
             muezzin = "الشيخ مشاري بن راشد العفاسي",
             place = "الكويت",
-            audioUrl = "$BASE/168408.mp3"
+            audioUrl = "$BASE/A%20Very%20Beautiful%20Adzan%20by%20Mishary%20Al%20Afasy.mp3"
         )
     )
 }

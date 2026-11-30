@@ -57,7 +57,7 @@ fun QuranScreen(
     var showSearchDialog by remember { mutableStateOf(false) }
     var showJumpPageDialog by remember { mutableStateOf(false) }
     var selectedIndexTab by remember { mutableStateOf(0) } // 0: Surahs, 1: Juz, 2: Bookmarks
-    var pdfMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var pdfMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
 
     val pagerState = rememberPagerState(
         initialPage = currentPage - 1,
@@ -80,6 +80,12 @@ fun QuranScreen(
         topBar = {
             TopAppBar(
                 title = {
+                    if (pdfMode) {
+                        Text(
+                            text = "المصحف الشريف",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                    } else {
                     val pageData = viewModel.quranRepo.getPage(currentPage)
                     Column {
                         Text(
@@ -91,6 +97,7 @@ fun QuranScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
                     }
                 },
                 actions = {
@@ -106,6 +113,7 @@ fun QuranScreen(
                         )
                     }
 
+                    if (!pdfMode) {
                     // Index (فهرس)
                     IconButton(
                         onClick = { showIndexDialog = true },
@@ -151,6 +159,7 @@ fun QuranScreen(
                     }
                     IconButton(onClick = { viewModel.changeQuranFontSize(-2f) }) {
                         Icon(imageVector = Icons.Default.ZoomOut, contentDescription = "تصغير الخط")
+                    }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

@@ -17,7 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import com.example.data.notifications.AdhanNotificationScheduler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -200,9 +202,78 @@ fun AdhanScreen(
                 }
             }
 
+            // اختبار الأذان + استثناء البطارية
+            item {
+                val context = LocalContext.current
+                val powerManager = context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+                var batteryIgnored by remember {
+                    mutableStateOf(powerManager.isIgnoringBatteryOptimizations(context.packageName))
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 1.dp
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Button(
+                            onClick = {
+                                AdhanNotificationScheduler.scheduleTestAlarm(context)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("adhan_test_btn"),
+                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                        ) {
+                            Text("اختبار الأذان (يشتغل بعد 15 ثانية)", color = Color.White)
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        if (!batteryIgnored) {
+                            OutlinedButton(
+                                onClick = {
+                                    try {
+                                        context.startActivity(
+                                            android.content.Intent(
+                                                android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                                android.net.Uri.parse("package:${context.packageName}")
+                                            )
+                                        )
+                                        batteryIgnored = true
+                                    } catch (_: Exception) {
+                                        try {
+                                            context.startActivity(
+                                                android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                            )
+                                        } catch (_: Exception) {
+                                        }
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("battery_exemption_btn")
+                            ) {
+                                Text("السماح للتطبيق بالعمل في الخلفية (مهم لاشتغال الأذان)", color = EmeraldPrimary)
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                "بعض الأجهزة توقف التنبيهات لتوفير البطارية. اضغط الزر واختر «السماح» حتى يصلك الأذان في وقته.",
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            Text(
+                                "✓ التطبيق مستثنى من توفير البطارية، سيصلك الأذان في وقته إن شاء الله.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = EmeraldPrimary
+                            )
+                        }
+                    }
+                }
+            }
+
             item {
                 Text(
-                    text = "تسجيلات الأذان مقدمة من موقع إسلام ويب (وزارة الأوقاف والشؤون الإسلامية - قطر) وتُشغَّل عبر الإنترنت.",
+                    text = "تسجيلات الأذان من أرشيف الإنترنت (archive.org) بترخيص مجاني CC BY-NC-ND 4.0 وتُشغَّل عبر الإنترنت.",
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp)
