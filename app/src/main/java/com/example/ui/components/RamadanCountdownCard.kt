@@ -124,7 +124,8 @@ private fun nextRamadanStartMillis(nowMillis: Long): Long {
     for (year in currentYear..currentYear + 1) {
         val candidate = android.icu.util.IslamicCalendar()
         candidate.set(android.icu.util.IslamicCalendar.YEAR, year)
-        candidate.set(android.icu.util.IslamicCalendar.MONTH, android.icu.util.IslamicCalendar.RAMADAN)
+        // الشهر 8 (تسعة بالعد من صفر) هو رمضان في التقويم الهجري
+        candidate.set(android.icu.util.IslamicCalendar.MONTH, 8)
         candidate.set(android.icu.util.IslamicCalendar.DAY_OF_MONTH, 1)
         candidate.set(android.icu.util.Calendar.HOUR_OF_DAY, 0)
         candidate.set(android.icu.util.Calendar.MINUTE, 0)
