@@ -66,6 +66,7 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/adhan.png")
   }
+  @Config(sdk = [28])
   @Test fun mushaf_screenshot() {
     val app = ApplicationProvider.getApplicationContext<Application>()
     com.example.data.quran.QuranSurahTextProvider.init(app)
