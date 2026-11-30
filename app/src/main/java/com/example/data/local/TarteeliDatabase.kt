@@ -42,11 +42,9 @@ abstract class TarteeliDatabase : RoomDatabase() {
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)
-                        CoroutineScope(Dispatchers.IO).launch {
-                            INSTANCE?.let { database ->
-                                populateInitialData(database.tarteeliDao())
-                            }
-                        }
+                        db.execSQL("""INSERT OR IGNORE INTO user_stats
+                            (id,totalTasbeehCount,totalPagesRead,streakDays,dailyWirdTargetPages,todayWirdPagesRead,lastReadSurahNumber,lastReadSurahName,lastReadAyahNumber,lastReadPageNumber,totalRadioListeningMinutes,totalKhatmatCount,lastActiveDateStr)
+                            VALUES (1,0,0,0,10,0,1,'الفاتحة',1,1,0,0,'')""")
                     }
                 })
                 .fallbackToDestructiveMigration()
@@ -56,9 +54,5 @@ abstract class TarteeliDatabase : RoomDatabase() {
             }
         }
 
-        private suspend fun populateInitialData(dao: TarteeliDao) {
-            // New users start with their own real progress, not demo activity.
-            dao.insertOrUpdateUserStats(UserStatsEntity(streakDays = 0))
-        }
     }
 }
