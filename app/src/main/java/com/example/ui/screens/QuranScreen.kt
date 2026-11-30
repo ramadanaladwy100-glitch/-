@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,6 +60,46 @@ fun QuranScreen(
     var selectedIndexTab by remember { mutableStateOf(0) } // 0: Surahs, 1: Juz, 2: Bookmarks
     var pdfMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
 
+    // Text-mode read-aloud (per-ayah) + current-verse highlight
+    val context = LocalContext.current
+    val mushafPrefs = remember { context.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE) }
+    var highlightedAyah by remember { mutableStateOf<Int?>(null) }
+    var isReadingText by remember { mutableStateOf(false) }
+    var readingAyahPos by remember { mutableStateOf(0) }
+    var readingAyahTotal by remember { mutableStateOf(0) }
+    var readingPageNum by remember { mutableStateOf(0) }
+    val textPlayerHolder = remember { arrayOfNulls<com.example.data.audio.PageAyahPlayer>(1) }
+
+    DisposableEffect(Unit) {
+        val player = com.example.data.audio.PageAyahPlayer(
+            onAyah = { idx ->
+                readingAyahPos = idx + 1
+                val pg = viewModel.quranRepo.getPage(readingPageNum)
+                highlightedAyah = pg.ayahs.getOrNull(idx)?.globalNumber
+            },
+            onFinished = { isReadingText = false },
+            onError = { isReadingText = false }
+        )
+        textPlayerHolder[0] = player
+        onDispose { player.stop(); textPlayerHolder[0] = null }
+    }
+
+    fun toggleTextReading() {
+        if (isReadingText) {
+            textPlayerHolder[0]?.stop()
+            isReadingText = false
+        } else {
+            readingPageNum = pagerState.currentPage + 1
+            val pg = viewModel.quranRepo.getPage(readingPageNum)
+            val items = pg.ayahs.map { it.surahNumber to it.numberInSurah }
+            readingAyahTotal = items.size
+            readingAyahPos = 0
+            val folder = mushafPrefs.getString("ayah_reciter", "Alafasy_128kbps") ?: "Alafasy_128kbps"
+            textPlayerHolder[0]?.start(folder, items)
+            isReadingText = true
+        }
+    }
+
     val pagerState = rememberPagerState(
         initialPage = currentPage - 1,
         pageCount = { 604 }
@@ -74,6 +115,10 @@ fun QuranScreen(
     // Sync viewModel when user swipes pages
     LaunchedEffect(pagerState.currentPage) {
         viewModel.goToPage(pagerState.currentPage + 1)
+        if (isReadingText && pagerState.currentPage + 1 != readingPageNum) {
+            textPlayerHolder[0]?.stop()
+            isReadingText = false
+        }
     }
 
     Scaffold(
@@ -195,34 +240,101 @@ fun QuranScreen(
                     readingMode = readingMode,
                     fontSizeSp = fontSize,
                     onAyahClick = { ayah ->
+                        highlightedAyah = ayah.globalNumber
                         viewModel.selectAyahForTafsir(ayah)
-                    }
+                    },
+                    highlightAyahGlobal = highlightedAyah
                 )
             }
 
-            // Quick Page Jump Float Floating Bar
+            // Bottom floating controls: quick jump badge + round index/listen buttons
             if (!pdfMode) {
-            Surface(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                shape = RoundedCornerShape(20.dp),
-                shadowElevation = 6.dp,
-                border = androidx.compose.foundation.BorderStroke(1.dp, GoldAccent.copy(alpha = 0.3f)),
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 12.dp)
-                    .clickable { showJumpPageDialog = true }
-                    .testTag("jump_page_badge")
+                    .padding(bottom = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                // Quick Page Jump badge
+                Surface(
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    shape = RoundedCornerShape(20.dp),
+                    shadowElevation = 6.dp,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, GoldAccent.copy(alpha = 0.3f)),
+                    modifier = Modifier
+                        .clickable { showJumpPageDialog = true }
+                        .testTag("jump_page_badge")
                 ) {
-                    Icon(imageVector = Icons.Default.ImportContacts, contentDescription = null, tint = GoldAccent, modifier = Modifier.size(16.dp))
-                    Text(
-                        text = "الصفحة $currentPage (اضغط للانتقال السريع)",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(imageVector = Icons.Default.ImportContacts, contentDescription = null, tint = GoldAccent, modifier = Modifier.size(16.dp))
+                        Text(
+                            text = "الصفحة $currentPage (اضغط للانتقال السريع)",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                        )
+                    }
+                }
+
+                // Reading status chip while listening
+                if (isReadingText) {
+                    Surface(
+                        color = EmeraldPrimary,
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text(
+                            text = "يُقرأ الآن: آية $readingAyahPos من $readingAyahTotal",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                // Circular floating buttons: index (green) + listen (gold)
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Surface(
+                        color = EmeraldPrimary,
+                        shape = CircleShape,
+                        shadowElevation = 6.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.5.dp, GoldAccent),
+                        modifier = Modifier
+                            .size(54.dp)
+                            .clip(CircleShape)
+                            .clickable { showIndexDialog = true }
+                            .testTag("quran_index_fab")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.FormatListBulleted,
+                                contentDescription = "فهرس السور والأجزاء",
+                                tint = Color.White
+                            )
+                        }
+                    }
+                    Surface(
+                        color = GoldAccent,
+                        shape = CircleShape,
+                        shadowElevation = 6.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.5.dp, EmeraldPrimary),
+                        modifier = Modifier
+                            .size(54.dp)
+                            .clip(CircleShape)
+                            .clickable { toggleTextReading() }
+                            .testTag("quran_listen_fab")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (isReadingText) Icons.Default.Stop else Icons.Default.Headphones,
+                                contentDescription = "استمع للصفحة بصوت القارئ",
+                                tint = EmeraldDark
+                            )
+                        }
+                    }
                 }
             }
             }

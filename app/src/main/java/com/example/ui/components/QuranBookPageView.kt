@@ -7,7 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -18,8 +20,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.InlineTextContent
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
@@ -35,7 +41,8 @@ fun QuranBookPageView(
     readingMode: QuranReadingMode,
     fontSizeSp: Float,
     onAyahClick: (Ayah) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    highlightAyahGlobal: Int? = null
 ) {
     val bgColor by animateColorAsState(
         targetValue = when (readingMode) {
@@ -57,7 +64,7 @@ fun QuranBookPageView(
 
     val textColor by animateColorAsState(
         targetValue = when (readingMode) {
-            QuranReadingMode.LIGHT -> Color(0xFF14241D)
+            QuranReadingMode.LIGHT -> Color(0xFF1A1A1A)
             QuranReadingMode.SEPIA -> SepiaText
             QuranReadingMode.DARK -> NightTextPrimary
         },
@@ -72,6 +79,12 @@ fun QuranBookPageView(
         },
         label = "borderColor"
     )
+
+    // Soft yellow highlight for the current/tapped verse
+    val highlightColor = when (readingMode) {
+        QuranReadingMode.DARK -> Color(0xFF5C4D1F)
+        else -> Color(0xFFFFF3BF)
+    }
 
     Surface(
         modifier = modifier
@@ -94,7 +107,7 @@ fun QuranBookPageView(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                // Top Page Header: Juz & Surah Name
+                // Top Page Header: Juz & Surah & Page
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -126,7 +139,7 @@ fun QuranBookPageView(
                     }
 
                     Text(
-                        text = "الحزب ${page.hizbNumber}",
+                        text = "الصفحة ${page.pageNumber}",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = GoldAccent
@@ -180,37 +193,64 @@ fun QuranBookPageView(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(page.ayahs) { ayah ->
+                        val isHighlighted = ayah.globalNumber == highlightAyahGlobal
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
+                                .background(if (isHighlighted) highlightColor else Color.Transparent)
                                 .clickable { onAyahClick(ayah) }
                                 .padding(vertical = 4.dp, horizontal = 4.dp)
                         ) {
+                            val markerId = "verse_marker"
                             val annotatedString = buildAnnotatedString {
                                 withStyle(
                                     SpanStyle(
                                         color = textColor,
                                         fontSize = fontSizeSp.sp,
                                         fontWeight = FontWeight.Normal,
-                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif
+                                        fontFamily = FontFamily.Serif
                                     )
                                 ) {
                                     append(ayah.text)
                                 }
-                                withStyle(
-                                    SpanStyle(
-                                        color = GoldAccent,
-                                        fontSize = (fontSizeSp * 0.85f).sp,
-                                        fontWeight = FontWeight.Bold
+                                append("  ")
+                                appendInlineContent(markerId, "﴿${ayah.numberInSurah}﴾")
+                            }
+
+                            // Round gold-circled verse number marker, drawn inline with the text
+                            val inlineContent = mapOf(
+                                markerId to InlineTextContent(
+                                    Placeholder(
+                                        width = (fontSizeSp * 1.25f).sp,
+                                        height = (fontSizeSp * 1.25f).sp,
+                                        placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter
                                     )
                                 ) {
-                                    append(" ﴿${ayah.numberInSurah}﴾ ")
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .border(1.5.dp, GoldAccent, CircleShape)
+                                            .background(
+                                                if (isHighlighted) Color(0xFFE8C766)
+                                                else GoldAccent.copy(alpha = 0.12f),
+                                                CircleShape
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "${ayah.numberInSurah}",
+                                            fontSize = (fontSizeSp * 0.55f).sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isHighlighted) Color(0xFF5C4A12) else GoldAccent
+                                        )
+                                    }
                                 }
-                            }
+                            )
 
                             Text(
                                 text = annotatedString,
+                                inlineContent = inlineContent,
                                 style = MaterialTheme.typography.bodyLarge.copy(
                                     lineHeight = (fontSizeSp * 1.8f).sp,
                                     textAlign = TextAlign.Justify
@@ -221,7 +261,7 @@ fun QuranBookPageView(
                     }
                 }
 
-                // Page Footer (Page number & tap hint)
+                // Page Footer (tap hint & hizb)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -242,7 +282,7 @@ fun QuranBookPageView(
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
-                            text = "صفحة ${page.pageNumber}",
+                            text = "الحزب ${page.hizbNumber}",
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = GoldAccent

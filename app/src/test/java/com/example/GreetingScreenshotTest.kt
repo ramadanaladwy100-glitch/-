@@ -91,6 +91,23 @@ class GreetingScreenshotTest {
     Thread.sleep(3000)
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf.png")
   }
+  @Test fun mushaf_text_screenshot() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.quran.QuranSurahTextProvider.init(app)
+    val page = com.example.data.quran.QuranSurahTextProvider.getPage(3)
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface {
+        com.example.ui.components.QuranBookPageView(
+          page = page,
+          readingMode = com.example.ui.theme.QuranReadingMode.LIGHT,
+          fontSizeSp = 20f,
+          onAyahClick = {},
+          highlightAyahGlobal = page.ayahs.getOrNull(1)?.globalNumber
+        )
+      } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-text.png")
+  }
   @Test fun calendar_screenshot() {
     composeTestRule.setContent { MyApplicationTheme {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { HijriCalendarScreen({}) } }
