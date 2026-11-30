@@ -42,6 +42,15 @@ class GreetingScreenshotTest {
     }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/feature-grid.png")
   }
+  @Test fun home_screenshot() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.quran.QuranSurahTextProvider.init(app)
+    val vm = TarteeliViewModel(app)
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { HomeScreen(vm) } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/home.png")
+  }
   @Test fun reader_tools_screenshot() {
     val vm = TarteeliViewModel(ApplicationProvider.getApplicationContext<Application>())
     composeTestRule.setContent { MyApplicationTheme {

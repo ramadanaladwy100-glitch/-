@@ -67,6 +67,14 @@ fun HomeScreen(
                 Text(prayerData.hijriDateFormatted, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
             }
         }
+        // 5 Prayer Times Card
+        item {
+            PrayerTimesCard(
+                prayerData = prayerData,
+                onOpenSettings = { viewModel.openPrayerSettings() }
+            )
+        }
+
         item { FeatureGrid(viewModel, onOpen = { viewModel.openMore(it.name) }) }
         // Welcome Header with Hero Banner
         item {
@@ -138,14 +146,6 @@ fun HomeScreen(
                     }
                 }
             }
-        }
-
-        // 5 Prayer Times Card
-        item {
-            PrayerTimesCard(
-                prayerData = prayerData,
-                onOpenSettings = { viewModel.openPrayerSettings() }
-            )
         }
 
         // Ramadan Countdown Card (العد التنازلي لرمضان)
