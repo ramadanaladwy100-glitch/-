@@ -18,6 +18,11 @@ object SalawatScheduler {
     const val CH_VIBRATE = "salawat_vibrate_v1"
     const val CH_SILENT = "salawat_silent_v1"
 
+    val CLIP_RES = listOf(com.example.R.raw.salawat_1, com.example.R.raw.salawat_2, com.example.R.raw.salawat_3, com.example.R.raw.salawat_4, com.example.R.raw.salawat_5)
+    fun clipChannel(i: Int) = "salawat_clip${i + 1}_v1"
+    fun clipUri(context: Context, i: Int): android.net.Uri =
+        android.net.Uri.parse("android.resource://${context.packageName}/${CLIP_RES[i]}")
+
     fun channelFor(mode: Int) = when (mode) {
         SalawatPrefs.SOUND_VIBRATE -> CH_VIBRATE
         SalawatPrefs.SOUND_SILENT -> CH_SILENT
@@ -27,12 +32,20 @@ object SalawatScheduler {
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (nm.getNotificationChannel(CH_DEFAULT) == null) {
-            nm.createNotificationChannel(
-                NotificationChannel(CH_DEFAULT, "الصلاة على النبي (بصوت)", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "تذكير دوري بالصلاة على النبي ﷺ"
-                }
-            )
+        nm.deleteNotificationChannel(CH_DEFAULT)
+        val attrs = android.media.AudioAttributes.Builder()
+            .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
+        for (i in CLIP_RES.indices) {
+            if (nm.getNotificationChannel(clipChannel(i)) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(clipChannel(i), "الصلاة على النبي (بصوت ${i + 1})", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                        description = "تذكير دوري بالصلاة على النبي ﷺ مع تسجيل صوتي"
+                        setSound(clipUri(context, i), attrs)
+                    }
+                )
+            }
         }
         if (nm.getNotificationChannel(CH_VIBRATE) == null) {
             nm.createNotificationChannel(

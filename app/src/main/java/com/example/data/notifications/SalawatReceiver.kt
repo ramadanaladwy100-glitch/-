@@ -25,7 +25,9 @@ class SalawatReceiver : BroadcastReceiver() {
                 context, 301, launch,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            val b = NotificationCompat.Builder(context, SalawatScheduler.channelFor(mode))
+            val clip = (0 until SalawatScheduler.CLIP_RES.size).random()
+            val channelId = if (mode == SalawatPrefs.SOUND_DEFAULT) SalawatScheduler.clipChannel(clip) else SalawatScheduler.channelFor(mode)
+            val b = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(phrase)
                 .setContentText(rich)
@@ -33,7 +35,7 @@ class SalawatReceiver : BroadcastReceiver() {
                 .setAutoCancel(true)
                 .setContentIntent(contentPi)
             when (mode) {
-                SalawatPrefs.SOUND_DEFAULT -> b.setPriority(NotificationCompat.PRIORITY_DEFAULT).setDefaults(NotificationCompat.DEFAULT_SOUND)
+                SalawatPrefs.SOUND_DEFAULT -> b.setPriority(NotificationCompat.PRIORITY_DEFAULT).setSound(SalawatScheduler.clipUri(context, clip))
                 SalawatPrefs.SOUND_VIBRATE -> b.setPriority(NotificationCompat.PRIORITY_LOW)
                     .setVibrate(longArrayOf(0, 250, 150, 250)).setSilent(false)
                 else -> b.setPriority(NotificationCompat.PRIORITY_LOW).setSilent(true)
