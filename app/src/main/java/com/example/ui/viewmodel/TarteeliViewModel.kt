@@ -421,6 +421,12 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     // Audio & Radio Actions
     fun selectReciter(reciter: Reciter) {
         _selectedReciter.value = reciter
+        com.example.data.audio.AyahReciters.FROM_APP_ID[reciter.id]?.let { folder ->
+            try {
+                getApplication<Application>().getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE)
+                    .edit().putString("ayah_reciter", folder).apply()
+            } catch (_: Exception) {}
+        }
     }
 
     fun playRadioStation(station: RadioStation) {

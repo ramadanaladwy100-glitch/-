@@ -259,6 +259,47 @@ private fun MushafPdfPager(pdfFile: File) {
     val currentPage = pagerState.currentPage + 1
     val isCurrentBookmarked = currentPage in bookmarks
 
+    // ---- قراءة الصفحة بصوت القارئ (آية بآية) ----
+    var isReading by remember { mutableStateOf(false) }
+    var readingPaused by remember { mutableStateOf(false) }
+    var readingAyah by remember { mutableStateOf(0) }
+    var readingTotal by remember { mutableStateOf(0) }
+    var readError by remember { mutableStateOf(false) }
+    var showReciterDialog by remember { mutableStateOf(false) }
+    var ayahReciter by remember { mutableStateOf(prefs.getString("ayah_reciter", "Alafasy_128kbps") ?: "Alafasy_128kbps") }
+    val currentPageState = rememberUpdatedState(currentPage)
+    val reciterState = rememberUpdatedState(ayahReciter)
+    val playerHolder = remember { arrayOfNulls<com.example.data.audio.PageAyahPlayer>(1) }
+
+    fun startReadingPage(page: Int) {
+        val ayahs = com.example.data.quran.QuranSurahTextProvider.getPage(page).ayahs
+        val items = ayahs.map { it.surahNumber to it.numberInSurah }
+        readingTotal = items.size
+        readingAyah = 0
+        readError = false
+        isReading = true
+        readingPaused = false
+        playerHolder[0]?.start(reciterState.value, items)
+    }
+
+    DisposableEffect(Unit) {
+        val player = com.example.data.audio.PageAyahPlayer(
+            onAyah = { readingAyah = it + 1 },
+            onFinished = {
+                val next = currentPageState.value + 1
+                if (next <= pageCount) {
+                    jumpToPage(next)
+                    startReadingPage(next)
+                } else {
+                    isReading = false
+                }
+            },
+            onError = { isReading = false; readError = true }
+        )
+        playerHolder[0] = player
+        onDispose { player.stop(); playerHolder[0] = null }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         HorizontalPager(
             state = pagerState,
@@ -389,6 +430,60 @@ private fun MushafPdfPager(pdfFile: File) {
                     }
                 }
             }
+        }
+
+        // قراءة الصفحة بصوت القارئ
+        if (uiVisible) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                shape = RoundedCornerShape(24.dp),
+                shadowElevation = 4.dp,
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 56.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = {
+                        if (!isReading) startReadingPage(currentPage)
+                        else if (readingPaused) { playerHolder[0]?.resume(); readingPaused = false }
+                        else { playerHolder[0]?.pause(); readingPaused = true }
+                    }) {
+                        Icon(
+                            if (isReading && !readingPaused) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = "قراءة الصفحة بصوت القارئ",
+                            tint = EmeraldPrimary
+                        )
+                    }
+                    if (isReading) {
+                        IconButton(onClick = { playerHolder[0]?.stop(); isReading = false; readingPaused = false }) {
+                            Icon(Icons.Default.Stop, contentDescription = "إيقاف", tint = EmeraldPrimary)
+                        }
+                        Text("آية $readingAyah/$readingTotal", fontSize = 12.sp, color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                    }
+                    TextButton(onClick = { showReciterDialog = true }) {
+                        Text(if (readError) "تعذر التشغيل، تأكد من النت" else com.example.data.audio.AyahReciters.nameOf(ayahReciter), fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+
+        if (showReciterDialog) {
+            AlertDialog(
+                onDismissRequest = { showReciterDialog = false },
+                confirmButton = { TextButton(onClick = { showReciterDialog = false }) { Text("إغلاق") } },
+                title = { Text("القارئ (آية بآية)") },
+                text = {
+                    androidx.compose.foundation.lazy.LazyColumn {
+                        items(com.example.data.audio.AyahReciters.LIST.size) { i ->
+                            val (folder, name) = com.example.data.audio.AyahReciters.LIST[i]
+                            TextButton(onClick = {
+                                ayahReciter = folder
+                                prefs.edit().putString("ayah_reciter", folder).apply()
+                                showReciterDialog = false
+                                if (isReading) startReadingPage(currentPage)
+                            }) { Text((if (folder == ayahReciter) "✓ " else "") + name) }
+                        }
+                    }
+                }
+            )
         }
 
         // رقم الصفحة أسفل الشاشة
