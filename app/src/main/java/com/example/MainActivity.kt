@@ -53,6 +53,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         try { com.example.data.notifications.SalawatScheduler.reschedule(this) } catch (_: Exception) {}
+        try { com.example.data.more.ReminderScheduler.rescheduleAll(this) } catch (_: Exception) {}
+        com.example.data.quran.QuranSurahTextProvider.init(this)
         enableEdgeToEdge()
         requestNotificationPermissionIfNeeded()
         setContent {
@@ -77,6 +79,15 @@ fun TarteeliMainApp(
     val isQiblaOpen by viewModel.isQiblaOpen.collectAsState()
     val isAsmaOpen by viewModel.isAsmaOpen.collectAsState()
     val prayerSettings by viewModel.prayerSettings.collectAsState()
+    val prayerData by viewModel.prayerTimes.collectAsState()
+    val appCtx = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(prayerData) {
+        try {
+            val items = prayerData.allPrayers
+            com.example.data.more.MoreStore.savePrayerTimes(appCtx, items.map { it.nameArabic }, items.map { it.hour24 }, items.map { it.minute })
+            com.example.data.more.PrayerWidgetProvider.refresh(appCtx)
+        } catch (_: Exception) {}
+    }
 
     if (isPrayerSettingsOpen) {
         BackHandler {
@@ -102,6 +113,9 @@ fun TarteeliMainApp(
         }
         AsmaUlHusnaScreen(onClose = { viewModel.closeAsma() })
     } else {
+        if (currentTab in listOf(AppNavTab.HADITH, AppNavTab.AUDIO, AppNavTab.COMMUNITY, AppNavTab.STATS)) {
+            BackHandler { viewModel.setTab(AppNavTab.MORE) }
+        }
         Scaffold(
             bottomBar = {
                 Column(
@@ -123,8 +137,8 @@ fun TarteeliMainApp(
                         tonalElevation = 6.dp,
                         modifier = Modifier.testTag("main_navigation_bar")
                     ) {
-                        AppNavTab.entries.forEach { tab ->
-                            val isSelected = currentTab == tab
+                        listOf(AppNavTab.HOME, AppNavTab.QURAN, AppNavTab.ADHAN, AppNavTab.AZKAR, AppNavTab.MORE).forEach { tab ->
+                            val isSelected = currentTab == tab || (tab == AppNavTab.MORE && currentTab in listOf(AppNavTab.HADITH, AppNavTab.AUDIO, AppNavTab.COMMUNITY, AppNavTab.STATS))
                             NavigationBarItem(
                                 selected = isSelected,
                                 onClick = { viewModel.setTab(tab) },
@@ -139,6 +153,7 @@ fun TarteeliMainApp(
                                             AppNavTab.AZKAR -> if (isSelected) Icons.Default.Favorite else Icons.Default.FavoriteBorder
                                             AppNavTab.COMMUNITY -> if (isSelected) Icons.Default.Forum else Icons.Default.ChatBubbleOutline
                                             AppNavTab.STATS -> if (isSelected) Icons.Default.Analytics else Icons.Default.BarChart
+                                            AppNavTab.MORE -> Icons.Default.Apps
                                         },
                                         contentDescription = tab.title,
                                         tint = if (isSelected) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -186,9 +201,26 @@ fun TarteeliMainApp(
                         AppNavTab.AZKAR -> AzkarScreen(viewModel = viewModel)
                         AppNavTab.COMMUNITY -> CommunityScreen(viewModel = viewModel)
                         AppNavTab.STATS -> StatsScreen(viewModel = viewModel)
+                        AppNavTab.MORE -> MoreScreenHost(viewModel = viewModel)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+fun MoreScreenHost(viewModel: TarteeliViewModel) {
+    var sub by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val current = sub?.let { n -> MoreSub.entries.firstOrNull { it.name == n } }
+    if (current != null) BackHandler { sub = null }
+    when (current) {
+        null -> MoreHubScreen(viewModel = viewModel, onOpen = { sub = it.name })
+        MoreSub.PRAYER_TRACKER -> PrayerTrackerScreen(onBack = { sub = null })
+        MoreSub.WIRD -> WirdScreen(viewModel = viewModel, onBack = { sub = null })
+        MoreSub.FASTING -> FastingScreen(onBack = { sub = null })
+        MoreSub.DUAS -> DuasScreen(onBack = { sub = null })
+        MoreSub.HIFZ -> HifzScreen(viewModel = viewModel, onBack = { sub = null })
+        MoreSub.WIDGET -> WidgetInfoScreen(onBack = { sub = null })
     }
 }

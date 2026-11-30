@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [apk-build]
+    branches: [apk-build, features-v2]
   workflow_dispatch:
 jobs:
   build:
@@ -17,9 +17,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.3.1
-      - name: Create debug keystore
+      - name: Restore fixed signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: echo "$KEYSTORE_B64" | base64 -d > tarteeli-release.jks
+      - name: Create debug keystore (unused when fixed key exists)
         run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - name: Build debug APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: gradle :app:assembleDebug --no-daemon --no-configuration-cache
       - uses: actions/upload-artifact@v4
         with:

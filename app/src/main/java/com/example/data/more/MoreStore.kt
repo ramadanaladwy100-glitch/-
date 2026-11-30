@@ -1,0 +1,93 @@
+package com.example.data.more
+
+import android.content.Context
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+object MoreStore {
+    private const val PREFS = "tarteeli_more"
+    private fun p(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    val PRAYERS = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+
+    fun dateKey(cal: Calendar): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(cal.timeInMillis))
+
+    fun dayKey(daysAgo: Int): String {
+        val cal = Calendar.getInstance()
+        cal.add(Calendar.DAY_OF_YEAR, -daysAgo)
+        return dateKey(cal)
+    }
+
+    // ---- prayer tracker: bitmask (5 bits) per day ----
+    fun prayerMask(c: Context, key: String): Int = p(c).getInt("pt_$key", 0)
+
+    fun togglePrayer(c: Context, key: String, index: Int) {
+        val m = prayerMask(c, key) xor (1 shl index)
+        p(c).edit().putInt("pt_$key", m).apply()
+    }
+
+    fun countBits(m: Int): Int = Integer.bitCount(m and 31)
+
+    /** consecutive days (ending today, or yesterday if today incomplete) with all 5 prayers */
+    fun fullDaysStreak(c: Context): Int {
+        var streak = 0
+        var d = if (countBits(prayerMask(c, dayKey(0))) == 5) 0 else 1
+        while (d < 400 && countBits(prayerMask(c, dayKey(d))) == 5) { streak++; d++ }
+        return streak
+    }
+
+    // ---- reminders ----
+    const val K_WIRD = "wird"
+    const val K_SLEEP = "sleep"
+    const val K_FASTING = "fasting"
+
+    fun remEnabled(c: Context, k: String) = p(c).getBoolean("rem_${k}_on", false)
+    fun setRemEnabled(c: Context, k: String, v: Boolean) = p(c).edit().putBoolean("rem_${k}_on", v).apply()
+
+    private fun defHour(k: String) = when (k) { K_WIRD -> 21; K_SLEEP -> 22; else -> 19 }
+    private fun defMin(k: String) = when (k) { K_WIRD -> 0; K_SLEEP -> 30; else -> 30 }
+    fun remHour(c: Context, k: String) = p(c).getInt("rem_${k}_h", defHour(k))
+    fun remMinute(c: Context, k: String) = p(c).getInt("rem_${k}_m", defMin(k))
+    fun setRemTime(c: Context, k: String, h: Int, m: Int) =
+        p(c).edit().putInt("rem_${k}_h", h).putInt("rem_${k}_m", m).apply()
+
+    // ---- memorization ----
+    fun hifzDone(c: Context, surah: Int): Set<Int> =
+        (p(c).getString("hifz_$surah", "") ?: "").split(",").mapNotNull { it.toIntOrNull() }.toSet()
+
+    fun setHifzAyah(c: Context, surah: Int, ayah: Int, done: Boolean) {
+        val s = hifzDone(c, surah).toMutableSet()
+        if (done) s.add(ayah) else s.remove(ayah)
+        p(c).edit().putString("hifz_$surah", s.sorted().joinToString(",")).apply()
+    }
+
+    fun hifzSurahsStarted(c: Context): List<Int> =
+        (1..114).filter { hifzDone(c, it).isNotEmpty() }
+
+    fun hifzRepeatTarget(c: Context) = p(c).getInt("hifz_repeat", 10)
+    fun setHifzRepeatTarget(c: Context, v: Int) = p(c).edit().putInt("hifz_repeat", v).apply()
+
+    fun cacheSurahText(c: Context, surah: Int, json: String) = p(c).edit().putString("qtext_$surah", json).apply()
+    fun cachedSurahText(c: Context, surah: Int): String? = p(c).getString("qtext_$surah", null)
+
+    // ---- widget cache (written by the app, read by the widget) ----
+    fun savePrayerTimes(c: Context, names: List<String>, hours: List<Int>, minutes: List<Int>) {
+        val e = p(c).edit()
+        e.putString("w_names", names.joinToString("|"))
+        e.putString("w_h", hours.joinToString(","))
+        e.putString("w_m", minutes.joinToString(","))
+        e.apply()
+    }
+
+    /** returns triples (name, hour, minute) */
+    fun loadPrayerTimes(c: Context): List<Triple<String, Int, Int>> {
+        val n = p(c).getString("w_names", null)?.split("|") ?: return emptyList()
+        val h = p(c).getString("w_h", "")!!.split(",").mapNotNull { it.toIntOrNull() }
+        val m = p(c).getString("w_m", "")!!.split(",").mapNotNull { it.toIntOrNull() }
+        if (n.size != h.size || n.size != m.size) return emptyList()
+        return n.indices.map { Triple(n[it], h[it], m[it]) }
+    }
+}

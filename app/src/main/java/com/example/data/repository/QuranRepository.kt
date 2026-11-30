@@ -34,9 +34,8 @@ class QuranRepository(private val dao: TarteeliDao) {
         val normalizedQuery = QuranDataProvider.normalizeArabic(query)
         val results = mutableListOf<Ayah>()
 
-        // Search through popular loaded surahs and surah names
-        val targetSurahs = listOf(1, 2, 3, 18, 36, 55, 67, 112, 113, 114)
-        for (surahId in targetSurahs) {
+        for (surahId in 1..114) {
+            if (results.size >= 100) break
             val ayahs = QuranSurahTextProvider.getAyahsForSurah(surahId)
             for (ayah in ayahs) {
                 if (ayah.cleanText.contains(normalizedQuery, ignoreCase = true) ||

@@ -12,6 +12,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         try { SalawatScheduler.reschedule(context) } catch (_: Exception) {}
+        try { com.example.data.more.ReminderScheduler.rescheduleAll(context) } catch (_: Exception) {}
         val pendingResult = goAsync()
         Thread {
             try {

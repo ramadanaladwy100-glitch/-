@@ -7,7 +7,8 @@ data class Reciter(
     val riwayah: String = "حفص عن عاصم",
     val photoUrl: String = "",
     val isEgyptian: Boolean = true,
-    val serverUrl: String // Base MP3 CDN URL
+    val serverUrl: String, // Base MP3 CDN URL
+    val availableSurahs: Set<Int>? = null // null = all 114
 )
 
 data class AudioSurahItem(

@@ -14,6 +14,23 @@ class AudioRepository(private val dao: TarteeliDao) {
     val recitersList: List<Reciter> = listOf(
         // Egyptian Masters (أعلام دولة التلاوة المصرية)
         Reciter(
+            id = "islam_sobhi",
+            name = "الشيخ إسلام صبحي",
+            nationality = "مصر",
+            riwayah = "حفص عن عاصم (مرتل)",
+            isEgyptian = true,
+            serverUrl = "https://cdn.mp3quran.net/audio/islam-sobhi/r1/",
+            availableSurahs = (1..114).toSet() - setOf(37, 39, 40, 45, 65)
+        ),
+        Reciter(
+            id = "shahat_anwar",
+            name = "الشيخ الشحات محمد أنور",
+            nationality = "مصر",
+            riwayah = "حفص عن عاصم (مرتل)",
+            isEgyptian = true,
+            serverUrl = "https://archive.org/download/way2sona_20151219_2128/"
+        ),
+        Reciter(
             id = "minshawi_murattal",
             name = "الشيخ محمد صديق المنشاوي",
             nationality = "مصر",
@@ -170,7 +187,7 @@ class AudioRepository(private val dao: TarteeliDao) {
     )
 
     fun getSurahsForReciter(reciter: Reciter): List<AudioSurahItem> {
-        return QuranDataProvider.surahList.map { surah ->
+        return QuranDataProvider.surahList.filter { reciter.availableSurahs?.contains(it.number) ?: true }.map { surah ->
             val formattedNumber = String.format("%03d", surah.number)
             val audioUrl = "${reciter.serverUrl}$formattedNumber.mp3"
             AudioSurahItem(

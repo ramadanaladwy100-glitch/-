@@ -17,8 +17,8 @@ android {
     applicationId = "com.aistudio.tarteeli.quran"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1) + 100
+    versionName = "2.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -32,10 +32,18 @@ android {
       keyPassword = System.getenv("KEY_PASSWORD")
     }
     create("debugConfig") {
-      storeFile = file("${rootDir}/debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
+      val fixed = file("${rootDir}/tarteeli-release.jks")
+      if (fixed.exists()) {
+        storeFile = fixed
+        storePassword = System.getenv("KEYSTORE_PASSWORD")
+        keyAlias = "tarteeli"
+        keyPassword = System.getenv("KEYSTORE_PASSWORD")
+      } else {
+        storeFile = file("${rootDir}/debug.keystore")
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
+      }
     }
   }
 

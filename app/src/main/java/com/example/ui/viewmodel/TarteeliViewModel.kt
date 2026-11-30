@@ -31,7 +31,8 @@ enum class AppNavTab(val title: String, val icon: String) {
     ADHAN("الأذان", "campaign"),
     AZKAR("الأذكار والتسبيح", "favorite"),
     COMMUNITY("الأسئلة الدينية", "forum"),
-    STATS("الإحصائيات", "analytics")
+    STATS("الإحصائيات", "analytics"),
+    MORE("المزيد", "apps")
 }
 
 enum class QuranViewMode {
