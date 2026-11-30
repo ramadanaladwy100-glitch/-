@@ -63,6 +63,7 @@ fun HadithScreen(
 
     var showSearchBar by remember { mutableStateOf(false) }
     var selectedSeerahForDetail by remember { mutableStateOf<SeerahItem?>(null) }
+    var openSahihBookId by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
@@ -187,7 +188,8 @@ fun HadithScreen(
                         viewModel = viewModel,
                         selectedBookId = selectedBookId,
                         searchQuery = hadithSearchQuery,
-                        favoriteHadithsIds = favoriteHadiths.map { it.hadithId }.toSet()
+                        favoriteHadithsIds = favoriteHadiths.map { it.hadithId }.toSet(),
+                        onOpenSahih = { openSahihBookId = it }
                     )
                 }
                 HadithMainSection.SEERAH -> {
@@ -222,6 +224,14 @@ fun HadithScreen(
             onDismiss = { selectedSeerahForDetail = null }
         )
     }
+
+    // شاشة الصحيحين الكاملة (تعمل دون إنترنت)
+    openSahihBookId?.let { bookId ->
+        SahihBookScreen(
+            bookId = bookId,
+            onDismiss = { openSahihBookId = null }
+        )
+    }
 }
 
 // -------------------------------------------------------------------------
@@ -232,7 +242,8 @@ private fun HadithBooksView(
     viewModel: TarteeliViewModel,
     selectedBookId: String?,
     searchQuery: String,
-    favoriteHadithsIds: Set<String>
+    favoriteHadithsIds: Set<String>,
+    onOpenSahih: (String) -> Unit
 ) {
     val allBooks = viewModel.hadithBooks
     val allHadiths = viewModel.allHadiths
@@ -259,6 +270,33 @@ private fun HadithBooksView(
         contentPadding = PaddingValues(top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // الصحيحان كاملان (دون إنترنت)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "الصحيحان كاملان 📖",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SahihEntryCard(
+                        title = "صحيح البخاري",
+                        subtitle = "7580 حديثاً • 97 باباً",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onOpenSahih("bukhari") }
+                    )
+                    SahihEntryCard(
+                        title = "صحيح مسلم",
+                        subtitle = "7360 حديثاً • 57 باباً",
+                        modifier = Modifier.weight(1f),
+                        onClick = { onOpenSahih("muslim") }
+                    )
+                }
+            }
+        }
+
         // Book Filter Chips Row
         item {
             LazyRow(
@@ -1060,6 +1098,46 @@ private fun FavoriteHadithsView(
                     onToggleFavorite = { viewModel.toggleHadithFavorite(hadith) }
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun SahihEntryCard(
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { onClick() },
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = EmeraldPrimary.copy(alpha = 0.10f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, GoldAccent.copy(alpha = 0.4f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text("📕", fontSize = 26.sp)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "تصفح كامل دون إنترنت",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = EmeraldPrimary
+            )
         }
     }
 }

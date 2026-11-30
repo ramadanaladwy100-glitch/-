@@ -140,6 +140,11 @@ fun HomeScreen(
             )
         }
 
+        // Ramadan Countdown Card (العد التنازلي لرمضان)
+        item {
+            com.example.ui.components.RamadanCountdownCard()
+        }
+
         // Daily Wird & Continue Reading Card
         item {
             val stats = userStats
