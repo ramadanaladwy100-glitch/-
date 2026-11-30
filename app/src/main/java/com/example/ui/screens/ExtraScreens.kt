@@ -119,5 +119,9 @@ fun ReaderToolsScreen(vm: TarteeliViewModel, onBack: () -> Unit) {
         Button(onClick = { export.launch("tarteeli-backup.json") }) { Text("تصدير نسخة احتياطية") }
         OutlinedButton(onClick = { restore.launch(arrayOf("application/json", "text/*")) }) { Text("استيراد نسخة احتياطية") }
         if (message.isNotBlank()) Text(message)
+        HorizontalDivider()
+        Text("مصادر المحتوى", fontWeight = FontWeight.Bold)
+        Text("نص القرآن والتفسير الميسر: api.alquran.cloud\nتلاوات السور: mp3quran.net\nتلاوة الآيات: everyayah.com\nتلاوة الشحات محمد أنور: archive.org/details/way2sona_20151219_2128\nتسجيل الأذان المنسوب لنصر الدين طوبار: archive.org/details/20201209_20201209_0854\nالأذان المصري: archive.org/details/Mp3CollectionAdzan (CC BY-NC-ND 4.0)", fontSize = 12.sp)
+        Text("مكتبة القراء تعرض فقط السور الموجودة لدى المصدر. محمد رفعت: 31 سورة، إسلام صبحي: 109 سور. لم نعثر على مصدر موثوق لمحمد الشناوي بالاسم نفسه.", fontSize = 12.sp)
     }
 }

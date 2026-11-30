@@ -44,6 +44,25 @@ class TarteeliFeaturesTest {
         (0..4).forEach { MoreStore.togglePrayer(ctx, key, it) }
         assertEquals(5, MoreStore.countBits(MoreStore.prayerMask(ctx, key)))
     }
+    @Test fun portableBackupRoundTrip() = runBlocking {
+        val db = com.example.data.local.TarteeliDatabase.getDatabase(ctx)
+        val dao = db.tarteeliDao()
+        dao.insertOrUpdateUserStats(com.example.data.local.UserStatsEntity(totalPagesRead = 37, streakDays = 3))
+        dao.insertBookmark(com.example.data.local.BookmarkEntity(id = 987, surahNumber = 2, surahName = "البقرة", ayahNumber = 10, pageNumber = 3, note = "اختبار", colorHex = "#00AA00"))
+        ctx.getSharedPreferences("tarteeli_more", Context.MODE_PRIVATE).edit().putInt("hifz_repeat", 20).commit()
+        val f = java.io.File(ctx.cacheDir, "test-backup.json")
+        val uri = android.net.Uri.fromFile(f)
+        com.example.data.more.BackupStore.export(ctx, uri)
+        dao.insertOrUpdateUserStats(com.example.data.local.UserStatsEntity(totalPagesRead = 0))
+        dao.clearBackupBookmarks()
+        ctx.getSharedPreferences("tarteeli_more", Context.MODE_PRIVATE).edit().putInt("hifz_repeat", 5).commit()
+        com.example.data.more.BackupStore.restore(ctx, uri)
+        assertEquals(37, dao.getUserStatsOnce()!!.totalPagesRead)
+        assertEquals(20, MoreStore.hifzRepeatTarget(ctx))
+        val text = f.readText()
+        assertTrue(text.contains("tarteeli-backup"))
+        assertTrue(text.contains("987"))
+    }
     @Test fun mondayAndThursdayFastingReminders() {
         // Search ordinary non-Ramadan Mondays/Thursdays rather than assume a Gregorian date.
         val c = Calendar.getInstance().apply { set(2026, 0, 1) }
