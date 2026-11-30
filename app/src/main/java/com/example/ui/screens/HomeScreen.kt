@@ -18,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +46,15 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val profilePrefs = androidx.compose.runtime.remember { context.getSharedPreferences("tarteeli_profile", Context.MODE_PRIVATE) }
+    var greetingName by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(profilePrefs.getString("name", "") ?: "") }
+    androidx.compose.runtime.DisposableEffect(profilePrefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            if (key == "name") greetingName = prefs.getString("name", "") ?: ""
+        }
+        profilePrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { profilePrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     val prayerData by viewModel.prayerTimes.collectAsState()
     val todayDua by viewModel.todayDua.collectAsState()
     val userStats by viewModel.userStats.collectAsState()
@@ -61,7 +71,7 @@ fun HomeScreen(
         contentPadding = PaddingValues(top = 12.dp, bottom = 90.dp)
     ) {
         item {
-            val name = context.getSharedPreferences("tarteeli_profile", Context.MODE_PRIVATE).getString("name", "") ?: ""
+            val name = greetingName
             Column {
                 Text(if (name.isBlank()) "أهلاً بك في ترتيلي" else "أهلاً يا $name", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = EmeraldPrimary)
                 Text(prayerData.hijriDateFormatted, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)

@@ -103,6 +103,9 @@ fun ReaderToolsScreen(vm: TarteeliViewModel, onBack: () -> Unit) {
             scope.launch { message = try { withContext(Dispatchers.IO) { com.example.data.more.BackupStore.restore(ctx, uri) }; "تمت الاستعادة. أغلق التطبيق وافتحه من جديد." } catch (_: Exception) { "الملف غير صالح أو تعذرت الاستعادة" } }
         }) { Text("استعادة") } }, dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("إلغاء") } })
     ExtraFrame("أدوات القارئ", onBack) {
+        var changedName by remember { mutableStateOf(ctx.getSharedPreferences("tarteeli_profile", Context.MODE_PRIVATE).getString("name", "") ?: "") }
+        OutlinedTextField(changedName, onValueChange = { changedName = it.take(40) }, label = { Text("اسمك") }, singleLine = true)
+        OutlinedButton(enabled = changedName.isNotBlank(), onClick = { ctx.getSharedPreferences("tarteeli_profile", Context.MODE_PRIVATE).edit().putString("name", changedName.trim()).apply(); message = "تم حفظ الاسم" }) { Text("تغيير الاسم") }
         Text("مؤقت النوم", fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Text(if (sleep > 0) "يتوقف الصوت بعد $sleep دقيقة" else "المؤقت متوقف")
         listOf(listOf(0,15,30), listOf(45,60,90)).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { m ->
