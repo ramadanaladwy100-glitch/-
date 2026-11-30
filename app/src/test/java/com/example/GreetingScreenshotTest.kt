@@ -110,6 +110,7 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-text.png")
   }
+  @Config(sdk = [28])
   @Test fun mushaf_text_screen_screenshot() {
     val app = ApplicationProvider.getApplicationContext<Application>()
     com.example.data.quran.QuranSurahTextProvider.init(app)
@@ -122,6 +123,20 @@ class GreetingScreenshotTest {
     composeTestRule.waitForIdle()
     Thread.sleep(1500)
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-text-screen.png")
+  }
+  @Test fun tasbeeh_screenshot() {
+    val preset = com.example.data.model.TasbeehPreset(
+      "la_ilaha_illallah",
+      "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ",
+      "أفضل الذكر",
+      33
+    )
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { Column {
+        com.example.ui.components.InteractiveTasbeehWidget(currentCount = 5, preset = preset, onTap = {}, onReset = {})
+      } } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/tasbeeh.png")
   }
   @Test fun calendar_screenshot() {
     composeTestRule.setContent { MyApplicationTheme {
