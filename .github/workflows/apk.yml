@@ -34,11 +34,12 @@ jobs:
       - name: Download mushaf visual fixture
         run: curl -fsSL --max-time 120 'https://dl2.islamweb.net/Audio_Path/quran_list/hafs/quran.pdf' -o /tmp/mushaf.pdf
       - name: Render feature screenshots
-        run: gradle :app:testDebugUnitTest --tests com.example.GreetingScreenshotTest --tests com.example.TarteeliFeaturesTest --no-daemon --no-configuration-cache -Droborazzi.test.record=true
+        run: gradle :app:testDebugUnitTest --tests com.example.GreetingScreenshotTest --tests com.example.TarteeliFeaturesTest --no-daemon --no-configuration-cache -Proborazzi.test.record=true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: Tarteeli-visual-check
           path: |
-            app/build/visual/*.png
+            app/**/visual/*.png
+            app/build/outputs/roborazzi/**/*.png
             app/build/test-results/testDebugUnitTest/*.xml

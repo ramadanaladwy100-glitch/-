@@ -29,6 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = RobolectricDeviceQualifiers.Pixel8, sdk = [36])
 class GreetingScreenshotTest {
+  @org.junit.Before fun enableRecording() { System.setProperty("roborazzi.test.record", "true"); java.io.File("build/visual").mkdirs() }
   @get:Rule val composeTestRule = createComposeRule()
   @Test fun feature_grid_screenshot() {
     val app = ApplicationProvider.getApplicationContext<Application>()
