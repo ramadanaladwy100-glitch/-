@@ -51,11 +51,14 @@ object AdhanNotificationScheduler {
                 }
             )
         }
-        if (nm.getNotificationChannel("adhan_tobar_v1") == null) {
-            nm.createNotificationChannel(NotificationChannel("adhan_tobar_v1", "الأذان بصوت نصر الدين طوبار", NotificationManager.IMPORTANCE_HIGH).apply {
-                setSound(Uri.parse("android.resource://${context.packageName}/${R.raw.adhan_tobar}"), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                enableVibration(true)
-            })
+        NotificationPrefs.voices.filter { it.first != "egypt" }.forEach { (id, name) ->
+            val channel = "adhan_${id}_v1"
+            if (nm.getNotificationChannel(channel) == null) {
+                nm.createNotificationChannel(NotificationChannel(channel, "الأذان: $name", NotificationManager.IMPORTANCE_HIGH).apply {
+                    setSound(Uri.parse("android.resource://${context.packageName}/${NotificationPrefs.rawForVoice(id)}"), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    enableVibration(true)
+                })
+            }
         }
         if (nm.getNotificationChannel(CHANNEL_AZKAR) == null) {
             nm.createNotificationChannel(

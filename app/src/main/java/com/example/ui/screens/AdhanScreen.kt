@@ -219,7 +219,7 @@ fun AdhanScreen(
                         }
                     }
                     Text("صوت الأذان (موجود داخل التطبيق)", fontWeight = FontWeight.Bold)
-                    listOf("egypt" to "الأذان المصري", "tobar" to "نصر الدين طوبار").forEach { (id, title) ->
+                    com.example.data.notifications.NotificationPrefs.voices.forEach { (id, title) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = com.example.data.notifications.NotificationPrefs.voice(context) == id, onClick = {
                                 com.example.data.notifications.NotificationPrefs.setVoice(context, id); revision++

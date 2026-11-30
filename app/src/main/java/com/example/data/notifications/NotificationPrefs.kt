@@ -8,8 +8,16 @@ object NotificationPrefs {
     fun setPrayerEnabled(c: Context, index: Int, enabled: Boolean) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("prayer_$index", enabled).apply()
     fun voice(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("adhan_voice", "egypt") ?: "egypt"
     fun setVoice(c: Context, id: String) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("adhan_voice", id).apply()
-    fun voiceRaw(c: Context) = if (voice(c) == "tobar") com.example.R.raw.adhan_tobar else com.example.R.raw.adhan_egypt
-    fun voiceChannel(c: Context) = if (voice(c) == "tobar") "adhan_tobar_v1" else AdhanNotificationScheduler.CHANNEL_ADHAN
+    val voices = listOf("egypt" to "الأذان المصري", "tobar" to "نصر الدين طوبار", "refaat" to "محمد رفعت", "minshawi" to "محمد صديق المنشاوي", "abdulbasit" to "عبد الباسط عبد الصمد")
+    fun rawForVoice(id: String): Int = when(id) {
+        "tobar" -> com.example.R.raw.adhan_tobar
+        "refaat" -> com.example.R.raw.adhan_refaat
+        "minshawi" -> com.example.R.raw.adhan_minshawi
+        "abdulbasit" -> com.example.R.raw.adhan_abdulbasit
+        else -> com.example.R.raw.adhan_egypt
+    }
+    fun voiceRaw(c: Context) = rawForVoice(voice(c))
+    fun voiceChannel(c: Context) = if (voice(c) == "egypt") AdhanNotificationScheduler.CHANNEL_ADHAN else "adhan_${voice(c)}_v1"
 
     private const val KEY_AZKAR = "azkar_reminders_enabled"
 
