@@ -244,7 +244,8 @@ private fun ReminderRow(label: String, kind: String, state: MutableState<Boolean
 // ---------------- Fasting ----------------
 @Composable
 fun FastingScreen(onBack: () -> Unit) {
-    val on = remember { mutableStateOf(MoreStore.remEnabled(LocalContext.current, MoreStore.K_FASTING)) }
+    val ctxF = LocalContext.current
+    val on = remember { mutableStateOf(MoreStore.remEnabled(ctxF, MoreStore.K_FASTING)) }
     val up = remember {
         val l = ArrayList<Pair<String, String>>()
         val c = Calendar.getInstance()
@@ -295,7 +296,8 @@ private val BEFORE_SLEEP = listOf(
 
 @Composable
 fun DuasScreen(onBack: () -> Unit) {
-    val on = remember { mutableStateOf(MoreStore.remEnabled(LocalContext.current, MoreStore.K_SLEEP)) }
+    val ctxD = LocalContext.current
+    val on = remember { mutableStateOf(MoreStore.remEnabled(ctxD, MoreStore.K_SLEEP)) }
     var tab by remember { mutableIntStateOf(0) }
     SubScaffold("أدعية وأذكار", onBack) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
