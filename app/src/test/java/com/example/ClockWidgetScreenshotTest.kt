@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.more.ClockWidgetProvider
 import com.example.data.more.MoreStore
 import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.ui.test.onRoot
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
