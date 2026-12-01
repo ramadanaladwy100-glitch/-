@@ -47,6 +47,11 @@ object NotificationPrefs {
     fun setFullScreenAdhanEnabled(c: Context, enabled: Boolean) =
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("fullscreen_adhan", enabled).apply()
 
+    /** تنبيه "الصلاة بعد قليل" قبل الأذان بـ 10 دقائق، لكل صلاة على حدة */
+    const val PRE_MINUTES = 10
+    fun prePrayerEnabled(c: Context, index: Int) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("pre_prayer_$index", true)
+    fun setPrePrayerEnabled(c: Context, index: Int, enabled: Boolean) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("pre_prayer_$index", enabled).apply()
+
     private const val KEY_AZKAR = "azkar_reminders_enabled"
 
     fun isAzkarRemindersEnabled(context: Context): Boolean =

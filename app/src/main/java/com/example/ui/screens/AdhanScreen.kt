@@ -307,6 +307,34 @@ fun AdhanScreen(
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 1.dp,
+                    modifier = Modifier.testTag("pre_prayer_card")
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text("تنبيه قبل الأذان بـ 10 دقايق", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        Text("\"صلاة العصر بعد قليل\" وكذلك باقي الصلوات. اختار الصلوات اللي عايزها:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").forEachIndexed { pIdx, pName ->
+                            var on by remember { mutableStateOf(NotificationPrefs.prePrayerEnabled(context, pIdx)) }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("صلاة $pName بعد قليل")
+                                Switch(
+                                    checked = on,
+                                    onCheckedChange = {
+                                        on = it
+                                        NotificationPrefs.setPrePrayerEnabled(context, pIdx, it)
+                                        AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders)
+                                    },
+                                    colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 1.dp
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {

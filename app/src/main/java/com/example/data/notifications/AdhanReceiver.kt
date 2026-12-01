@@ -20,8 +20,13 @@ class AdhanReceiver : BroadcastReceiver() {
         val req = intent.getIntExtra(AdhanNotificationScheduler.EXTRA_REQ, 100)
 
         if (kind == "adhan" && req in 100..104 && !NotificationPrefs.prayerEnabled(context, req - 100)) return
+        if (kind == "pre" && (!NotificationPrefs.prayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE) || !NotificationPrefs.prePrayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE))) return
         AdhanNotificationScheduler.ensureChannels(context)
-        val channel = if (kind == "azkar") AdhanNotificationScheduler.CHANNEL_AZKAR else NotificationPrefs.voiceChannel(context)
+        val channel = when (kind) {
+            "azkar" -> AdhanNotificationScheduler.CHANNEL_AZKAR
+            "pre" -> AdhanNotificationScheduler.CHANNEL_PRE
+            else -> NotificationPrefs.voiceChannel(context)
+        }
 
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
         var fullScreenPi: PendingIntent? = null
@@ -49,7 +54,7 @@ class AdhanReceiver : BroadcastReceiver() {
             .setContentTitle(title)
             .setContentText(body)
             .apply {
-                if (kind == "azkar") {
+                if (kind == "azkar" || kind == "pre") {
                     setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)
                 } else if (!NotificationPrefs.isCustomVoiceId(NotificationPrefs.voice(context))) {
                     setSound(NotificationPrefs.soundUri(context))

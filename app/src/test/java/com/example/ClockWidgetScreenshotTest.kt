@@ -49,3 +49,15 @@ class ClockWidgetScreenshotTest {
     @Test fun clock_widget_large() = render(false, "clock-widget.png", 320, 190)
     @Test fun clock_widget_small() = render(true, "clock-widget-small.png", 250, 80)
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class PrePrayerAlarmTest {
+    @Test fun pre_prayer_prefs_default_on_and_toggle() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        for (i in 0..4) assertTrue(com.example.data.notifications.NotificationPrefs.prePrayerEnabled(app, i))
+        com.example.data.notifications.NotificationPrefs.setPrePrayerEnabled(app, 2, false)
+        assertFalse(com.example.data.notifications.NotificationPrefs.prePrayerEnabled(app, 2))
+        assertTrue(com.example.data.notifications.NotificationPrefs.prePrayerEnabled(app, 1))
+    }
+}

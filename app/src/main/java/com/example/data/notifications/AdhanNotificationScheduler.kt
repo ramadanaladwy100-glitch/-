@@ -19,6 +19,8 @@ object AdhanNotificationScheduler {
     const val CHANNEL_ADHAN = "adhan_alerts_v3"
     const val CHANNEL_ADHAN_CUSTOM = "adhan_custom_v1"
     const val CHANNEL_AZKAR = "azkar_reminders_v2"
+    const val CHANNEL_PRE = "prayer_soon_v1"
+    const val REQ_PRE_BASE = 107 // 107..111
     const val ACTION_ALARM = "com.example.action.PRAYER_ALARM"
 
     const val EXTRA_KIND = "kind" // "adhan" or "azkar"
@@ -79,6 +81,12 @@ object AdhanNotificationScheduler {
                 setSound(null, null)
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 300, 200, 300)
+            })
+        }
+        if (nm.getNotificationChannel(CHANNEL_PRE) == null) {
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_PRE, "الصلاة بعد قليل", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "تنبيه قبل الأذان بـ 10 دقائق"
+                enableVibration(true)
             })
         }
         if (nm.getNotificationChannel(CHANNEL_AZKAR) == null) {
@@ -168,7 +176,7 @@ object AdhanNotificationScheduler {
 
     fun cancelAll(context: Context) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        for (req in 100..106) {
+        for (req in 100..111) {
             am.cancel(alarmPendingIntent(context, req, "x", "", ""))
         }
     }
@@ -202,6 +210,18 @@ object AdhanNotificationScheduler {
                         "حان الآن وقت صلاة ${p.nameArabic}",
                         "حيّ على الصلاة، حيّ على الفلاح. قال ﷺ: «الصلاة على وقتها» (متفق عليه)"
                     )
+                )
+            }
+        }
+
+        if (adhanEnabled) {
+            val prayers = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
+            prayers.forEachIndexed { idx, p ->
+                if (!NotificationPrefs.prayerEnabled(context, idx) || !NotificationPrefs.prePrayerEnabled(context, idx)) return@forEachIndexed
+                scheduleExact(
+                    context,
+                    nextOccurrence(p.hour24, p.minute, -NotificationPrefs.PRE_MINUTES),
+                    alarmPendingIntent(context, REQ_PRE_BASE + idx, "pre", "صلاة ${p.nameArabic} بعد قليل", "باقي ${NotificationPrefs.PRE_MINUTES} دقايق على أذان ${p.nameArabic}. استعد للصلاة.")
                 )
             }
         }
