@@ -22,10 +22,7 @@ class HadithPdfTest {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()
         val list = runBlocking { com.example.data.hadithpdf.HadithPdfBuilder.entries(app, "nawawi40") }
         assertEquals(42, list.size)
-        val part = com.example.data.hadithpdf.HadithPdfBuilder.parts("nawawi40", list.size)[0]
-        val f = com.example.data.hadithpdf.HadithPdfBuilder.build(app, list, part)
-        assertTrue(f.length() > 5000)
-        assertEquals("%PDF", String(f.readBytes().copyOfRange(0, 4)))
+        // الكتابة الفعلية لملف PDF تُختبر على محاكي أندرويد حقيقي (HadithPdfDeviceTest) لأن Robolectric لا يدعم PdfDocument
     }
     @Test fun bukhari_splits_into_parts() {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()
