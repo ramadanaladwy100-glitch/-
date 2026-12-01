@@ -280,7 +280,7 @@ private fun AzkarCardItem(
                         Text("تم الإنجاز", fontWeight = FontWeight.Bold)
                     } else {
                         Text(
-                            text = "${item.currentCount} / ${item.targetCount}",
+                            text = "\u2066${item.currentCount} / ${item.targetCount}\u2069",
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )
