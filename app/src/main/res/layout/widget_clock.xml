@@ -4,7 +4,7 @@
     android:background="@drawable/bg_clock_widget" android:gravity="center" android:orientation="vertical" android:padding="12dp">
 
     <TextClock android:id="@+id/c_clock" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:format12Hour="hh:mm" android:format24Hour="HH:mm" android:textColor="#FFFFFF" android:textSize="46sp" android:textStyle="bold" />
+        android:format12Hour="h:mm" android:format24Hour="h:mm" android:textColor="#FFFFFF" android:textSize="46sp" android:textStyle="bold" />
 
     <TextClock android:id="@+id/c_date" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:format12Hour="EEEE d MMMM" android:format24Hour="EEEE d MMMM" android:textColor="#F6EBC8" android:textSize="12sp" />

@@ -114,14 +114,14 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 val remain = ((next.second * 60 + next.third) - nowMin).let { if (it <= 0) it + 1440 else it }
                 v.setTextViewText(R.id.w_title, "الصلاة القادمة")
                 v.setTextViewText(R.id.w_next, next.first)
-                v.setTextViewText(R.id.w_time, String.format("%02d:%02d  (بعد %d س %d د)", next.second, next.third, remain / 60, remain % 60))
+                v.setTextViewText(R.id.w_time, ClockWidgetProvider.fmt12(next.second, next.third) + String.format("  (بعد %d س %d د)", remain / 60, remain % 60))
 
                 // All five times, next one highlighted in gold
                 val ids = listOf(R.id.w_t1, R.id.w_t2, R.id.w_t3, R.id.w_t4, R.id.w_t5)
                 for (i in ids.indices) {
                     if (i < times.size) {
                         val t = times[i]
-                        v.setTextViewText(ids[i], String.format("%s\n%02d:%02d", t.first, t.second, t.third))
+                        v.setTextViewText(ids[i], t.first + "\n" + ClockWidgetProvider.fmt12(t.second, t.third))
                         v.setTextColor(ids[i], if (i == nextIdx) 0xFFE8B93C.toInt() else 0xCCF6EBC8.toInt())
                     } else {
                         v.setTextViewText(ids[i], "")

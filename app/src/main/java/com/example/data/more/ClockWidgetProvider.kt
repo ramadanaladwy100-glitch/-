@@ -54,6 +54,12 @@ open class ClockWidgetProvider : AppWidgetProvider() {
             } catch (_: Exception) {}
         }
 
+        /** 12 ساعة دائمًا: 5:07 م */
+        fun fmt12(h: Int, m: Int): String {
+            val h12 = ((h + 11) % 12) + 1
+            return String.format("%d:%02d %s", h12, m, if (h < 12) "ص" else "م")
+        }
+
         fun build(context: Context, small: Boolean): RemoteViews {
             val v = RemoteViews(context.packageName, if (small) R.layout.widget_clock_small else R.layout.widget_clock)
             val times = MoreStore.loadPrayerTimes(context).filter { it.first != "الشروق" }
@@ -68,12 +74,12 @@ open class ClockWidgetProvider : AppWidgetProvider() {
                 v.setChronometerCountDown(R.id.c_count, true)
                 v.setChronometer(R.id.c_count, SystemClock.elapsedRealtime() + n.second * 60_000L, null, true)
                 if (!small) {
-                    v.setTextViewText(R.id.c_after, String.format("%02d:%02d  ·  بعد", next.second, next.third))
+                    v.setTextViewText(R.id.c_after, fmt12(next.second, next.third) + "  ·  بعد")
                     val chips = listOf(R.id.c_t1, R.id.c_t2, R.id.c_t3, R.id.c_t4, R.id.c_t5)
                     for (i in chips.indices) {
                         if (i < times.size) {
                             val t = times[i]
-                            v.setTextViewText(chips[i], String.format("%s\n%02d:%02d", t.first, t.second, t.third))
+                            v.setTextViewText(chips[i], t.first + "\n" + fmt12(t.second, t.third))
                             v.setTextColor(chips[i], if (i == n.first) 0xFF0B3D35.toInt() else 0xFFF6EBC8.toInt())
                             v.setInt(chips[i], "setBackgroundResource", if (i == n.first) R.drawable.bg_clock_chip_next else R.drawable.bg_clock_chip)
                         }
