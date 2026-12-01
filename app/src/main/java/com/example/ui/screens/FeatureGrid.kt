@@ -35,6 +35,7 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
         Feature("الأدعية", Icons.Default.FavoriteBorder) { onOpen(MoreSub.DUAS) },
         Feature("حفظ القرآن", Icons.Default.School) { onOpen(MoreSub.HIFZ) },
         Feature("الحديث والسيرة", Icons.Default.AutoStories) { viewModel.setTab(AppNavTab.HADITH) },
+        Feature("المساعد", Icons.Default.AutoAwesome) { onOpen(MoreSub.ASSISTANT) },
         Feature("كتب الحديث PDF", Icons.Default.PictureAsPdf) { onOpen(MoreSub.HADITH_PDF) },
         Feature("القبلة", Icons.Default.Explore) { viewModel.openQibla() },
         Feature("أسماء الله الحسنى", Icons.Default.AutoAwesome) { viewModel.openAsma() },
