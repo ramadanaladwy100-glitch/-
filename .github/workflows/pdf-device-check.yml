@@ -31,7 +31,10 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         with:
-          api-level: 33
+          api-level: 30
+          emulator-build: 11237101
+          force-avd-creation: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none
           arch: x86_64
           target: google_apis
           disable-animations: true
