@@ -23,7 +23,7 @@ object SalawatScheduler {
     val CLIP_RES = listOf(
         com.example.R.raw.salawat_1, com.example.R.raw.salawat_2, com.example.R.raw.salawat_3,
         com.example.R.raw.salawat_4, com.example.R.raw.salawat_5, com.example.R.raw.salawat_6,
-        com.example.R.raw.salawat_7, com.example.R.raw.salawat_8
+        com.example.R.raw.salawat_7, com.example.R.raw.salawat_8, com.example.R.raw.salawat_9
     )
     val CLIP_NAMES = listOf(
         "الصلاة الإبراهيمية",
@@ -33,7 +33,8 @@ object SalawatScheduler {
         "صلاة الفاتح",
         "اللهم صلِّ وسلم على نبينا محمد (النقشبندي)",
         "صلّوا على النبي محمد",
-        "اللهم صل وسلم + صلوا على النبي"
+        "اللهم صل وسلم + صلوا على النبي",
+        "تسجيلك الخاص (٧ ثواني)"
     )
     const val CH_CUSTOM = "salawat_custom_v1"
     fun clipChannel(i: Int) = "salawat_clip${i + 1}_v2"
