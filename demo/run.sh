@@ -16,3 +16,4 @@ adb pull /sdcard/demo.mp4 demo-out/demo.mp4
 mv shots demo-out/shots 2>/dev/null
 adb shell uiautomator dump /sdcard/ui.xml; adb pull /sdcard/ui.xml demo-out/last-ui.xml
 exit 0
+# run 1
