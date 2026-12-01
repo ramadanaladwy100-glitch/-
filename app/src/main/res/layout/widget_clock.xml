@@ -26,18 +26,18 @@
         android:layout_marginTop="8dp" android:orientation="horizontal" android:layoutDirection="rtl">
         <TextView android:id="@+id/c_t1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/bg_clock_chip"
-            android:gravity="center" android:padding="5dp" android:textColor="#F6EBC8" android:textSize="11sp" />
+            android:gravity="center" android:minLines="2" android:maxLines="2" android:padding="5dp" android:textColor="#F6EBC8" android:textSize="11sp" />
         <TextView android:id="@+id/c_t2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/bg_clock_chip"
-            android:gravity="center" android:padding="5dp" android:textColor="#F6EBC8" android:textSize="11sp" />
+            android:gravity="center" android:minLines="2" android:maxLines="2" android:padding="5dp" android:textColor="#F6EBC8" android:textSize="11sp" />
         <TextView android:id="@+id/c_t3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/bg_clock_chip"
-            android:gravity="center" android:padding="5dp" android:textColor="#F6EBC8" android:textSize="11sp" />
+            android:gravity="center" android:minLines="2" android:maxLines="2" android:padding="5dp" android:textColor="#F6EBC8" android:textSize="11sp" />
         <TextView android:id="@+id/c_t4" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/bg_clock_chip"
-            android:gravity="center" android:padding="5dp" android:textColor="#F6EBC8" android:textSize="11sp" />
+            android:gravity="center" android:minLines="2" android:maxLines="2" android:padding="5dp" android:textColor="#F6EBC8" android:textSize="11sp" />
         <TextView android:id="@+id/c_t5" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/bg_clock_chip"
-            android:gravity="center" android:padding="5dp" android:textColor="#F6EBC8" android:textSize="11sp" />
+            android:gravity="center" android:minLines="2" android:maxLines="2" android:padding="5dp" android:textColor="#F6EBC8" android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>
