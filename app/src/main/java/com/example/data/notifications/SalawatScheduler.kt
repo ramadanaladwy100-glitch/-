@@ -18,12 +18,45 @@ object SalawatScheduler {
     const val CH_VIBRATE = "salawat_vibrate_v1"
     const val CH_SILENT = "salawat_silent_v1"
 
-    // المتبقي فقط: تسجيل النقشبندي + تسجيل المستخدم (٧ ثواني)
-    val CLIP_RAW = listOf(6, 9)
-    val CLIP_RES = listOf(com.example.R.raw.salawat_6, com.example.R.raw.salawat_9)
+    // النقشبندي + تسجيل المستخدم (٧ ثواني) + ١٥ مقطع من تسجيل المستخدم
+    val CLIP_RAW = listOf(6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24)
+    val CLIP_RES = listOf(
+        com.example.R.raw.salawat_6,
+        com.example.R.raw.salawat_9,
+        com.example.R.raw.salawat_10,
+        com.example.R.raw.salawat_11,
+        com.example.R.raw.salawat_12,
+        com.example.R.raw.salawat_13,
+        com.example.R.raw.salawat_14,
+        com.example.R.raw.salawat_15,
+        com.example.R.raw.salawat_16,
+        com.example.R.raw.salawat_17,
+        com.example.R.raw.salawat_18,
+        com.example.R.raw.salawat_19,
+        com.example.R.raw.salawat_20,
+        com.example.R.raw.salawat_21,
+        com.example.R.raw.salawat_22,
+        com.example.R.raw.salawat_23,
+        com.example.R.raw.salawat_24
+    )
     val CLIP_NAMES = listOf(
         "اللهم صلِّ وسلم على نبينا محمد (النقشبندي)",
-        "تسجيلك الخاص (٧ ثواني)"
+        "تسجيلك الخاص (٧ ثواني)",
+        "1 - صل على محمد",
+        "2 - اللهم صل وسلم على سيدنا محمد",
+        "3 - اللهم صل على محمد وعلى آل محمد",
+        "4 - اللهم صل وسلم على نبينا محمد",
+        "5 - اللهم صل على سيدنا محمد",
+        "6 - اللهم صل على سيدنا محمد",
+        "7 - اللهم صل على النبي المختار",
+        "8 - اللهم صل على سيدنا ونبينا محمد",
+        "9 - وصل اللهم وسلم وبارك على سيدنا ونبينا محمد",
+        "10 - اللهم صل على محمد",
+        "11 - اللهم صل على محمد وآل محمد",
+        "12 - اللهم صل وسلم على نبينا محمد",
+        "13 - تذكركم بالصلاة على الحبيب",
+        "14 - إن الله وملائكته يصلون على النبي",
+        "15 - صل على النبي"
     )
     const val CH_CUSTOM = "salawat_custom_v1"
     fun clipChannel(i: Int) = "salawat_clip${CLIP_RAW[i]}_v3"
