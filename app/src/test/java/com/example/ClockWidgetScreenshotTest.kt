@@ -36,8 +36,11 @@ class ClockWidgetScreenshotTest {
         MoreStore.savePrayerTimes(app, times.map { it.first }, times.map { it.second }, times.map { it.third })
         val rv = ClockWidgetProvider.build(app, small)
         val d = app.resources.displayMetrics.density
-        val parent = FrameLayout(app)
-        val v = rv.apply(app, parent)
+        val ctrl = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup()
+        val act = ctrl.get()
+        val parent = FrameLayout(act)
+        act.setContentView(parent, ViewGroup.LayoutParams((wDp * d).toInt(), (hDp * d).toInt()))
+        val v = rv.apply(act, parent)
         parent.addView(v, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         parent.measure(View.MeasureSpec.makeMeasureSpec((wDp * d).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec((hDp * d).toInt(), View.MeasureSpec.EXACTLY))
         parent.layout(0, 0, parent.measuredWidth, parent.measuredHeight)
