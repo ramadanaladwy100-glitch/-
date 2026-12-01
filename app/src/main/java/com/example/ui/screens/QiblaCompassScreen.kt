@@ -181,6 +181,10 @@ fun QiblaCompassScreen(
                 }
             }
 
+            val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+            LaunchedEffect(isAligned) {
+                if (isAligned) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+            }
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = if (isAligned) EmeraldPrimary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant

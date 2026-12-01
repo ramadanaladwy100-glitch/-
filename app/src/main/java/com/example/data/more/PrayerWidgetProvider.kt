@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import com.example.R
+import com.example.ui.screens.qiblaBearing
 import java.util.Calendar
 
 class PrayerWidgetProvider : AppWidgetProvider() {
@@ -74,6 +75,23 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             v.setViewVisibility(R.id.w_times_row, if (expanded) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.w_verse, if (expanded) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.w_tasbih, if (expanded) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.w_khatma, if (expanded) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.w_azkar, if (expanded) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.w_qibla, if (expanded) View.VISIBLE else View.GONE)
+
+            // Khatma daily plan
+            val kh = MoreStore.khatmaSummary(context)
+            v.setTextViewText(R.id.w_khatma, if (kh.isBlank()) "📖 ابدأ ختمة من التطبيق" else "📖 $kh")
+
+            // Azkar: morning until 15:00, evening after; shows done state
+            val hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+            val azKind = if (hourNow < 15) MoreStore.K_MORNING else MoreStore.K_EVENING
+            val azName = if (hourNow < 15) "أذكار الصباح" else "أذكار المساء"
+            v.setTextViewText(R.id.w_azkar, if (MoreStore.azkarDone(context, azKind)) "✓ $azName تمت" else "🌿 $azName: لا تنسَها")
+
+            // Qibla bearing from saved location
+            val loc = MoreStore.savedLocation(context)
+            v.setTextViewText(R.id.w_qibla, if (loc == null) "" else "🧭 القبلة ${qiblaBearing(loc.first, loc.second).toInt()}° من الشمال")
 
             // Hijri date
             v.setTextViewText(R.id.w_hijri, hijriToday(context))

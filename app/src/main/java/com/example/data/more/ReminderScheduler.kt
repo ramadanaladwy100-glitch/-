@@ -17,7 +17,7 @@ object ReminderScheduler {
     const val ACTION = "com.example.action.MORE_REMINDER"
     const val EXTRA_KIND = "kind"
     const val CHANNEL = "more_reminders_v1"
-    private val KINDS = listOf(MoreStore.K_WIRD, MoreStore.K_SLEEP, MoreStore.K_FASTING)
+    private val KINDS = listOf(MoreStore.K_WIRD, MoreStore.K_SLEEP, MoreStore.K_FASTING, MoreStore.K_MORNING, MoreStore.K_EVENING)
 
     private fun req(kind: String) = 410 + KINDS.indexOf(kind)
 
@@ -85,9 +85,9 @@ object ReminderScheduler {
         }
     }
 
-    fun notify(c: Context, id: Int, title: String, text: String) {
+    fun notify(c: Context, id: Int, title: String, text: String, openTab: String? = null) {
         ensureChannel(c)
-        val launch = c.packageManager.getLaunchIntentForPackage(c.packageName)
+        val launch = c.packageManager.getLaunchIntentForPackage(c.packageName)?.apply { if (openTab != null) putExtra("open_tab", openTab) }
         val pi = PendingIntent.getActivity(c, id, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val b = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -106,6 +106,8 @@ class MoreReminderReceiver : BroadcastReceiver() {
         if (MoreStore.remEnabled(context, kind)) {
             when (kind) {
                 MoreStore.K_WIRD -> ReminderScheduler.notify(context, 421, "وردك اليومي", "لا تنسَ وردك من القرآن اليوم، ولو صفحة واحدة.")
+                MoreStore.K_MORNING -> ReminderScheduler.notify(context, 424, "أذكار الصباح", "أصبحنا وأصبح الملك لله. اقرأ أذكار الصباح الآن.", "AZKAR")
+                MoreStore.K_EVENING -> ReminderScheduler.notify(context, 425, "أذكار المساء", "أمسينا وأمسى الملك لله. اقرأ أذكار المساء الآن.", "AZKAR")
                 MoreStore.K_SLEEP -> ReminderScheduler.notify(context, 422, "أذكار النوم", "اقرأ أذكار النوم: آية الكرسي والمعوذات قبل أن تنام.")
                 MoreStore.K_FASTING -> {
                     val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }

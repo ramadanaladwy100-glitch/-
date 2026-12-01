@@ -230,6 +230,20 @@ fun StatsScreen(
                             }
                         }
 
+                        if (!isCompleted) {
+                            val plan = com.example.data.more.KhatmaPlan.compute(khatma)
+                            val df = java.text.SimpleDateFormat("d/M/yyyy", java.util.Locale.US).format(java.util.Date(plan.finishDateMillis))
+                            Surface(color = GoldAccent.copy(alpha = 0.16f), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().testTag("khatma_plan_${khatma.id}")) {
+                                Column(Modifier.padding(10.dp)) {
+                                    Text("ورد اليوم: ${plan.pagesToday} صفحة", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                    Text(
+                                        "باقي ${plan.remaining} صفحة في ${plan.daysLeft} يوم • تنتهي $df" +
+                                            (if (plan.diffPages > 0) " • متقدم ${plan.diffPages} صفحة 👏" else if (plan.diffPages < 0) " • متأخر ${-plan.diffPages} صفحة" else " • في الميعاد"),
+                                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
                         // Progress Bar
                         LinearProgressIndicator(
                             progress = { progress },

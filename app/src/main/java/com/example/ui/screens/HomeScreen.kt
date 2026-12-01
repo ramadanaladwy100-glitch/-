@@ -85,6 +85,8 @@ fun HomeScreen(
             )
         }
 
+        item { TodayBoardCard(viewModel) }
+
         item { FeatureGrid(viewModel, onOpen = { viewModel.openMore(it.name) }) }
         // Welcome Header with Hero Banner
         item {

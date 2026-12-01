@@ -153,6 +153,23 @@ class GreetingScreenshotTest {
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/salawat-picker.png")
   }
 
+  @Test fun today_board_screenshot() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    val vm = TarteeliViewModel(app)
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { TodayBoardCard(vm) } } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/today-board.png")
+  }
+  @Test fun azkar_screenshot() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    val vm = TarteeliViewModel(app)
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { AzkarScreen(vm) } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/azkar.png")
+  }
+
   @Test fun calendar_screenshot() {
     composeTestRule.setContent { MyApplicationTheme {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { HijriCalendarScreen({}) } }

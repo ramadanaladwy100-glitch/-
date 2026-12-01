@@ -43,12 +43,29 @@ object MoreStore {
     const val K_WIRD = "wird"
     const val K_SLEEP = "sleep"
     const val K_FASTING = "fasting"
+    const val K_MORNING = "azkar_morning"
+    const val K_EVENING = "azkar_evening"
+
+    // ---- azkar done today ----
+    fun azkarDone(c: Context, k: String) = p(c).getBoolean("az_${k}_${dayKey(0)}", false)
+    fun setAzkarDone(c: Context, k: String, v: Boolean) = p(c).edit().putBoolean("az_${k}_${dayKey(0)}", v).apply()
+
+    // ---- widget extras (written by the app, read by the widget) ----
+    fun saveLocation(c: Context, lat: Double, lng: Double) =
+        p(c).edit().putString("w_lat", lat.toString()).putString("w_lng", lng.toString()).apply()
+    fun savedLocation(c: Context): Pair<Double, Double>? {
+        val a = p(c).getString("w_lat", null)?.toDoubleOrNull() ?: return null
+        val b = p(c).getString("w_lng", null)?.toDoubleOrNull() ?: return null
+        return a to b
+    }
+    fun saveKhatmaSummary(c: Context, s: String) = p(c).edit().putString("w_khatma", s).apply()
+    fun khatmaSummary(c: Context): String = p(c).getString("w_khatma", "") ?: ""
 
     fun remEnabled(c: Context, k: String) = p(c).getBoolean("rem_${k}_on", false)
     fun setRemEnabled(c: Context, k: String, v: Boolean) = p(c).edit().putBoolean("rem_${k}_on", v).apply()
 
-    private fun defHour(k: String) = when (k) { K_WIRD -> 21; K_SLEEP -> 22; else -> 19 }
-    private fun defMin(k: String) = when (k) { K_WIRD -> 0; K_SLEEP -> 30; else -> 30 }
+    private fun defHour(k: String) = when (k) { K_WIRD -> 21; K_SLEEP -> 22; K_MORNING -> 5; K_EVENING -> 17; else -> 19 }
+    private fun defMin(k: String) = when (k) { K_WIRD -> 0; K_SLEEP -> 30; K_MORNING -> 30; K_EVENING -> 15; else -> 30 }
     fun remHour(c: Context, k: String) = p(c).getInt("rem_${k}_h", defHour(k))
     fun remMinute(c: Context, k: String) = p(c).getInt("rem_${k}_m", defMin(k))
     fun setRemTime(c: Context, k: String, h: Int, m: Int) =

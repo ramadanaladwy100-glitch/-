@@ -101,6 +101,16 @@ fun TarteeliMainApp(
         } catch (_: Exception) {}
     }
 
+    val khatmatList by viewModel.khatmat.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(khatmatList, prayerSettings) {
+        try {
+            val active = khatmatList.firstOrNull { !it.isCompleted && it.currentPagesRead < it.totalPages }
+            com.example.data.more.MoreStore.saveKhatmaSummary(appCtx, active?.let { com.example.data.more.KhatmaPlan.summaryLine(it) } ?: "")
+            com.example.data.more.MoreStore.saveLocation(appCtx, prayerSettings.latitude, prayerSettings.longitude)
+            com.example.data.more.PrayerWidgetProvider.refresh(appCtx)
+        } catch (_: Exception) {}
+    }
+
     if (isPrayerSettingsOpen) {
         BackHandler {
             viewModel.closePrayerSettings()

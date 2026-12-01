@@ -108,6 +108,37 @@
         android:textColor="#F6EBC8"
         android:textSize="11sp" />
 
+
+    <TextView
+        android:id="@+id/w_khatma"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="#FFFFFF"
+        android:textSize="11sp" />
+
+    <TextView
+        android:id="@+id/w_azkar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="#E8B93C"
+        android:textSize="11sp" />
+
+    <TextView
+        android:id="@+id/w_qibla"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="#CCF6EBC8"
+        android:textSize="11sp" />
+
     <TextView
         android:id="@+id/w_tasbih"
         android:layout_width="wrap_content"

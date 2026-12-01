@@ -16,6 +16,30 @@ import java.util.Calendar
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
+class KhatmaQiblaLogicTest {
+    @org.junit.Test fun khatma_plan_pages_per_day() {
+        val day = 86_400_000L
+        val k = com.example.data.local.KhatmaEntity(title = "t", currentPagesRead = 0, totalPages = 604, startDate = 0L, targetDays = 30)
+        val p = com.example.data.more.KhatmaPlan.compute(k, now = 0L)
+        org.junit.Assert.assertEquals(21, p.pagesToday) // ceil(604/30)
+        val mid = com.example.data.local.KhatmaEntity(title = "t", currentPagesRead = 300, totalPages = 604, startDate = 0L, targetDays = 30)
+        val q = com.example.data.more.KhatmaPlan.compute(mid, now = 15 * day)
+        org.junit.Assert.assertEquals(15, q.daysLeft)
+        org.junit.Assert.assertEquals(304, q.remaining)
+        org.junit.Assert.assertEquals(21, q.pagesToday) // ceil(304/15)
+        val done = mid.copy(currentPagesRead = 604)
+        org.junit.Assert.assertEquals(0, com.example.data.more.KhatmaPlan.compute(done, 15 * day).pagesToday)
+    }
+    @org.junit.Test fun qibla_bearing_known_cities() {
+        val cairo = com.example.ui.screens.qiblaBearing(30.0444, 31.2357)
+        org.junit.Assert.assertEquals(136.0, cairo, 1.5)
+        val london = com.example.ui.screens.qiblaBearing(51.5074, -0.1278)
+        org.junit.Assert.assertEquals(119.0, london, 1.5)
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class TarteeliFeaturesTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
     @Test fun realQuranEveryPageAndSurah() {

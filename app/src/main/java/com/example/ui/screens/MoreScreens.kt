@@ -205,7 +205,7 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
 
 // ---------------- reminders row ----------------
 @Composable
-private fun ReminderRow(label: String, kind: String, state: MutableState<Boolean>) {
+fun ReminderRow(label: String, kind: String, state: MutableState<Boolean>) {
     val ctx = LocalContext.current
     var h by remember { mutableIntStateOf(MoreStore.remHour(ctx, kind)) }
     var m by remember { mutableIntStateOf(MoreStore.remMinute(ctx, kind)) }
