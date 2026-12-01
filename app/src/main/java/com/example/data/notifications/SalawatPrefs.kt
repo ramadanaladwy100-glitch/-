@@ -25,7 +25,7 @@ object SalawatPrefs {
         "قال رسول الله ﷺ: «إن لله ملائكة سيّاحين في الأرض يبلّغوني من أمتي السلام». (رواه النسائي وأحمد)",
         "قال رسول الله ﷺ: «إن من أفضل أيامكم يوم الجمعة... فأكثروا عليَّ من الصلاة فيه». (رواه أبو داود)"
     )
-    val INTERVALS = listOf(15, 30, 60, 120)
+    val INTERVALS = listOf(5, 10, 15, 30, 60, 120)
     const val SOUND_DEFAULT = 0
     const val SOUND_VIBRATE = 1
     const val SOUND_SILENT = 2
