@@ -52,6 +52,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 val ids = mgr.getAppWidgetIds(ComponentName(context, PrayerWidgetProvider::class.java))
                 for (id in ids) mgr.updateAppWidget(id, build(context, mgr.getAppWidgetOptions(id)))
             } catch (_: Exception) {}
+            ClockWidgetProvider.refresh(context)
         }
 
         private fun hijriToday(context: Context): String {

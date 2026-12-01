@@ -1,0 +1,51 @@
+package com.example
+
+import android.app.Application
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.more.ClockWidgetProvider
+import com.example.data.more.MoreStore
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.util.Calendar
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36])
+class ClockWidgetScreenshotTest {
+    private val times = listOf(Triple("الفجر", 4, 55), Triple("الظهر", 11, 58), Triple("العصر", 14, 50), Triple("المغرب", 17, 7), Triple("العشاء", 18, 31))
+
+    @Test fun next_prayer_logic() {
+        val c = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 15); set(Calendar.MINUTE, 0) }
+        val n = ClockWidgetProvider.nextPrayer(times, c)!!
+        assertEquals(3, n.first); assertEquals(127, n.second)
+        val late = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 0) }
+        assertEquals(0, ClockWidgetProvider.nextPrayer(times, late)!!.first)
+        assertNull(ClockWidgetProvider.nextPrayer(emptyList(), c))
+    }
+
+    private fun render(small: Boolean, file: String, wDp: Int, hDp: Int) {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        MoreStore.savePrayerTimes(app, times.map { it.first }, times.map { it.second }, times.map { it.third })
+        val rv = ClockWidgetProvider.build(app, small)
+        val d = app.resources.displayMetrics.density
+        val parent = FrameLayout(app)
+        val v = rv.apply(app, parent)
+        parent.addView(v, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        parent.measure(View.MeasureSpec.makeMeasureSpec((wDp * d).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec((hDp * d).toInt(), View.MeasureSpec.EXACTLY))
+        parent.layout(0, 0, parent.measuredWidth, parent.measuredHeight)
+        java.io.File("build/visual").mkdirs()
+        System.setProperty("roborazzi.test.record", "true")
+        parent.captureRoboImage(filePath = "build/visual/$file")
+    }
+
+    @Test fun clock_widget_large() = render(false, "clock-widget.png", 320, 190)
+    @Test fun clock_widget_small() = render(true, "clock-widget-small.png", 250, 80)
+}
