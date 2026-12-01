@@ -34,7 +34,7 @@ class SalawatReceiver : BroadcastReceiver() {
             } else null
             val clip = when {
                 selection.startsWith("builtin:") ->
-                    selection.removePrefix("builtin:").toIntOrNull()?.coerceIn(0, SalawatScheduler.CLIP_RES.lastIndex) ?: 0
+                    when (selection.removePrefix("builtin:").toIntOrNull()) { 5 -> 0; 0 -> 0; 1 -> 1; else -> (0 until SalawatScheduler.CLIP_RES.size).random() }
                 else -> (0 until SalawatScheduler.CLIP_RES.size).random()
             }
             val useCustom = mode == SalawatPrefs.SOUND_DEFAULT && customClip != null
