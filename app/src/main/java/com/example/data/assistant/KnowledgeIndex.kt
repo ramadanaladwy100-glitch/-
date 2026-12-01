@@ -93,6 +93,7 @@ object KnowledgeIndex {
         if (qt.isEmpty()) return emptyList()
         val n = docs.size.toDouble()
         val scores = HashMap<Int, Double>()
+        val cover = HashMap<Int, Int>()
         for (t in qt) {
             val p = postings[t] ?: continue
             val idf = ln(1 + (n - p.size + 0.5) / (p.size + 0.5))
@@ -101,11 +102,13 @@ object KnowledgeIndex {
                 val len = lengths[id]
                 val s = idf * (tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * len / avgLen))
                 scores[id] = (scores[id] ?: 0.0) + s
+                cover[id] = (cover[id] ?: 0) + 1
             }
         }
         // تفضيل الوثائق التي تحوي كل كلمات السؤال
         val matched = scores.entries.map { it.key to it.value }
             .filter { kinds == null || docs[it.first].kind in kinds }
+            .filter { (cover[it.first] ?: 0) * 2 >= qt.size }
             .sortedByDescending { it.second }
         // تنويع: على الأكثر 2 من كل نوع في أول النتائج
         val out = ArrayList<Hit>()

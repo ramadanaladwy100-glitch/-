@@ -32,7 +32,7 @@ val ASSISTANT_SUGGESTIONS = listOf("فضل الصبر", "بر الوالدين",
 
 fun answerFor(q: String): ChatMsg {
     val hits = KnowledgeIndex.search(q, 6)
-    if (hits.isEmpty()) return ChatMsg(false, "ملقيتش نص قريب من سؤالك. جرّب كلمات مفتاحية أبسط، زي: الصبر، الصدق، الوالدين، التوبة.")
+    if (hits.isEmpty()) return ChatMsg(false, "مفيش نتيجة موثوقة في المصادر اللي جوه التطبيق لسؤالك، ومش هخمّن ولا أألف إجابة. للأسئلة الشخصية أو الأحكام اسأل أهل العلم. أو جرّب كلمات مفتاحية أبسط، زي: الصبر، الصدق، الوالدين، التوبة.")
     val extra = if (KnowledgeIndex.looksLikeRuling(q)) "\n\nتنبيه: دي نصوص ذات صلة بسؤالك وليست فتوى. للحكم الشرعي اسأل أهل العلم." else ""
     return ChatMsg(false, "دي أقرب النصوص في التطبيق لسؤالك:$extra", hits)
 }
@@ -59,7 +59,7 @@ fun AssistantScreen(onBack: () -> Unit) {
 @Composable
 fun AssistantContent(msgs: List<ChatMsg>, input: String, ready: Boolean, onInput: (String) -> Unit, onSend: (String) -> Unit, onBack: () -> Unit, listState: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState()) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text("المساعد", fontWeight = FontWeight.Bold) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "رجوع") } }) },
+        topBar = { TopAppBar(title = { Column { Text("المساعد", fontWeight = FontWeight.Bold); Text("بحث في المصادر داخل التطبيق · مش ذكاء اصطناعي ومش فتوى", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) } }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "رجوع") } }) },
         modifier = Modifier.testTag("assistant_screen")
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {

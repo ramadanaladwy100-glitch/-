@@ -88,6 +88,12 @@ class AssistantTest {
         val q2 = com.example.data.assistant.KnowledgeIndex.search("بر الوالدين", 6)
         assertTrue(q2.isNotEmpty())
         assertTrue(com.example.data.assistant.KnowledgeIndex.search("", 5).isEmpty())
+        assertTrue(com.example.data.assistant.KnowledgeIndex.search("سعر الدولار اليوم في البورصة", 5).isEmpty())
+        assertTrue(com.example.data.assistant.KnowledgeIndex.search("نصيحة في اختيار لابتوب للبرمجة", 5).isEmpty())
+        val none = com.example.ui.screens.answerFor("نصيحة في اختيار لابتوب للبرمجة")
+        assertTrue(none.hits.isEmpty() && none.text.contains("مفيش نتيجة موثوقة"))
+        val ok = com.example.ui.screens.answerFor("فضل الصبر")
+        assertTrue(ok.hits.isNotEmpty() && ok.hits.all { it.doc.source.isNotBlank() && it.doc.text.isNotBlank() })
         assertTrue(com.example.data.assistant.KnowledgeIndex.looksLikeRuling("هل يجوز كذا"))
     }
 
