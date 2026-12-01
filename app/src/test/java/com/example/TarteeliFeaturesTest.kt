@@ -15,6 +15,30 @@ import org.robolectric.annotation.Config
 import java.util.Calendar
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+class HadithPdfTest {
+    @Test fun nawawi_pdf_builds_and_renders() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val list = runBlocking { com.example.data.hadithpdf.HadithPdfBuilder.entries(app, "nawawi40") }
+        assertEquals(42, list.size)
+        val part = com.example.data.hadithpdf.HadithPdfBuilder.parts("nawawi40", list.size)[0]
+        val f = com.example.data.hadithpdf.HadithPdfBuilder.build(app, list, part)
+        assertTrue(f.length() > 5000)
+        val pfd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
+        val r = android.graphics.pdf.PdfRenderer(pfd)
+        assertTrue(r.pageCount >= 5)
+        r.close()
+    }
+    @Test fun bukhari_splits_into_parts() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val list = runBlocking { com.example.data.hadithpdf.HadithPdfBuilder.entries(app, "bukhari") }
+        assertTrue(list.size > 5000)
+        val parts = com.example.data.hadithpdf.HadithPdfBuilder.parts("bukhari", list.size)
+        assertEquals(list.size, parts.last().to)
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class KhatmaQiblaLogicTest {
     @org.junit.Test fun khatma_plan_pages_per_day() {

@@ -47,6 +47,7 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     TASBEEH("السبحة", "عداد التسبيح", Icons.Default.RadioButtonChecked),
     CALENDAR("التقويم الهجري", "الأشهر والأيام", Icons.Default.CalendarMonth),
     RECITERS("كل القراء", "بحث واستماع وتحميل", Icons.Default.Search),
+    HADITH_PDF("كتب الحديث PDF", "البخاري ومسلم والأربعون النووية", Icons.Default.MenuBook),
     TOOLS("أدوات القارئ", "المؤقت والنسخ الاحتياطي وحجم الخط", Icons.Default.SettingsBackupRestore)
 }
 
