@@ -32,7 +32,7 @@ jobs:
           name: Tarteeli-apk
           path: app/build/outputs/apk/debug/*.apk
       - name: Download mushaf visual fixture
-        run: curl -fsSL --max-time 120 'https://dl2.islamweb.net/Audio_Path/quran_list/hafs/quran.pdf' -o /tmp/mushaf.pdf
+        run: mkdir -p /tmp/madinah && curl -fsSL --max-time 120 'https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/050.svg' -o /tmp/madinah/050.svg
       - name: Render feature screenshots
         run: gradle :app:testDebugUnitTest --tests com.example.GreetingScreenshotTest --tests com.example.TarteeliFeaturesTest --no-daemon --no-configuration-cache -Proborazzi.test.record=true
       - uses: actions/upload-artifact@v4

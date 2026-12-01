@@ -84,7 +84,9 @@ class GreetingScreenshotTest {
   @Test fun mushaf_screenshot() {
     val app = ApplicationProvider.getApplicationContext<Application>()
     com.example.data.quran.QuranSurahTextProvider.init(app)
-    java.io.File("/tmp/mushaf.pdf").copyTo(java.io.File(app.filesDir, "mushaf_hafs.pdf"), overwrite = true)
+    java.io.File(app.filesDir, "madinah_svg").mkdirs()
+    java.io.File("/tmp/madinah/050.svg").copyTo(java.io.File(app.filesDir, "madinah_svg/050.svg"), overwrite = true)
+    app.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE).edit().putInt("last_page", 50).apply()
     val manager = com.example.data.mushaf.MushafPdfManager(app)
     composeTestRule.setContent { MyApplicationTheme {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { com.example.ui.components.MushafPdfViewer(manager) } }
@@ -114,7 +116,9 @@ class GreetingScreenshotTest {
   @Test fun mushaf_text_screen_screenshot() {
     val app = ApplicationProvider.getApplicationContext<Application>()
     com.example.data.quran.QuranSurahTextProvider.init(app)
-    java.io.File("/tmp/mushaf.pdf").copyTo(java.io.File(app.filesDir, "mushaf_hafs.pdf"), overwrite = true)
+    java.io.File(app.filesDir, "madinah_svg").mkdirs()
+    java.io.File("/tmp/madinah/050.svg").copyTo(java.io.File(app.filesDir, "madinah_svg/050.svg"), overwrite = true)
+    app.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE).edit().putInt("last_page", 50).apply()
     val vm = TarteeliViewModel(app)
     composeTestRule.setContent { MyApplicationTheme {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { com.example.ui.screens.QuranScreen(vm) } }

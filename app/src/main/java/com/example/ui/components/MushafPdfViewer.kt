@@ -87,41 +87,9 @@ fun MushafPdfViewer(
     manager: MushafPdfManager,
     modifier: Modifier = Modifier
 ) {
-    val state by manager.state.collectAsState()
-
+    // مصحف المدينة النبوية (SVG من مجمع الملك فهد): تُنزَّل الصفحات عند الحاجة وتُحفظ
     Box(modifier = modifier.fillMaxSize()) {
-        when (val s = state) {
-            is MushafState.NotDownloaded -> {
-                MushafDownloadPrompt(
-                    progress = null,
-                    error = null,
-                    resumedBytes = manager.downloadedBytes(),
-                    onStart = { manager.download() },
-                    onCancel = {}
-                )
-            }
-            is MushafState.Downloading -> {
-                MushafDownloadPrompt(
-                    progress = s.progress,
-                    error = null,
-                    resumedBytes = 0L,
-                    onStart = {},
-                    onCancel = { manager.cancelDownload() }
-                )
-            }
-            is MushafState.Failed -> {
-                MushafDownloadPrompt(
-                    progress = null,
-                    error = s.message,
-                    resumedBytes = manager.downloadedBytes(),
-                    onStart = { manager.download() },
-                    onCancel = {}
-                )
-            }
-            is MushafState.Ready -> {
-                MushafPdfPager(pdfFile = s.file)
-            }
-        }
+        MushafPdfPager()
     }
 }
 
@@ -198,35 +166,21 @@ private fun MushafDownloadPrompt(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MushafPdfPager(pdfFile: File) {
+private fun MushafPdfPager() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    val svgPages = remember { com.example.data.mushaf.MadinahSvgPages(context) }
+    val pageCount = com.example.data.mushaf.MadinahSvgPages.PAGES
 
-    val rendererMutex = remember { Mutex() }
-    val rendererHolder = remember(pdfFile) {
-        val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
-        PdfRenderer(pfd) to pfd
-    }
-    DisposableEffect(pdfFile) {
-        onDispose {
-            try {
-                rendererHolder.first.close()
-                rendererHolder.second.close()
-            } catch (_: Exception) {
-            }
-        }
-    }
-
-    val pageCount = remember(rendererHolder) { rendererHolder.first.pageCount.coerceAtLeast(1) }
     val lastPage = remember { prefs.getInt(KEY_LAST_PAGE, 1).coerceIn(1, pageCount) }
     val pagerState = rememberPagerState(initialPage = lastPage - 1, pageCount = { pageCount })
 
     // تكبير أساسي محفوظ لصفحة المصحف حتى تظهر أكبر للقارئ
     var nightMode by remember { mutableStateOf(prefs.getBoolean("night_mode", false)) }
-    var baseScale by remember { mutableStateOf(prefs.getFloat(KEY_PAGE_SCALE, 1.12f).coerceIn(1f, 1.8f)) }
+    var baseScale by remember { mutableStateOf(prefs.getFloat(KEY_PAGE_SCALE, 1f).coerceIn(0.6f, 1f)) }
 
     fun setBaseScale(v: Float) {
-        baseScale = v.coerceIn(1f, 1.8f)
+        baseScale = v.coerceIn(0.6f, 1f)
         prefs.edit().putFloat(KEY_PAGE_SCALE, baseScale).apply()
     }
 
@@ -315,8 +269,7 @@ private fun MushafPdfPager(pdfFile: File) {
             beyondViewportPageCount = 1
         ) { pageIndex ->
             MushafPdfPage(
-                renderer = rendererHolder.first,
-                rendererMutex = rendererMutex,
+                svgPages = svgPages,
                 pageIndex = pageIndex,
                 baseScale = baseScale,
                 nightMode = nightMode,
@@ -743,29 +696,21 @@ private fun MushafPdfPager(pdfFile: File) {
 
 @Composable
 private fun MushafPdfPage(
-    renderer: PdfRenderer,
-    rendererMutex: Mutex,
+    svgPages: com.example.data.mushaf.MadinahSvgPages,
     pageIndex: Int,
     baseScale: Float,
     nightMode: Boolean,
     onTap: () -> Unit
 ) {
-    val bitmap by produceState<Bitmap?>(initialValue = null, pageIndex) {
-        value = withContext(Dispatchers.IO) {
-            rendererMutex.withLock {
-                try {
-                    val page = renderer.openPage(pageIndex)
-                    val width = 1600
-                    val height = (page.height.toFloat() / page.width * width).toInt()
-                    val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                    bmp.eraseColor(android.graphics.Color.WHITE)
-                    page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    page.close()
-                    bmp
-                } catch (e: Exception) {
-                    null
-                }
-            }
+    var attempt by remember { mutableStateOf(0) }
+    var failed by remember { mutableStateOf(false) }
+    val bitmap by produceState<Bitmap?>(initialValue = null, pageIndex, attempt) {
+        failed = false
+        value = withContext(Dispatchers.IO) { svgPages.render(pageIndex + 1, 1400) }
+        if (value == null) failed = true
+        // حمّل الصفحتين التاليتين مسبقًا ليكون التقليب سريعًا
+        withContext(Dispatchers.IO) {
+            for (n in pageIndex + 2..minOf(pageIndex + 3, com.example.data.mushaf.MadinahSvgPages.PAGES)) svgPages.ensure(n)
         }
     }
 
@@ -823,6 +768,12 @@ private fun MushafPdfPage(
                     ),
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit
             )
+        } else if (failed) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("تعذر تحميل الصفحة. تأكد من الإنترنت ثم أعد المحاولة.", textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = { attempt++ }) { Text("إعادة المحاولة") }
+            }
         } else {
             CircularProgressIndicator(color = GoldAccent)
         }
