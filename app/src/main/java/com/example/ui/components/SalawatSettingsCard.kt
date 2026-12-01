@@ -1,19 +1,41 @@
 package com.example.ui.components
 
+import android.media.MediaPlayer
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.notifications.SalawatPrefs
 import com.example.data.notifications.SalawatScheduler
+import com.example.data.salawat.SalawatClipManager
+import com.example.data.salawat.SalawatDownloadStatus
+import com.example.data.salawat.SalawatItem
+import com.example.data.salawat.SalawatProvider
 import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.GoldAccent
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -26,7 +48,78 @@ fun SalawatSettingsCard() {
     var qEnd by remember { mutableStateOf(SalawatPrefs.quietEndHour(ctx)) }
     var sound by remember { mutableStateOf(SalawatPrefs.soundMode(ctx)) }
     var phrases by remember { mutableStateOf(SalawatPrefs.selectedPhrases(ctx)) }
+    var clipSel by remember { mutableStateOf(SalawatPrefs.clipId(ctx)) }
     var expanded by remember { mutableStateOf(false) }
+
+    val manager = remember { SalawatClipManager(ctx) }
+    val customClips by manager.clips.collectAsState()
+    val downloadStatuses by manager.statuses.collectAsState()
+
+    // معاينة داخل الكارت نفسه بدون التأثير على تشغيل الأذان أو التلاوة
+    var playingId by remember { mutableStateOf<String?>(null) }
+    val previewPlayer = remember { mutableStateOf<MediaPlayer?>(null) }
+
+    fun stopPreview() {
+        try { previewPlayer.value?.release() } catch (_: Exception) {}
+        previewPlayer.value = null
+        playingId = null
+    }
+
+    fun playPreview(id: String, async: Boolean = false, setup: (MediaPlayer) -> Unit) {
+        stopPreview()
+        val mp = MediaPlayer()
+        try {
+            mp.setAudioAttributes(
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            setup(mp)
+            mp.setOnCompletionListener { stopPreview() }
+            mp.setOnPreparedListener { it.start() }
+            if (!async) mp.start()
+            previewPlayer.value = mp
+            playingId = id
+        } catch (_: Exception) {
+            try { mp.release() } catch (_: Exception) {}
+        }
+    }
+
+    fun previewBuiltin(index: Int) = playPreview("builtin:$index") { mp ->
+        val afd = ctx.resources.openRawResourceFd(SalawatScheduler.CLIP_RES[index])
+        mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+        afd.close()
+        mp.prepare()
+    }
+
+    fun previewFile(id: String, path: String) = playPreview(id) { mp ->
+        mp.setDataSource(path)
+        mp.prepare()
+    }
+
+    fun previewUrl(id: String, url: String) = playPreview(id, async = true) { mp ->
+        mp.setDataSource(url)
+        mp.prepareAsync()
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { try { previewPlayer.value?.release() } catch (_: Exception) {} }
+    }
+
+    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val name = ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0 && c.moveToFirst()) c.getString(idx) else null
+            }
+            val clip = manager.addFromUri(uri, name)
+            if (clip != null) {
+                clipSel = clip.id
+                SalawatPrefs.setClipId(ctx, clip.id)
+            }
+        }
+    }
 
     fun apply() { SalawatScheduler.reschedule(ctx) }
 
@@ -46,7 +139,7 @@ fun SalawatSettingsCard() {
                     colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
                 )
             }
-            TextButton(onClick = { expanded = !expanded }) {
+            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("salawat_expand")) {
                 Text(if (expanded) "إخفاء الخيارات" else "خيارات التذكير", color = EmeraldPrimary)
             }
             if (expanded) {
@@ -84,6 +177,107 @@ fun SalawatSettingsCard() {
                         )
                     }
                 }
+
+                // اختيار التسجيل الذي يُشغَّل عند التذكير
+                Spacer(Modifier.height(10.dp))
+                Text("التسجيل", fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.testTag("salawat_clip_header"))
+                Text(
+                    "اختر تسجيلًا محددًا، أو اتركه عشوائيًا ليختلف كل مرة. اضغط ▶ للمعاينة.",
+                    fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
+                SalawatClipRow(
+                    title = "عشوائي — تسجيل مختلف كل مرة",
+                    subtitle = null,
+                    selected = clipSel == SalawatPrefs.CLIP_RANDOM,
+                    isPlaying = false,
+                    onSelect = { clipSel = SalawatPrefs.CLIP_RANDOM; SalawatPrefs.setClipId(ctx, SalawatPrefs.CLIP_RANDOM); apply() },
+                    onPreview = null,
+                    onDelete = null,
+                    tag = "salawat_clip_random"
+                )
+                SalawatScheduler.CLIP_NAMES.forEachIndexed { idx, name ->
+                    val id = "builtin:$idx"
+                    SalawatClipRow(
+                        title = name,
+                        subtitle = "تسجيل مدمج",
+                        selected = clipSel == id,
+                        isPlaying = playingId == id,
+                        onSelect = { clipSel = id; SalawatPrefs.setClipId(ctx, id); apply() },
+                        onPreview = { if (playingId == id) stopPreview() else previewBuiltin(idx) },
+                        onDelete = null,
+                        tag = "salawat_clip_builtin_$idx"
+                    )
+                }
+                customClips.forEach { clip ->
+                    SalawatClipRow(
+                        title = clip.title,
+                        subtitle = "تسجيل خاص بك",
+                        selected = clipSel == clip.id,
+                        isPlaying = playingId == clip.id,
+                        onSelect = { clipSel = clip.id; SalawatPrefs.setClipId(ctx, clip.id); apply() },
+                        onPreview = { if (playingId == clip.id) stopPreview() else previewFile(clip.id, clip.path) },
+                        onDelete = {
+                            stopPreview()
+                            manager.remove(clip.id)
+                            if (clipSel == clip.id) {
+                                clipSel = SalawatPrefs.CLIP_RANDOM
+                                SalawatPrefs.setClipId(ctx, SalawatPrefs.CLIP_RANDOM)
+                                apply()
+                            }
+                        },
+                        tag = "salawat_clip_custom_${clip.id.replace(":", "_")}"
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { audioPicker.launch(arrayOf("audio/*")) }
+                        .padding(horizontal = 8.dp, vertical = 10.dp)
+                        .testTag("salawat_clip_add"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = EmeraldPrimary)
+                    Text(
+                        "أضف تسجيلًا من موبايلك (mp3)",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = EmeraldPrimary
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
+                Text("حمّل تسجيلات من الإنترنت", fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.testTag("salawat_dl_header"))
+                SalawatProvider.items.forEach { item ->
+                    val status = downloadStatuses[item.id]
+                        ?: if (manager.isDownloaded(item.id)) SalawatDownloadStatus.Downloaded else SalawatDownloadStatus.NotDownloaded
+                    val downloadedId = manager.clipIdFor(item.id)
+                    SalawatDownloadRow(
+                        item = item,
+                        status = status,
+                        isPlaying = playingId == item.id,
+                        selected = clipSel == downloadedId,
+                        onPreview = { if (playingId == item.id) stopPreview() else previewUrl(item.id, item.audioUrl) },
+                        onDownload = { manager.download(item) },
+                        onSelect = {
+                            if (manager.isDownloaded(item.id)) {
+                                clipSel = downloadedId
+                                SalawatPrefs.setClipId(ctx, downloadedId)
+                                apply()
+                            } else {
+                                manager.download(item)
+                            }
+                        },
+                        tag = "salawat_dl_${item.id}"
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+                Text(
+                    "التسجيلات المدمجة والمحمّلة من تسجيلات حقيقية لأصوات بشرية (بدون أي صوت مُصنَّع). المصدر: archive.org وsalawat.com.",
+                    fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
                 Spacer(Modifier.height(8.dp))
                 Text("الصيغ (اختر واحدة أو أكثر)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 SalawatPrefs.PHRASES.forEachIndexed { idx, text ->
@@ -104,6 +298,151 @@ fun SalawatSettingsCard() {
                     modifier = Modifier.fillMaxWidth().testTag("salawat_test_btn")
                 ) { Text("تجربة التذكير الآن", color = EmeraldPrimary) }
                 Spacer(Modifier.height(4.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SalawatClipRow(
+    title: String,
+    subtitle: String?,
+    selected: Boolean,
+    isPlaying: Boolean,
+    onSelect: () -> Unit,
+    onPreview: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
+    tag: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onSelect() }
+            .background(if (selected) EmeraldPrimary.copy(alpha = 0.10f) else Color.Transparent)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .testTag(tag),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Icon(
+                imageVector = if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                contentDescription = null,
+                tint = if (selected) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Column {
+                Text(
+                    title,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    fontSize = 13.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (subtitle != null) {
+                    Text(subtitle, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (onDelete != null) {
+            IconButton(onClick = onDelete, modifier = Modifier.size(32.dp).testTag("${tag}_delete")) {
+                Icon(imageVector = Icons.Default.Delete, contentDescription = "حذف", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (onPreview != null) {
+            IconButton(
+                onClick = onPreview,
+                modifier = Modifier
+                    .size(34.dp)
+                    .background(if (isPlaying) EmeraldPrimary else GoldAccent.copy(alpha = 0.18f), CircleShape)
+                    .testTag("${tag}_play")
+            ) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    contentDescription = "معاينة",
+                    tint = if (isPlaying) Color.White else GoldAccent
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SalawatDownloadRow(
+    item: SalawatItem,
+    status: SalawatDownloadStatus,
+    isPlaying: Boolean,
+    selected: Boolean,
+    onPreview: () -> Unit,
+    onDownload: () -> Unit,
+    onSelect: () -> Unit,
+    tag: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onSelect() }
+            .background(if (selected) EmeraldPrimary.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .testTag(tag),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Icon(
+                imageVector = if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                contentDescription = null,
+                tint = if (selected) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Column {
+                Text(
+                    item.title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(item.note, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        IconButton(
+            onClick = onPreview,
+            modifier = Modifier
+                .size(32.dp)
+                .background(if (isPlaying) EmeraldPrimary else GoldAccent.copy(alpha = 0.18f), CircleShape)
+                .testTag("${tag}_play")
+        ) {
+            Icon(
+                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                contentDescription = "معاينة",
+                tint = if (isPlaying) Color.White else GoldAccent
+            )
+        }
+        when (status) {
+            is SalawatDownloadStatus.Downloaded -> Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = "تم التحميل",
+                tint = EmeraldPrimary,
+                modifier = Modifier.padding(start = 4.dp)
+            )
+            is SalawatDownloadStatus.Downloading -> Text(
+                text = "${(status.progress * 100).toInt()}%",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = EmeraldPrimary,
+                modifier = Modifier.padding(start = 4.dp)
+            )
+            else -> IconButton(onClick = onDownload, modifier = Modifier.size(32.dp).testTag("${tag}_download")) {
+                Icon(imageVector = Icons.Default.Download, contentDescription = "تحميل", tint = EmeraldPrimary)
             }
         }
     }

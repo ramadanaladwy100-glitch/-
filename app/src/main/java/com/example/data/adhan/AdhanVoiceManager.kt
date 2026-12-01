@@ -43,6 +43,24 @@ class AdhanVoiceManager(private val context: Context) {
     private val _statuses = MutableStateFlow<Map<String, AdhanDownloadStatus>>(emptyMap())
     val statuses: StateFlow<Map<String, AdhanDownloadStatus>> = _statuses.asStateFlow()
 
+    init {
+        // أي أذان اكتمل تحميله في جلسة سابقة دون أن يسجَّل في القائمة يظهر في المنتقي
+        registerOrphanDownloads()
+    }
+
+    private fun registerOrphanDownloads() {
+        val all = AdhanProvider.egyptianAdhan + AdhanProvider.worldAdhan
+        val cur = _customVoices.value.toMutableList()
+        var changed = false
+        all.forEach { item ->
+            if (isDownloaded(item.id) && cur.none { it.id == voiceIdFor(item.id) }) {
+                cur.add(CustomAdhanVoice(voiceIdFor(item.id), item.title, localFile(item.id).absolutePath))
+                changed = true
+            }
+        }
+        if (changed) saveVoices(cur)
+    }
+
     private fun dir(): File = File(context.filesDir, "adhan_voices").apply { mkdirs() }
 
     private fun saveVoices(list: List<CustomAdhanVoice>) {

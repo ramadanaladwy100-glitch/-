@@ -1,0 +1,129 @@
+package com.example.data.notifications
+
+import android.app.Notification
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import com.example.R
+
+/**
+ * يشغّل التسجيل المختار للصلاة على النبي (ملف من الموبايل أو محمّل من الإنترنت)
+ * في المقدمة حتى يكتمل، لأن صوت الإشعار لا يمكن أن يشير إلى ملف داخل التطبيق.
+ */
+class SalawatPlayerService : Service() {
+
+    private var mediaPlayer: MediaPlayer? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        val path = intent?.getStringExtra(EXTRA_PATH) ?: run { stopSelf(); return START_NOT_STICKY }
+        val phrase = intent.getStringExtra(EXTRA_PHRASE) ?: "الصلاة على النبي ﷺ"
+
+        val stopIntent = PendingIntent.getService(
+            this, 0,
+            Intent(this, SalawatPlayerService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val launch = packageManager.getLaunchIntentForPackage(packageName)
+        val contentPi = PendingIntent.getActivity(
+            this, 0, launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        SalawatScheduler.ensureChannels(this)
+        val notification: Notification = NotificationCompat.Builder(this, SalawatScheduler.CH_CUSTOM)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(phrase)
+            .setContentText("اللهم صلِّ وسلم على نبينا محمد ﷺ")
+            .setContentIntent(contentPi)
+            .addAction(0, "إيقاف", stopIntent)
+            .setSilent(true)
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                ServiceCompat.startForeground(
+                    this, NOTIF_ID, notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                )
+            } else {
+                startForeground(NOTIF_ID, notification)
+            }
+        } catch (_: Exception) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        try {
+            mediaPlayer?.release()
+            mediaPlayer = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                setDataSource(path)
+                isLooping = false
+                setOnCompletionListener {
+                    try { it.release() } catch (_: Exception) {}
+                    mediaPlayer = null
+                    stopSelf()
+                }
+                setOnErrorListener { mp, _, _ ->
+                    try { mp.release() } catch (_: Exception) {}
+                    mediaPlayer = null
+                    stopSelf()
+                    true
+                }
+                prepare()
+                start()
+            }
+        } catch (_: Exception) {
+            stopSelf()
+        }
+
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        try { mediaPlayer?.release() } catch (_: Exception) {}
+        mediaPlayer = null
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val NOTIF_ID = 7301
+        const val ACTION_STOP = "com.example.action.SALAWAT_STOP"
+        const val EXTRA_PATH = "path"
+        const val EXTRA_PHRASE = "phrase"
+
+        fun start(context: Context, path: String, phrase: String): Boolean {
+            val intent = Intent(context, SalawatPlayerService::class.java).apply {
+                putExtra(EXTRA_PATH, path)
+                putExtra(EXTRA_PHRASE, phrase)
+            }
+            return try {
+                if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+}

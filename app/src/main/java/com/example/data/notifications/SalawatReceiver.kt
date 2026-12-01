@@ -7,6 +7,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.R
+import com.example.data.salawat.SalawatClipManager
 import java.util.Calendar
 
 class SalawatReceiver : BroadcastReceiver() {
@@ -25,8 +26,23 @@ class SalawatReceiver : BroadcastReceiver() {
                 context, 301, launch,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            val clip = (0 until SalawatScheduler.CLIP_RES.size).random()
-            val channelId = if (mode == SalawatPrefs.SOUND_DEFAULT) SalawatScheduler.clipChannel(clip) else SalawatScheduler.channelFor(mode)
+
+            // التسجيل المختار: عشوائي، أو تسجيل مدمج محدد، أو ملف من الموبايل/الإنترنت
+            val selection = SalawatPrefs.clipId(context)
+            val customClip = if (selection.startsWith("file:")) {
+                SalawatClipManager.loadClips(context).firstOrNull { it.id == selection }
+            } else null
+            val clip = when {
+                selection.startsWith("builtin:") ->
+                    selection.removePrefix("builtin:").toIntOrNull()?.coerceIn(0, SalawatScheduler.CLIP_RES.lastIndex) ?: 0
+                else -> (0 until SalawatScheduler.CLIP_RES.size).random()
+            }
+            val useCustom = mode == SalawatPrefs.SOUND_DEFAULT && customClip != null
+            val channelId = when {
+                mode != SalawatPrefs.SOUND_DEFAULT -> SalawatScheduler.channelFor(mode)
+                useCustom -> SalawatScheduler.CH_CUSTOM
+                else -> SalawatScheduler.clipChannel(clip)
+            }
             val b = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(phrase)
@@ -35,7 +51,9 @@ class SalawatReceiver : BroadcastReceiver() {
                 .setAutoCancel(true)
                 .setContentIntent(contentPi)
             when (mode) {
-                SalawatPrefs.SOUND_DEFAULT -> b.setPriority(NotificationCompat.PRIORITY_DEFAULT).setSound(SalawatScheduler.clipUri(context, clip))
+                SalawatPrefs.SOUND_DEFAULT ->
+                    if (useCustom) b.setPriority(NotificationCompat.PRIORITY_DEFAULT).setSilent(true)
+                    else b.setPriority(NotificationCompat.PRIORITY_DEFAULT).setSound(SalawatScheduler.clipUri(context, clip))
                 SalawatPrefs.SOUND_VIBRATE -> b.setPriority(NotificationCompat.PRIORITY_LOW)
                     .setVibrate(longArrayOf(0, 250, 150, 250)).setSilent(false)
                 else -> b.setPriority(NotificationCompat.PRIORITY_LOW).setSilent(true)
@@ -43,6 +61,9 @@ class SalawatReceiver : BroadcastReceiver() {
             try {
                 NotificationManagerCompat.from(context).notify(301, b.build())
             } catch (_: SecurityException) {
+            }
+            if (useCustom && customClip != null) {
+                SalawatPlayerService.start(context, customClip.path, phrase)
             }
         }
         if (!test) SalawatScheduler.reschedule(context)

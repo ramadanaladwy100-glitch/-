@@ -34,6 +34,17 @@ object AdhanNotificationScheduler {
         nm.deleteNotificationChannel("adhan_alerts")
         nm.deleteNotificationChannel("azkar_reminders")
 
+        // القنوات لا تتغير بعد إنشائها؛ أعد إنشاء قنوات الأذان مرة واحدة لكل نسخة
+        // حتى تصحّح أي قناة قديمة أُنشئت بصوت مكسور أو صامت
+        val sp = context.getSharedPreferences("tarteeli_notifications", Context.MODE_PRIVATE)
+        val vc = try { context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt() } catch (_: Exception) { 0 }
+        if (sp.getInt("channels_refreshed_vc", 0) < vc) {
+            nm.deleteNotificationChannel(CHANNEL_ADHAN)
+            NotificationPrefs.voices.forEach { (id, _) -> nm.deleteNotificationChannel("adhan_${id}_v2") }
+            nm.deleteNotificationChannel(CHANNEL_ADHAN_CUSTOM)
+            sp.edit().putInt("channels_refreshed_vc", vc).apply()
+        }
+
         if (nm.getNotificationChannel(CHANNEL_ADHAN) == null) {
             val adhanSound = NotificationPrefs.soundUri(context, "egypt")
             nm.createNotificationChannel(

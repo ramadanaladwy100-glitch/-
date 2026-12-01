@@ -48,6 +48,11 @@ object SalawatPrefs {
     fun soundMode(c: Context) = p(c).getInt("sound", SOUND_DEFAULT)
     fun setSoundMode(c: Context, v: Int) = p(c).edit().putInt("sound", v).apply()
 
+    /** التسجيل المختار: "random" أو "builtin:<index>" أو "file:<key>" */
+    const val CLIP_RANDOM = "random"
+    fun clipId(c: Context) = p(c).getString("clip", CLIP_RANDOM) ?: CLIP_RANDOM
+    fun setClipId(c: Context, v: String) = p(c).edit().putString("clip", v).apply()
+
     /** indexes of the phrases the user selected (at least one) */
     fun selectedPhrases(c: Context): Set<Int> {
         val s = p(c).getString("phrases", null) ?: return PHRASES.indices.toSet()

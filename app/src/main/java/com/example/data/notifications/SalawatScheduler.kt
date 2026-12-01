@@ -20,7 +20,22 @@ object SalawatScheduler {
 
     // تسجيلات صوتية حقيقية لتلاوة الصلاة على النبي، من موقع salawat.com (مصدر إسلامي مجاني):
     // 1 الصلاة الإبراهيمية، 2 الصلاة التاجية، 3 الصلاة العظيمية، 4 الصلاة المشيشية، 5 صلاة الفاتح
-    val CLIP_RES = listOf(com.example.R.raw.salawat_1, com.example.R.raw.salawat_2, com.example.R.raw.salawat_3, com.example.R.raw.salawat_4, com.example.R.raw.salawat_5)
+    val CLIP_RES = listOf(
+        com.example.R.raw.salawat_1, com.example.R.raw.salawat_2, com.example.R.raw.salawat_3,
+        com.example.R.raw.salawat_4, com.example.R.raw.salawat_5, com.example.R.raw.salawat_6,
+        com.example.R.raw.salawat_7, com.example.R.raw.salawat_8
+    )
+    val CLIP_NAMES = listOf(
+        "الصلاة الإبراهيمية",
+        "الصلاة التاجية",
+        "الصلاة العظيمية",
+        "الصلاة المشيشية",
+        "صلاة الفاتح",
+        "اللهم صلِّ وسلم على نبينا محمد (النقشبندي)",
+        "صلّوا على النبي محمد",
+        "اللهم صل وسلم + صلوا على النبي"
+    )
+    const val CH_CUSTOM = "salawat_custom_v1"
     fun clipChannel(i: Int) = "salawat_clip${i + 1}_v2"
     fun clipUri(context: Context, i: Int): android.net.Uri =
         android.net.Uri.parse("android.resource://${context.packageName}/raw/salawat_${i + 1}")
@@ -56,6 +71,14 @@ object SalawatScheduler {
                     setSound(null, null)
                     enableVibration(true)
                     vibrationPattern = longArrayOf(0, 250, 150, 250)
+                }
+            )
+        }
+        if (nm.getNotificationChannel(CH_CUSTOM) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(CH_CUSTOM, "الصلاة على النبي (تسجيل مخصص)", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "التسجيل المختار من الموبايل أو المحمّل من الإنترنت — يُشغَّل مباشرة"
+                    setSound(null, null)
                 }
             )
         }

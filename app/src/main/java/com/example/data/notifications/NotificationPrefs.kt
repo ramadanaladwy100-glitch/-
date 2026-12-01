@@ -8,12 +8,16 @@ object NotificationPrefs {
     fun setPrayerEnabled(c: Context, index: Int, enabled: Boolean) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("prayer_$index", enabled).apply()
     fun voice(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("adhan_voice", "egypt") ?: "egypt"
     fun setVoice(c: Context, id: String) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("adhan_voice", id).apply()
-    val voices = listOf("egypt" to "الأذان المصري", "tobar" to "نصر الدين طوبار", "refaat" to "محمد رفعت", "minshawi" to "محمد صديق المنشاوي", "abdulbasit" to "عبد الباسط عبد الصمد")
+    val voices = listOf("egypt" to "الأذان المصري", "tobar" to "نصر الدين طوبار", "refaat" to "محمد رفعت", "minshawi" to "محمد صديق المنشاوي", "abdulbasit" to "عبد الباسط عبد الصمد", "alafasy" to "مشاري راشد العفاسي", "makkah" to "أذان الحرم المكي", "madinah" to "أذان المسجد النبوي", "alimulla" to "علي أحمد ملا (الحرم المكي)")
     fun rawForVoice(id: String): Int = when(id) {
         "tobar" -> com.example.R.raw.adhan_tobar
         "refaat" -> com.example.R.raw.adhan_refaat
         "minshawi" -> com.example.R.raw.adhan_minshawi
         "abdulbasit" -> com.example.R.raw.adhan_abdulbasit
+        "alafasy" -> com.example.R.raw.adhan_alafasy
+        "makkah" -> com.example.R.raw.adhan_makkah
+        "madinah" -> com.example.R.raw.adhan_madinah
+        "alimulla" -> com.example.R.raw.adhan_alimulla
         else -> com.example.R.raw.adhan_egypt
     }
     fun soundUri(c: Context, id: String = voice(c)): android.net.Uri = android.net.Uri.parse("android.resource://${c.packageName}/raw/adhan_${if (id == "egypt") "egypt" else id}")

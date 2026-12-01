@@ -138,6 +138,21 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/tasbeeh.png")
   }
+  @Test fun salawat_picker_screenshot() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.notifications.SalawatPrefs.setEnabled(app, true)
+    com.example.data.notifications.SalawatPrefs.setSoundMode(app, com.example.data.notifications.SalawatPrefs.SOUND_DEFAULT)
+    composeTestRule.setContent {
+      MyApplicationTheme {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+          Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { com.example.ui.components.SalawatSettingsCard() } }
+        }
+      }
+    }
+    composeTestRule.onNodeWithTag("salawat_expand").performClick()
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/salawat-picker.png")
+  }
+
   @Test fun calendar_screenshot() {
     composeTestRule.setContent { MyApplicationTheme {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { HijriCalendarScreen({}) } }
