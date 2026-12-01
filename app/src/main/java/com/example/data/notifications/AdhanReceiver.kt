@@ -21,6 +21,12 @@ class AdhanReceiver : BroadcastReceiver() {
 
         if (kind == "adhan" && req in 100..104 && !NotificationPrefs.prayerEnabled(context, req - 100)) return
         if (kind == "pre" && (!NotificationPrefs.prayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE) || !NotificationPrefs.prePrayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE))) return
+        if (kind == "iqama") {
+            val i = req - AdhanNotificationScheduler.REQ_IQAMA_BASE
+            if (NotificationPrefs.prayerEnabled(context, i) && NotificationPrefs.iqamaEnabled(context, i)) AdhanPlayerService.start(context, iqama = true)
+            rescheduleAsync(context)
+            return
+        }
         AdhanNotificationScheduler.ensureChannels(context)
         val channel = when (kind) {
             "azkar" -> AdhanNotificationScheduler.CHANNEL_AZKAR
@@ -75,8 +81,11 @@ class AdhanReceiver : BroadcastReceiver() {
         // تشغيل الأذان كاملاً حتى لو قصّ النظام صوت الإشعار الطويل
 
 
-        // Reschedule the whole day so tomorrow's alarms are set with fresh times
-        val pendingResult = goAsync()
+        rescheduleAsync(context, goAsync())
+    }
+
+    private fun rescheduleAsync(context: Context, existing: PendingResult? = null) {
+        val pendingResult = existing ?: goAsync()
         Thread {
             try {
                 val db = TarteeliDatabase.getDatabase(context)

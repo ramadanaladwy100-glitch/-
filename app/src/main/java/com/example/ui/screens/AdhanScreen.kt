@@ -335,6 +335,48 @@ fun AdhanScreen(
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 1.dp,
+                    modifier = Modifier.testTag("iqama_card")
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text("الإقامة بعد الأذان", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        Text("تسجيل حقيقي للإقامة (حيّ على الصلاة، حيّ على الفلاح) بعد الأذان بمدة تختارها.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        var delay by remember { mutableStateOf(NotificationPrefs.iqamaDelay(context)) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+                            NotificationPrefs.IQAMA_DELAYS.forEach { m ->
+                                FilterChip(
+                                    selected = delay == m,
+                                    onClick = {
+                                        delay = m
+                                        NotificationPrefs.setIqamaDelay(context, m)
+                                        AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders)
+                                    },
+                                    label = { Text("$m د") }
+                                )
+                            }
+                        }
+                        listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").forEachIndexed { pIdx, pName ->
+                            var on by remember { mutableStateOf(NotificationPrefs.iqamaEnabled(context, pIdx)) }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("إقامة $pName")
+                                Switch(
+                                    checked = on,
+                                    onCheckedChange = {
+                                        on = it
+                                        NotificationPrefs.setIqamaEnabled(context, pIdx, it)
+                                        AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders)
+                                    },
+                                    colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 1.dp
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {

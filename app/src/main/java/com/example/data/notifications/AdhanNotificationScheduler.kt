@@ -21,6 +21,7 @@ object AdhanNotificationScheduler {
     const val CHANNEL_AZKAR = "azkar_reminders_v2"
     const val CHANNEL_PRE = "prayer_soon_v1"
     const val REQ_PRE_BASE = 107 // 107..111
+    const val REQ_IQAMA_BASE = 112 // 112..116
     const val ACTION_ALARM = "com.example.action.PRAYER_ALARM"
 
     const val EXTRA_KIND = "kind" // "adhan" or "azkar"
@@ -176,7 +177,7 @@ object AdhanNotificationScheduler {
 
     fun cancelAll(context: Context) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        for (req in 100..111) {
+        for (req in 100..116) {
             am.cancel(alarmPendingIntent(context, req, "x", "", ""))
         }
     }
@@ -222,6 +223,18 @@ object AdhanNotificationScheduler {
                     context,
                     nextOccurrence(p.hour24, p.minute, -NotificationPrefs.PRE_MINUTES),
                     alarmPendingIntent(context, REQ_PRE_BASE + idx, "pre", "صلاة ${p.nameArabic} بعد قليل", "باقي ${NotificationPrefs.PRE_MINUTES} دقايق على أذان ${p.nameArabic}. استعد للصلاة.")
+                )
+            }
+        }
+
+        if (adhanEnabled) {
+            val prayers = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
+            prayers.forEachIndexed { idx, p ->
+                if (!NotificationPrefs.prayerEnabled(context, idx) || !NotificationPrefs.iqamaEnabled(context, idx)) return@forEachIndexed
+                scheduleExact(
+                    context,
+                    nextOccurrence(p.hour24, p.minute, NotificationPrefs.iqamaDelay(context)),
+                    alarmPendingIntent(context, REQ_IQAMA_BASE + idx, "iqama", "إقامة صلاة ${p.nameArabic}", "حيّ على الصلاة، حيّ على الفلاح")
                 )
             }
         }

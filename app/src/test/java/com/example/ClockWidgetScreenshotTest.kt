@@ -60,4 +60,11 @@ class PrePrayerAlarmTest {
         assertFalse(com.example.data.notifications.NotificationPrefs.prePrayerEnabled(app, 2))
         assertTrue(com.example.data.notifications.NotificationPrefs.prePrayerEnabled(app, 1))
     }
+    @Test fun iqama_prefs() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val n = com.example.data.notifications.NotificationPrefs
+        assertEquals(5, n.iqamaDelay(app)); assertTrue(n.iqamaEnabled(app, 0))
+        n.setIqamaDelay(app, 10); assertEquals(10, n.iqamaDelay(app))
+        assertTrue(app.resources.getIdentifier("iqama_makkah", "raw", app.packageName) != 0)
+    }
 }

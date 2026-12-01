@@ -52,6 +52,13 @@ object NotificationPrefs {
     fun prePrayerEnabled(c: Context, index: Int) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("pre_prayer_$index", true)
     fun setPrePrayerEnabled(c: Context, index: Int, enabled: Boolean) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("pre_prayer_$index", enabled).apply()
 
+    /** الإقامة بعد الأذان بعدد دقائق يختاره المستخدم (الافتراضي 5)، لكل صلاة على حدة */
+    val IQAMA_DELAYS = listOf(5, 10, 15, 20, 25)
+    fun iqamaEnabled(c: Context, index: Int) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("iqama_$index", true)
+    fun setIqamaEnabled(c: Context, index: Int, enabled: Boolean) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("iqama_$index", enabled).apply()
+    fun iqamaDelay(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("iqama_delay", 5)
+    fun setIqamaDelay(c: Context, v: Int) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("iqama_delay", v).apply()
+
     private const val KEY_AZKAR = "azkar_reminders_enabled"
 
     fun isAzkarRemindersEnabled(context: Context): Boolean =
