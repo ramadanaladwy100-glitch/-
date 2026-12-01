@@ -1,5 +1,8 @@
 name: App demo video
 on:
+  push:
+    branches: [features-v2]
+    paths: ['demo/**']
   workflow_dispatch:
 jobs:
   demo:
