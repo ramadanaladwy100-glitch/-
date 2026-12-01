@@ -49,7 +49,7 @@ class ClockWidgetScreenshotTest {
         parent.captureRoboImage(filePath = "build/visual/$file")
     }
 
-    @Test fun clock_widget_large() = render(false, "clock-widget.png", 320, 190)
+    @Test fun clock_widget_large() = render(false, "clock-widget.png", 320, 180)
     @Test fun clock_widget_small() = render(true, "clock-widget-small.png", 250, 80)
 }
 
