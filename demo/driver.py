@@ -33,6 +33,12 @@ import os; os.makedirs('shots',exist_ok=True)
 # dismiss first-run dialogs
 for t in ['While using','Allow','السماح','أثناء استخدام','موافق','حسناً','لاحقاً','Skip','تخطي']:
     if find(t): tap(t)
+if find('اسمك إيه'):
+    tap('اسمك'); time.sleep(1); adb('shell','input','text','Ramadan'); time.sleep(1)
+    adb('shell','input','keyevent','KEYCODE_BACK'); time.sleep(1)
+    tap('ابدأ',3); time.sleep(3)
+for t in ['While using','Allow','السماح','أثناء استخدام','موافق','حسناً','لاحقاً','Skip','تخطي']:
+    if find(t): tap(t)
 time.sleep(2); shot('s0_home')
 tap('الأذان',3); time.sleep(2); shot('s1_adhan')
 ok=scroll_to('خيارات التذكير') or scroll_to('إخفاء الخيارات')
