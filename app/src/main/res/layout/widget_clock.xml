@@ -1,18 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/c_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/bg_clock_widget" android:gravity="center" android:orientation="vertical" android:padding="10dp">
+    android:background="@drawable/bg_clock_widget" android:gravity="center" android:orientation="vertical" android:padding="8dp">
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical"
         android:orientation="horizontal" android:layoutDirection="ltr">
-        <AnalogClock android:id="@+id/c_clock" android:layout_width="96dp" android:layout_height="96dp"
+        <AnalogClock android:id="@+id/c_clock" android:layout_width="88dp" android:layout_height="88dp"
             android:dial="@drawable/clock_dial" android:hand_hour="@drawable/clock_hand_hour" android:hand_minute="@drawable/clock_hand_minute" />
         <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:layout_marginStart="10dp" android:gravity="end" android:orientation="vertical" android:layoutDirection="rtl">
             <TextClock android:id="@+id/c_secs" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:format12Hour="h:mm:ss" android:format24Hour="h:mm:ss" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" />
-            <TextClock android:id="@+id/c_date" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:format12Hour="EEEE d MMMM" android:format24Hour="EEEE d MMMM" android:textColor="#F6EBC8" android:textSize="12sp" />
             <TextView android:id="@+id/c_hijri" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:textColor="#E8B93C" android:textSize="12sp" />
             <TextView android:id="@+id/c_next" android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -25,21 +23,21 @@
     </LinearLayout>
 
     <LinearLayout android:id="@+id/c_row" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="8dp" android:orientation="horizontal" android:layoutDirection="rtl">
+        android:layout_marginTop="4dp" android:orientation="horizontal" android:layoutDirection="rtl">
         <TextView android:id="@+id/c_t1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/bg_clock_chip"
-            android:gravity="center" android:minLines="2" android:maxLines="2" android:padding="5dp" android:textColor="#F6EBC8" android:textSize="11sp" />
+            android:gravity="center" android:minLines="2" android:maxLines="2" android:padding="3dp" android:textColor="#F6EBC8" android:textSize="10sp" />
         <TextView android:id="@+id/c_t2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/bg_clock_chip"
-            android:gravity="center" android:minLines="2" android:maxLines="2" android:padding="5dp" android:textColor="#F6EBC8" android:textSize="11sp" />
+            android:gravity="center" android:minLines="2" android:maxLines="2" android:padding="3dp" android:textColor="#F6EBC8" android:textSize="10sp" />
         <TextView android:id="@+id/c_t3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/bg_clock_chip"
-            android:gravity="center" android:minLines="2" android:maxLines="2" android:padding="5dp" android:textColor="#F6EBC8" android:textSize="11sp" />
+            android:gravity="center" android:minLines="2" android:maxLines="2" android:padding="3dp" android:textColor="#F6EBC8" android:textSize="10sp" />
         <TextView android:id="@+id/c_t4" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/bg_clock_chip"
-            android:gravity="center" android:minLines="2" android:maxLines="2" android:padding="5dp" android:textColor="#F6EBC8" android:textSize="11sp" />
+            android:gravity="center" android:minLines="2" android:maxLines="2" android:padding="3dp" android:textColor="#F6EBC8" android:textSize="10sp" />
         <TextView android:id="@+id/c_t5" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:background="@drawable/bg_clock_chip"
-            android:gravity="center" android:minLines="2" android:maxLines="2" android:padding="5dp" android:textColor="#F6EBC8" android:textSize="11sp" />
+            android:gravity="center" android:minLines="2" android:maxLines="2" android:padding="3dp" android:textColor="#F6EBC8" android:textSize="10sp" />
     </LinearLayout>
 </LinearLayout>
