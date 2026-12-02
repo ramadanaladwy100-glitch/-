@@ -15,5 +15,6 @@ sleep 3
 adb pull /sdcard/demo.mp4 demo-out/demo.mp4
 mv shots demo-out/shots 2>/dev/null
 adb shell uiautomator dump /sdcard/ui.xml; adb pull /sdcard/ui.xml demo-out/last-ui.xml
+adb shell dumpsys appwidget | grep -i -A6 "tarteeli" | head -60 > demo-out/appwidget.txt
+adb shell pm query-receivers -a android.appwidget.action.APPWIDGET_UPDATE | grep -i tarteeli >> demo-out/appwidget.txt
 exit 0
-# run 1
