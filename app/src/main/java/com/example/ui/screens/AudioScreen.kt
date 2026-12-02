@@ -40,14 +40,16 @@ import com.example.ui.viewmodel.TarteeliViewModel
 @Composable
 fun AudioScreen(
     viewModel: TarteeliViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    radioOnly: Boolean = false,
+    onBack: (() -> Unit)? = null
 ) {
     val playbackState by viewModel.playbackState.collectAsState()
     val selectedReciter by viewModel.selectedReciter.collectAsState()
     val favoriteTracks by viewModel.favoriteTracks.collectAsState()
     val surahDownloads by viewModel.surahDownloadStates.collectAsState()
 
-    var selectedTab by remember { mutableStateOf(0) } // 0: Radio, 1: Reciters (Egypt & World), 2: Favorites
+    var selectedTab by remember { mutableStateOf(if (radioOnly) 0 else 1) } // 0: Radio, 1: Reciters (Egypt & World), 2: Favorites
     var reciterFilterEgyptian by remember { mutableStateOf<Boolean?>(null) } // null: All, true: Egyptian, false: Islamic World
     var searchSurahText by remember { mutableStateOf("") }
 
@@ -60,28 +62,28 @@ fun AudioScreen(
         TopAppBar(
             title = {
                 Text(
-                    text = "التلاوات وإذاعة القرآن الكريم",
+                    text = if (radioOnly) "الإذاعات" else "القراء والتلاوات",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
+            },
+            navigationIcon = {
+                if (onBack != null) IconButton(onClick = onBack) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = EmeraldPrimary)
+                }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
         )
 
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        if (!radioOnly) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = { viewModel.openMore(MoreSub.RECITERS.name) }) { Text("بحث في كل القراء") }
             TextButton(onClick = { viewModel.openMore(MoreSub.TOOLS.name) }) { Text("مؤقت النوم") }
         }
         // Segmented Tabs: Radio / Reciters / Favorites
-        TabRow(
-            selectedTabIndex = selectedTab,
+        if (!radioOnly) TabRow(
+            selectedTabIndex = selectedTab - 1,
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = EmeraldPrimary
         ) {
-            Tab(
-                selected = selectedTab == 0,
-                onClick = { selectedTab = 0 },
-                text = { Text("البث المباشر (الإذاعات)", fontWeight = FontWeight.Bold) }
-            )
             Tab(
                 selected = selectedTab == 1,
                 onClick = { selectedTab = 1 },

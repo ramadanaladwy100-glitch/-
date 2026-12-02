@@ -27,7 +27,7 @@ enum class AppNavTab(val title: String, val icon: String) {
     HOME("الرئيسية", "home"),
     QURAN("المصحف", "book"),
     HADITH("الحديث والسيرة", "auto_stories"),
-    AUDIO("التلاوات والإذاعة", "radio"),
+    AUDIO("القراء والتلاوات", "radio"),
     ADHAN("الأذان", "campaign"),
     AZKAR("الأذكار والتسبيح", "favorite"),
     COMMUNITY("الأسئلة الدينية", "forum"),
