@@ -37,11 +37,6 @@ class SalawatReceiver : BroadcastReceiver() {
                     selection.removePrefix("builtin:").toIntOrNull()?.takeIf { it in SalawatScheduler.CLIP_RES.indices } ?: (0 until SalawatScheduler.CLIP_RES.size).random()
                 else -> (0 until SalawatScheduler.CLIP_RES.size).random()
             }
-            val channelId = when {
-                mode != SalawatPrefs.SOUND_DEFAULT -> SalawatScheduler.channelFor(mode)
-                useCustom -> SalawatScheduler.CH_CUSTOM
-                else -> SalawatScheduler.clipChannel(clip)
-            }
             val playAudio = mode == SalawatPrefs.SOUND_DEFAULT
             // الصوت دايماً من خدمة مقدمة على قناة المنبه؛ الإشعار نفسه صامت حتى لا يتكرر الصوت
             val channelId = when (mode) {

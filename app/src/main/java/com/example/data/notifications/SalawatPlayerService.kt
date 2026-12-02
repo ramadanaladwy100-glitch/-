@@ -32,7 +32,7 @@ class SalawatPlayerService : Service() {
         val path = intent?.getStringExtra(EXTRA_PATH)
         val res = intent?.getIntExtra(EXTRA_RES, 0) ?: 0
         if (path == null && res == 0) { stopSelf(); return START_NOT_STICKY }
-        val phrase = intent.getStringExtra(EXTRA_PHRASE) ?: "الصلاة على النبي ﷺ"
+        val phrase = intent?.getStringExtra(EXTRA_PHRASE) ?: "الصلاة على النبي ﷺ"
 
         val stopIntent = PendingIntent.getService(
             this, 0,
