@@ -47,6 +47,7 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     TASBEEH("السبحة", "عداد التسبيح", Icons.Default.RadioButtonChecked),
     CALENDAR("التقويم الهجري", "الأشهر والأيام", Icons.Default.CalendarMonth),
     RECITERS("كل القراء", "بحث واستماع وتحميل", Icons.Default.Search),
+    DOWNLOADS("التنزيلات", "السور المحمّلة لكل القرّاء (بدون إنترنت)", Icons.Default.Download),
     RADIO("الإذاعات", "إذاعات القرآن الكريم (بث مباشر)", Icons.Default.Radio),
     SALAWAT("الصلاة على النبي", "تذكير دوري بتسجيلات صوتية", Icons.Default.Favorite),
     ASSISTANT("المساعد", "اسأل وهجيبلك آيات وأحاديث بمصدرها", Icons.Default.Search),

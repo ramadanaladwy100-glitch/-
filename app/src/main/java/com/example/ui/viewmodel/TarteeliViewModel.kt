@@ -549,6 +549,21 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
         downloadManager.download(reciter, surah.number)
     }
 
+    fun downloadedSurahs(): List<com.example.data.download.DownloadedSurah> =
+        downloadManager.listDownloaded { id -> audioRepo.recitersList.firstOrNull { it.id == id }?.name }
+
+    fun playDownloaded(d: com.example.data.download.DownloadedSurah) {
+        val name = QuranDataProvider.surahList.firstOrNull { it.number == d.surahNumber }?.name ?: d.surahNumber.toString()
+        audioManager.playStream(
+            url = d.path,
+            title = "سورة $name",
+            subtitle = d.reciterName,
+            isLiveRadio = false,
+            reciterId = d.reciterId,
+            surahNumber = d.surahNumber
+        )
+    }
+
     fun deleteSurahDownload(reciterId: String, surahNumber: Int) {
         downloadManager.delete(reciterId, surahNumber)
     }

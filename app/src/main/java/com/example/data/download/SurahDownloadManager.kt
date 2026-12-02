@@ -19,6 +19,8 @@ sealed class SurahDownloadStatus {
     data class Failed(val message: String) : SurahDownloadStatus()
 }
 
+data class DownloadedSurah(val reciterId: String, val reciterName: String, val surahNumber: Int, val path: String, val sizeBytes: Long)
+
 class SurahDownloadManager(private val context: Context) {
 
     private val client = OkHttpClient()
@@ -26,6 +28,29 @@ class SurahDownloadManager(private val context: Context) {
 
     private val _statuses = MutableStateFlow<Map<String, SurahDownloadStatus>>(emptyMap())
     val statuses: StateFlow<Map<String, SurahDownloadStatus>> = _statuses.asStateFlow()
+
+    private val namePrefs by lazy { context.getSharedPreferences("surah_dl_names", Context.MODE_PRIVATE) }
+    private fun rememberName(r: Reciter) {
+        val label = if (r.riwayah.isNotBlank() && r.riwayah != "حفص عن عاصم") "${r.name} (${r.riwayah})" else r.name
+        namePrefs.edit().putString(r.id, label).apply()
+    }
+    fun savedName(reciterId: String): String? = namePrefs.getString(reciterId, null)
+
+    /** كل السور المحمّلة لكل القرّاء، من الملفات نفسها، تعمل بدون إنترنت */
+    fun listDownloaded(nameFor: (String) -> String?): List<DownloadedSurah> {
+        val out = mutableListOf<DownloadedSurah>()
+        File(context.filesDir, "surah_audio").listFiles()?.forEach { dir ->
+            if (!dir.isDirectory) return@forEach
+            val rname = savedName(dir.name) ?: nameFor(dir.name) ?: dir.name
+            dir.listFiles()?.forEach { f ->
+                val n = f.nameWithoutExtension.toIntOrNull()
+                if (f.isFile && f.extension == "mp3" && n != null && f.length() > 0) {
+                    out.add(DownloadedSurah(dir.name, rname, n, f.absolutePath, f.length()))
+                }
+            }
+        }
+        return out.sortedWith(compareBy({ it.reciterName }, { it.surahNumber }))
+    }
 
     private fun key(reciterId: String, surahNumber: Int) = "${reciterId}_$surahNumber"
 
@@ -65,6 +90,7 @@ class SurahDownloadManager(private val context: Context) {
             _statuses.value = _statuses.value + (k to SurahDownloadStatus.Downloaded)
             return
         }
+        rememberName(reciter)
         _statuses.value = _statuses.value + (k to SurahDownloadStatus.Downloading(0f))
         scope.launch {
             try {
