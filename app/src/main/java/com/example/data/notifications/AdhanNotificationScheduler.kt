@@ -153,13 +153,16 @@ object AdhanNotificationScheduler {
     }
 
     /** جدولة تنبيه تجريبي بعد [secondsFromNow] ثانية حتى يتأكد المستخدم أن الأذان يعمل */
+    private fun testClockText(at: Long = System.currentTimeMillis()): String =
+        java.text.SimpleDateFormat("h:mm", java.util.Locale.US).format(java.util.Date(at))
+
     fun testNow(context: Context) {
         ensureChannels(context)
         val intent = Intent(context, AdhanReceiver::class.java).apply {
             action = ACTION_ALARM
             putExtra(EXTRA_KIND, "adhan")
             putExtra(EXTRA_TITLE, "تجربة الأذان 🕌")
-            putExtra(EXTRA_BODY, "هكذا سيصلك الأذان عند دخول وقت الصلاة")
+            putExtra(EXTRA_BODY, testClockText())
             putExtra(EXTRA_REQ, 199)
         }
         context.sendBroadcast(intent)
@@ -171,7 +174,7 @@ object AdhanNotificationScheduler {
         scheduleExact(
             context,
             triggerAt,
-            alarmPendingIntent(context, 199, "adhan", "تجربة الأذان 🕌", "هكذا سيصلك الأذان عند دخول وقت الصلاة")
+            alarmPendingIntent(context, 199, "adhan", "تجربة الأذان 🕌", testClockText(triggerAt))
         )
     }
 
