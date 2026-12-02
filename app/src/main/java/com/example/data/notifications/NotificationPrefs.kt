@@ -49,6 +49,8 @@ object NotificationPrefs {
 
     /** تنبيه "الصلاة بعد قليل" قبل الأذان بـ 10 دقائق، لكل صلاة على حدة */
     const val PRE_MINUTES = 10
+    fun preVoiceEnabled(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("pre_voice", true)
+    fun setPreVoiceEnabled(c: Context, on: Boolean) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("pre_voice", on).apply()
     fun prePrayerEnabled(c: Context, index: Int) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("pre_prayer_$index", true)
     fun setPrePrayerEnabled(c: Context, index: Int, enabled: Boolean) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("pre_prayer_$index", enabled).apply()
 

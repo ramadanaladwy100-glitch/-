@@ -20,6 +20,7 @@ object AdhanNotificationScheduler {
     const val CHANNEL_ADHAN_CUSTOM = "adhan_custom_v1"
     const val CHANNEL_AZKAR = "azkar_reminders_v2"
     const val CHANNEL_PRE = "prayer_soon_v1"
+    const val CHANNEL_PRE_VOICE = "prayer_soon_v2"
     const val REQ_PRE_BASE = 107 // 107..111
     const val REQ_IQAMA_BASE = 112 // 112..116
     const val ACTION_ALARM = "com.example.action.PRAYER_ALARM"
@@ -87,6 +88,13 @@ object AdhanNotificationScheduler {
         if (nm.getNotificationChannel(CHANNEL_PRE) == null) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL_PRE, "الصلاة بعد قليل", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "تنبيه قبل الأذان بـ 10 دقائق"
+                enableVibration(true)
+            })
+        }
+        if (nm.getNotificationChannel(CHANNEL_PRE_VOICE) == null) {
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_PRE_VOICE, "الصلاة بعد قليل (بصوت)", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "تنبيه قبل الأذان بـ 10 دقائق، والصوت من تسجيل حقيقي"
+                setSound(null, null)
                 enableVibration(true)
             })
         }

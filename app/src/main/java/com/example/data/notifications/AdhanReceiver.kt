@@ -30,7 +30,7 @@ class AdhanReceiver : BroadcastReceiver() {
         AdhanNotificationScheduler.ensureChannels(context)
         val channel = when (kind) {
             "azkar" -> AdhanNotificationScheduler.CHANNEL_AZKAR
-            "pre" -> AdhanNotificationScheduler.CHANNEL_PRE
+            "pre" -> if (NotificationPrefs.preVoiceEnabled(context)) AdhanNotificationScheduler.CHANNEL_PRE_VOICE else AdhanNotificationScheduler.CHANNEL_PRE
             else -> NotificationPrefs.voiceChannel(context)
         }
 
@@ -60,7 +60,9 @@ class AdhanReceiver : BroadcastReceiver() {
             .setContentTitle(title)
             .setContentText(body)
             .apply {
-                if (kind == "azkar" || kind == "pre") {
+                if (kind == "pre" && NotificationPrefs.preVoiceEnabled(context)) {
+                    setSilent(false)
+                } else if (kind == "azkar" || kind == "pre") {
                     setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)
                 } else if (!NotificationPrefs.isCustomVoiceId(NotificationPrefs.voice(context))) {
                     setSound(NotificationPrefs.soundUri(context))
@@ -73,6 +75,9 @@ class AdhanReceiver : BroadcastReceiver() {
         if (fullScreenPi != null) builder.setFullScreenIntent(fullScreenPi, true)
         val notif = builder.build()
 
+        if (kind == "pre" && NotificationPrefs.preVoiceEnabled(context)) {
+            playPreVoice(context, req - AdhanNotificationScheduler.REQ_PRE_BASE)
+        }
         try {
             NotificationManagerCompat.from(context).notify(req, notif)
         } catch (_: SecurityException) {
@@ -82,6 +87,33 @@ class AdhanReceiver : BroadcastReceiver() {
 
 
         rescheduleAsync(context, goAsync())
+    }
+
+    private fun playPreVoice(context: Context, idx: Int) {
+        val res = when (idx) {
+            0 -> R.raw.pre_soon_fajr
+            1 -> R.raw.pre_soon_dhuhr
+            2 -> R.raw.pre_soon_asr
+            3 -> R.raw.pre_soon_maghrib
+            4 -> R.raw.pre_soon_isha
+            else -> return
+        }
+        try {
+            val mp = android.media.MediaPlayer()
+            val afd = context.resources.openRawResourceFd(res)
+            mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            afd.close()
+            mp.setAudioAttributes(
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build()
+            )
+            mp.setOnCompletionListener { it.release() }
+            mp.setOnErrorListener { m, _, _ -> m.release(); true }
+            mp.prepare()
+            mp.start()
+        } catch (_: Exception) {
+        }
     }
 
     private fun rescheduleAsync(context: Context, existing: PendingResult? = null) {

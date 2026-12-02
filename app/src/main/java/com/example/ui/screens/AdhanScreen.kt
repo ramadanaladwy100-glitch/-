@@ -313,6 +313,15 @@ fun AdhanScreen(
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Text("تنبيه قبل الأذان بـ 10 دقايق", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                         Text("\"صلاة العصر بعد قليل\" وكذلك باقي الصلوات. اختار الصلوات اللي عايزها:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        var preVoice by remember { mutableStateOf(NotificationPrefs.preVoiceEnabled(context)) }
+                        Row(Modifier.fillMaxWidth().testTag("pre_voice_row"), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (preVoice) "الصوت: تسجيل صوتي \"صلاة ... بعد قليل\"" else "الصوت: نغمة الإشعار الافتراضية", fontWeight = FontWeight.Bold)
+                            Switch(
+                                checked = preVoice,
+                                onCheckedChange = { preVoice = it; NotificationPrefs.setPreVoiceEnabled(context, it) },
+                                colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
+                            )
+                        }
                         listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").forEachIndexed { pIdx, pName ->
                             var on by remember { mutableStateOf(NotificationPrefs.prePrayerEnabled(context, pIdx)) }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
