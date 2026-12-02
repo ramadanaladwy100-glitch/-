@@ -139,20 +139,48 @@ fun SalawatSettingsCard() {
                     colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
                 )
             }
+            Spacer(Modifier.height(6.dp))
+        Text("التكرار", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SalawatPrefs.INTERVALS.forEach { m ->
+                FilterChip(
+                    selected = interval == m,
+                    onClick = { interval = m; SalawatPrefs.setIntervalMinutes(ctx, m); apply() },
+                    label = { Text(when (m) { 60 -> "كل ساعة"; 120 -> "كل ساعتين"; 1 -> "كل دقيقة"; 2 -> "كل دقيقتين"; else -> "كل $m دقيقة" }) }
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("الصوت", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("بصوت" to SalawatPrefs.SOUND_DEFAULT, "اهتزاز فقط" to SalawatPrefs.SOUND_VIBRATE, "صامت" to SalawatPrefs.SOUND_SILENT).forEach { (label, mode) ->
+                FilterChip(
+                    selected = sound == mode,
+                    onClick = { sound = mode; SalawatPrefs.setSoundMode(ctx, mode) },
+                    label = { Text(label) }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = { SalawatScheduler.testNow(ctx) },
+            modifier = Modifier.fillMaxWidth().testTag("salawat_test_btn")
+        ) { Text("تجربة التذكير الآن", color = EmeraldPrimary) }
+        OutlinedButton(
+        onClick = {
+            SalawatPrefs.resetDefaults(ctx)
+            enabled = SalawatPrefs.isEnabled(ctx); interval = SalawatPrefs.intervalMinutes(ctx)
+            quiet = SalawatPrefs.quietEnabled(ctx); qStart = SalawatPrefs.quietStartHour(ctx); qEnd = SalawatPrefs.quietEndHour(ctx)
+            sound = SalawatPrefs.soundMode(ctx); phrases = SalawatPrefs.selectedPhrases(ctx); clipSel = SalawatPrefs.clipId(ctx)
+            apply()
+        },
+        modifier = Modifier.fillMaxWidth().testTag("salawat_reset_btn")
+    ) { Text("رجّع الإعدادات الافتراضية") }
             TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("salawat_expand")) {
-                Text(if (expanded) "إخفاء الخيارات" else "خيارات التذكير", color = EmeraldPrimary)
+                Text(if (expanded) "إخفاء الخيارات المتقدمة" else "خيارات متقدمة (التسجيل، ساعات الهدوء، النصوص)", color = EmeraldPrimary)
             }
             if (expanded) {
-                Text("التكرار", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SalawatPrefs.INTERVALS.forEach { m ->
-                        FilterChip(
-                            selected = interval == m,
-                            onClick = { interval = m; SalawatPrefs.setIntervalMinutes(ctx, m); apply() },
-                            label = { Text(when (m) { 60 -> "كل ساعة"; 120 -> "كل ساعتين"; 1 -> "كل دقيقة"; 2 -> "كل دقيقتين"; else -> "كل $m دقيقة" }) }
-                        )
-                    }
-                }
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("ساعات الهدوء (بدون تذكير)", fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
@@ -166,18 +194,6 @@ fun SalawatSettingsCard() {
                     HourStepper("من", qStart) { qStart = it; SalawatPrefs.setQuietStartHour(ctx, it); apply() }
                     HourStepper("إلى", qEnd) { qEnd = it; SalawatPrefs.setQuietEndHour(ctx, it); apply() }
                 }
-                Spacer(Modifier.height(8.dp))
-                Text("الصوت", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("بصوت" to SalawatPrefs.SOUND_DEFAULT, "اهتزاز فقط" to SalawatPrefs.SOUND_VIBRATE, "صامت" to SalawatPrefs.SOUND_SILENT).forEach { (label, mode) ->
-                        FilterChip(
-                            selected = sound == mode,
-                            onClick = { sound = mode; SalawatPrefs.setSoundMode(ctx, mode) },
-                            label = { Text(label) }
-                        )
-                    }
-                }
-
                 // اختيار التسجيل الذي يُشغَّل عند التذكير
                 Spacer(Modifier.height(10.dp))
                 Text("التسجيل", fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.testTag("salawat_clip_header"))
@@ -293,10 +309,6 @@ fun SalawatSettingsCard() {
                         Text(text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     }
                 }
-                OutlinedButton(
-                    onClick = { SalawatScheduler.testNow(ctx) },
-                    modifier = Modifier.fillMaxWidth().testTag("salawat_test_btn")
-                ) { Text("تجربة التذكير الآن", color = EmeraldPrimary) }
                 Spacer(Modifier.height(4.dp))
             }
         }

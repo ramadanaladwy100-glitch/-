@@ -32,6 +32,8 @@ object SalawatPrefs {
 
     private fun p(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    fun resetDefaults(c: Context) = p(c).edit().clear().apply()
+
     fun isEnabled(c: Context) = p(c).getBoolean("enabled", false)
     fun setEnabled(c: Context, v: Boolean) = p(c).edit().putBoolean("enabled", v).apply()
 
