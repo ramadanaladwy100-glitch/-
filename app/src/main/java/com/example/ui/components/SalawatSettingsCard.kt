@@ -129,7 +129,7 @@ fun SalawatSettingsCard() {
                 Column(Modifier.weight(1f)) {
                     Text("تذكير الصلاة على النبي ﷺ", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                     Text(
-                        if (enabled) "كل ${if (interval == 60) "ساعة" else if (interval == 120) "ساعتين" else "$interval دقيقة"}" else "متوقف",
+                        if (enabled) "كل ${if (interval == 60) "ساعة" else if (interval == 120) "ساعتين" else if (interval == 1) "دقيقة" else if (interval == 2) "دقيقتين" else "$interval دقيقة"}" else "متوقف",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -149,7 +149,7 @@ fun SalawatSettingsCard() {
                         FilterChip(
                             selected = interval == m,
                             onClick = { interval = m; SalawatPrefs.setIntervalMinutes(ctx, m); apply() },
-                            label = { Text(when (m) { 60 -> "كل ساعة"; 120 -> "كل ساعتين"; else -> "كل $m دقيقة" }) }
+                            label = { Text(when (m) { 60 -> "كل ساعة"; 120 -> "كل ساعتين"; 1 -> "كل دقيقة"; 2 -> "كل دقيقتين"; else -> "كل $m دقيقة" }) }
                         )
                     }
                 }
