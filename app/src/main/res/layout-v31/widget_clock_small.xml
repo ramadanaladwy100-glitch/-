@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/c_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/bg_clock_widget" android:gravity="center_vertical" android:orientation="horizontal"
+    android:layoutDirection="ltr" android:padding="12dp">
+
+    <AnalogClock android:id="@+id/c_clock" android:layout_width="60dp" android:layout_height="60dp"
+        android:dial="@drawable/clock_dial" android:hand_hour="@drawable/clock_hand_hour" android:hand_minute="@drawable/clock_hand_minute" android:hand_second="@drawable/clock_hand_second" />
+
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:layout_marginStart="12dp" android:gravity="end" android:orientation="vertical" android:layoutDirection="rtl">
+        <TextView android:id="@+id/c_next" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#E8B93C" android:textSize="16sp" android:textStyle="bold" />
+        <Chronometer android:id="@+id/c_count" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#FFFFFF" android:textSize="14sp" />
+        <TextView android:id="@+id/c_hijri" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#F6EBC8" android:textSize="11sp" />
+    </LinearLayout>
+</LinearLayout>
