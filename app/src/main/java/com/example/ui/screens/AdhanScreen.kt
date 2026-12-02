@@ -322,6 +322,16 @@ fun AdhanScreen(
                                 colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
                             )
                         }
+                        var testIdx by remember { mutableStateOf(1) }
+                        Row(Modifier.fillMaxWidth().testTag("pre_test_row"), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").forEachIndexed { i, n ->
+                                FilterChip(selected = testIdx == i, onClick = { testIdx = i }, label = { Text(n, style = MaterialTheme.typography.labelSmall) })
+                            }
+                        }
+                        Button(
+                            onClick = { AdhanNotificationScheduler.testPre(context, testIdx) },
+                            modifier = Modifier.fillMaxWidth().testTag("pre_test_btn")
+                        ) { Text("جرّب التنبيه دلوقتي") }
                         listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").forEachIndexed { pIdx, pName ->
                             var on by remember { mutableStateOf(NotificationPrefs.prePrayerEnabled(context, pIdx)) }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

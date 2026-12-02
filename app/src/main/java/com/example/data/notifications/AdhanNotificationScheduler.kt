@@ -164,6 +164,21 @@ object AdhanNotificationScheduler {
     private fun testClockText(at: Long = System.currentTimeMillis()): String =
         java.text.SimpleDateFormat("h:mm", java.util.Locale.US).format(java.util.Date(at))
 
+    fun testPre(context: Context, idx: Int) {
+        ensureChannels(context)
+        val names = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+        val intent = Intent(context, AdhanReceiver::class.java).apply {
+            action = ACTION_ALARM
+            putExtra(EXTRA_KIND, "pre")
+            putExtra(EXTRA_TITLE, "صلاة ${names[idx]} بعد قليل")
+            putExtra(EXTRA_BODY, "تجربة التنبيه قبل الأذان")
+            putExtra(EXTRA_REQ, REQ_PRE_BASE + idx)
+            putExtra("pre_test", true)
+            putExtra("pre_idx", idx)
+        }
+        context.sendBroadcast(intent)
+    }
+
     fun testNow(context: Context) {
         ensureChannels(context)
         val intent = Intent(context, AdhanReceiver::class.java).apply {

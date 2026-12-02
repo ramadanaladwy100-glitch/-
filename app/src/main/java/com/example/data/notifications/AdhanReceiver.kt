@@ -20,7 +20,9 @@ class AdhanReceiver : BroadcastReceiver() {
         val req = intent.getIntExtra(AdhanNotificationScheduler.EXTRA_REQ, 100)
 
         if (kind == "adhan" && req in 100..104 && !NotificationPrefs.prayerEnabled(context, req - 100)) return
-        if (kind == "pre" && (!NotificationPrefs.prayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE) || !NotificationPrefs.prePrayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE))) return
+        val preTest = kind == "pre" && intent.getBooleanExtra("pre_test", false)
+        val preIdx = if (preTest) intent.getIntExtra("pre_idx", 1) else req - AdhanNotificationScheduler.REQ_PRE_BASE
+        if (kind == "pre" && !preTest && (!NotificationPrefs.prayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE) || !NotificationPrefs.prePrayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE))) return
         if (kind == "iqama") {
             val i = req - AdhanNotificationScheduler.REQ_IQAMA_BASE
             if (NotificationPrefs.prayerEnabled(context, i) && NotificationPrefs.iqamaEnabled(context, i)) AdhanPlayerService.start(context, iqama = true)
@@ -76,7 +78,7 @@ class AdhanReceiver : BroadcastReceiver() {
         val notif = builder.build()
 
         if (kind == "pre" && NotificationPrefs.preVoiceEnabled(context)) {
-            playPreVoice(context, req - AdhanNotificationScheduler.REQ_PRE_BASE)
+            playPreVoice(context, preIdx)
         }
         try {
             NotificationManagerCompat.from(context).notify(req, notif)
