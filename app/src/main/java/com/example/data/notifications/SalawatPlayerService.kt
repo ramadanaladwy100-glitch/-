@@ -46,7 +46,7 @@ class SalawatPlayerService : Service() {
         )
 
         SalawatScheduler.ensureChannels(this)
-        val notification: Notification = NotificationCompat.Builder(this, SalawatScheduler.CH_CUSTOM)
+        val notification: Notification = NotificationCompat.Builder(this, SalawatScheduler.CH_FG)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(phrase)
             .setContentText("اللهم صلِّ وسلم على نبينا محمد ﷺ")
@@ -54,7 +54,10 @@ class SalawatPlayerService : Service() {
             .addAction(0, "إيقاف", stopIntent)
             .setSilent(true)
             .setOngoing(true)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
+            .setShowWhen(false)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .build()
 
         try {

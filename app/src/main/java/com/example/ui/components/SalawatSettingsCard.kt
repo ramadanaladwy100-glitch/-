@@ -165,6 +165,11 @@ fun SalawatSettingsCard() {
             }
         }
 
+        var showNotif by remember { mutableStateOf(SalawatPrefs.showNotification(ctx)) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("إظهار إشعار مع الصوت", fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Switch(checked = showNotif, onCheckedChange = { showNotif = it; SalawatPrefs.setShowNotification(ctx, it) }, colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary))
+        }
         Spacer(Modifier.height(8.dp))
         OutlinedButton(
             onClick = {

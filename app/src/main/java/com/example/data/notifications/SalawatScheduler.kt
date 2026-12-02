@@ -59,6 +59,7 @@ object SalawatScheduler {
         "15 - صل على النبي"
     )
     const val CH_CUSTOM = "salawat_custom_v1"
+    const val CH_FG = "salawat_fg_v1"
     fun clipChannel(i: Int) = "salawat_clip${CLIP_RAW[i]}_v3"
     fun clipUri(context: Context, i: Int): android.net.Uri =
         android.net.Uri.parse("android.resource://${context.packageName}/raw/salawat_${CLIP_RAW[i]}")
@@ -95,6 +96,17 @@ object SalawatScheduler {
                     setSound(null, null)
                     enableVibration(true)
                     vibrationPattern = longArrayOf(0, 250, 150, 250)
+                }
+            )
+        }
+        if (nm.getNotificationChannel(CH_FG) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(CH_FG, "تشغيل الصلاة على النبي (خلفية)", NotificationManager.IMPORTANCE_MIN).apply {
+                    description = "إشعار صامت يظهر ثواني أثناء تشغيل الصوت فقط"
+                    setSound(null, null)
+                    enableVibration(false)
+                    setShowBadge(false)
+                    lockscreenVisibility = android.app.Notification.VISIBILITY_SECRET
                 }
             )
         }

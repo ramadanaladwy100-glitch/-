@@ -34,6 +34,9 @@ object SalawatPrefs {
 
     fun resetDefaults(c: Context) = p(c).edit().clear().apply()
 
+    fun showNotification(c: Context) = p(c).getBoolean("show_notif", false)
+    fun setShowNotification(c: Context, v: Boolean) = p(c).edit().putBoolean("show_notif", v).apply()
+
     fun isEnabled(c: Context) = p(c).getBoolean("enabled", false)
     fun setEnabled(c: Context, v: Boolean) = p(c).edit().putBoolean("enabled", v).apply()
 

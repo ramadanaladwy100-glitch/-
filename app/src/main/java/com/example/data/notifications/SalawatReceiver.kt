@@ -57,8 +57,9 @@ class SalawatReceiver : BroadcastReceiver() {
                     .setVibrate(longArrayOf(0, 250, 150, 250)).setSilent(false)
                 else -> b.setPriority(NotificationCompat.PRIORITY_LOW).setSilent(true)
             }
+            val showIt = mode != SalawatPrefs.SOUND_DEFAULT || SalawatPrefs.showNotification(context)
             try {
-                NotificationManagerCompat.from(context).notify(301, b.build())
+                if (showIt) NotificationManagerCompat.from(context).notify(301, b.build())
                 SalawatDiag.record(context, "notify", "تم")
             } catch (_: SecurityException) {
                 SalawatDiag.record(context, "notify", "مرفوض: صلاحية الإشعارات ناقصة")
