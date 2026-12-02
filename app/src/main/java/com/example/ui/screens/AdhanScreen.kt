@@ -295,7 +295,6 @@ fun AdhanScreen(
                 }
             }
 
-            item { com.example.ui.components.SalawatSettingsCard() }
 
             // Instant adhan test + battery exemption
             item {
