@@ -4,8 +4,8 @@
     android:background="@drawable/bg_clock_widget" android:gravity="center_vertical" android:orientation="horizontal"
     android:layoutDirection="ltr" android:padding="12dp">
 
-    <TextClock android:id="@+id/c_clock" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:format12Hour="h:mm" android:format24Hour="h:mm" android:textColor="#FFFFFF" android:textSize="34sp" android:textStyle="bold" />
+    <AnalogClock android:id="@+id/c_clock" android:layout_width="60dp" android:layout_height="60dp"
+        android:dial="@drawable/clock_dial" android:hand_hour="@drawable/clock_hand_hour" android:hand_minute="@drawable/clock_hand_minute" />
 
     <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
         android:layout_marginStart="12dp" android:gravity="end" android:orientation="vertical" android:layoutDirection="rtl">
