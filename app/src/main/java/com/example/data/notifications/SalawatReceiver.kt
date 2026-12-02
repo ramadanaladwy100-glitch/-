@@ -37,11 +37,17 @@ class SalawatReceiver : BroadcastReceiver() {
                     selection.removePrefix("builtin:").toIntOrNull()?.takeIf { it in SalawatScheduler.CLIP_RES.indices } ?: (0 until SalawatScheduler.CLIP_RES.size).random()
                 else -> (0 until SalawatScheduler.CLIP_RES.size).random()
             }
-            val useCustom = mode == SalawatPrefs.SOUND_DEFAULT && customClip != null
             val channelId = when {
                 mode != SalawatPrefs.SOUND_DEFAULT -> SalawatScheduler.channelFor(mode)
                 useCustom -> SalawatScheduler.CH_CUSTOM
                 else -> SalawatScheduler.clipChannel(clip)
+            }
+            val playAudio = mode == SalawatPrefs.SOUND_DEFAULT
+            // الصوت دايماً من خدمة مقدمة على قناة المنبه؛ الإشعار نفسه صامت حتى لا يتكرر الصوت
+            val channelId = when (mode) {
+                SalawatPrefs.SOUND_VIBRATE -> SalawatScheduler.CH_VIBRATE
+                SalawatPrefs.SOUND_SILENT -> SalawatScheduler.CH_SILENT
+                else -> SalawatScheduler.CH_CUSTOM
             }
             val b = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.mipmap.ic_launcher)
@@ -51,9 +57,6 @@ class SalawatReceiver : BroadcastReceiver() {
                 .setAutoCancel(true)
                 .setContentIntent(contentPi)
             when (mode) {
-                SalawatPrefs.SOUND_DEFAULT ->
-                    if (useCustom) b.setPriority(NotificationCompat.PRIORITY_DEFAULT).setSilent(true)
-                    else b.setPriority(NotificationCompat.PRIORITY_DEFAULT).setSound(SalawatScheduler.clipUri(context, clip))
                 SalawatPrefs.SOUND_VIBRATE -> b.setPriority(NotificationCompat.PRIORITY_LOW)
                     .setVibrate(longArrayOf(0, 250, 150, 250)).setSilent(false)
                 else -> b.setPriority(NotificationCompat.PRIORITY_LOW).setSilent(true)
@@ -62,8 +65,9 @@ class SalawatReceiver : BroadcastReceiver() {
                 NotificationManagerCompat.from(context).notify(301, b.build())
             } catch (_: SecurityException) {
             }
-            if (useCustom && customClip != null) {
-                SalawatPlayerService.start(context, customClip.path, phrase)
+            if (playAudio) {
+                if (customClip != null) SalawatPlayerService.start(context, phrase, path = customClip.path)
+                else SalawatPlayerService.start(context, phrase, res = SalawatScheduler.CLIP_RES[clip])
             }
         }
         if (!test) SalawatScheduler.reschedule(context)

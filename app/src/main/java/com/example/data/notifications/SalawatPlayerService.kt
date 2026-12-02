@@ -29,7 +29,9 @@ class SalawatPlayerService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        val path = intent?.getStringExtra(EXTRA_PATH) ?: run { stopSelf(); return START_NOT_STICKY }
+        val path = intent?.getStringExtra(EXTRA_PATH)
+        val res = intent?.getIntExtra(EXTRA_RES, 0) ?: 0
+        if (path == null && res == 0) { stopSelf(); return START_NOT_STICKY }
         val phrase = intent.getStringExtra(EXTRA_PHRASE) ?: "الصلاة على النبي ﷺ"
 
         val stopIntent = PendingIntent.getService(
@@ -74,11 +76,15 @@ class SalawatPlayerService : Service() {
             mediaPlayer = MediaPlayer().apply {
                 setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setUsage(AudioAttributes.USAGE_ALARM)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build()
                 )
-                setDataSource(path)
+                if (path != null) setDataSource(path) else {
+                    val afd = resources.openRawResourceFd(res)
+                    setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                    afd.close()
+                }
                 isLooping = false
                 setOnCompletionListener {
                     try { it.release() } catch (_: Exception) {}
@@ -111,11 +117,13 @@ class SalawatPlayerService : Service() {
         private const val NOTIF_ID = 7301
         const val ACTION_STOP = "com.example.action.SALAWAT_STOP"
         const val EXTRA_PATH = "path"
+        const val EXTRA_RES = "res"
         const val EXTRA_PHRASE = "phrase"
 
-        fun start(context: Context, path: String, phrase: String): Boolean {
+        fun start(context: Context, phrase: String, path: String? = null, res: Int = 0): Boolean {
             val intent = Intent(context, SalawatPlayerService::class.java).apply {
-                putExtra(EXTRA_PATH, path)
+                if (path != null) putExtra(EXTRA_PATH, path)
+                putExtra(EXTRA_RES, res)
                 putExtra(EXTRA_PHRASE, phrase)
             }
             return try {

@@ -157,11 +157,10 @@ object SalawatScheduler {
     private fun set(context: Context, at: Long, pi: PendingIntent) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         try {
-            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-            } else {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-            }
+            // setAlarmClock: exact, fires in Doze, no SCHEDULE_EXACT_ALARM needed (same as the adhan)
+            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            val show = PendingIntent.getActivity(context, 302, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi)
         } catch (_: Exception) {
             try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) } catch (_: Exception) {}
         }
