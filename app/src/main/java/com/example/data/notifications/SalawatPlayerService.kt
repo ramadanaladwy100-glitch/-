@@ -66,7 +66,9 @@ class SalawatPlayerService : Service() {
             } else {
                 startForeground(NOTIF_ID, notification)
             }
-        } catch (_: Exception) {
+            SalawatDiag.record(this, "fg", "تمام")
+        } catch (e: Exception) {
+            SalawatDiag.record(this, "fg", "فشل: ${e.javaClass.simpleName} ${e.message?.take(80)}")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -91,7 +93,8 @@ class SalawatPlayerService : Service() {
                     mediaPlayer = null
                     stopSelf()
                 }
-                setOnErrorListener { mp, _, _ ->
+                setOnErrorListener { mp, what, extra ->
+                    SalawatDiag.record(this@SalawatPlayerService, "player", "خطأ في المشغّل $what/$extra")
                     try { mp.release() } catch (_: Exception) {}
                     mediaPlayer = null
                     stopSelf()
@@ -99,8 +102,10 @@ class SalawatPlayerService : Service() {
                 }
                 prepare()
                 start()
+                SalawatDiag.record(this@SalawatPlayerService, "player", "بدأ التشغيل")
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            SalawatDiag.record(this, "player", "فشل: ${e.javaClass.simpleName} ${e.message?.take(80)}")
             stopSelf()
         }
 

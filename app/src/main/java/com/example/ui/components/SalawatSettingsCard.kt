@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +51,8 @@ fun SalawatSettingsCard() {
     var phrases by remember { mutableStateOf(SalawatPrefs.selectedPhrases(ctx)) }
     var clipSel by remember { mutableStateOf(SalawatPrefs.clipId(ctx)) }
     var expanded by remember { mutableStateOf(false) }
+    var diagText by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     val manager = remember { SalawatClipManager(ctx) }
     val customClips by manager.clips.collectAsState()
@@ -164,9 +167,25 @@ fun SalawatSettingsCard() {
 
         Spacer(Modifier.height(8.dp))
         OutlinedButton(
-            onClick = { SalawatScheduler.testNow(ctx) },
+            onClick = {
+                com.example.data.notifications.SalawatDiag.clear(ctx)
+                diagText = "بنجرّب..."
+                SalawatScheduler.testNow(ctx)
+                scope.launch { kotlinx.coroutines.delay(2500); diagText = com.example.data.notifications.SalawatDiag.report(ctx) }
+            },
             modifier = Modifier.fillMaxWidth().testTag("salawat_test_btn")
         ) { Text("تجربة التذكير الآن", color = EmeraldPrimary) }
+        Spacer(Modifier.height(6.dp))
+        OutlinedButton(
+            onClick = {
+                com.example.data.notifications.SalawatDiag.clear(ctx)
+                SalawatScheduler.scheduleTest(ctx, 10)
+                diagText = "اقفل الشاشة أو اخرج من التطبيق وانتظر 10 ثواني، بعدين افتح الشاشة دي تاني واضغط 'اعرض النتيجة'."
+            },
+            modifier = Modifier.fillMaxWidth().testTag("salawat_sched_test_btn")
+        ) { Text("تجربة بالجدولة (بعد 10 ثواني)", color = EmeraldPrimary) }
+        TextButton(onClick = { diagText = com.example.data.notifications.SalawatDiag.report(ctx) }) { Text("اعرض النتيجة") }
+        if (diagText != null) Text(diagText!!, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp).testTag("salawat_diag"))
         OutlinedButton(
         onClick = {
             SalawatPrefs.resetDefaults(ctx)

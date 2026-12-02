@@ -13,6 +13,7 @@ import java.util.Calendar
 class SalawatReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val test = intent.getBooleanExtra(SalawatScheduler.EXTRA_TEST, false)
+        SalawatDiag.record(context, "receiver", if (test) "وصل (تجربة)" else "وصل (دوري)")
         if (!test && !SalawatPrefs.isEnabled(context)) return
 
         // never notify during quiet hours (settings may have changed since scheduling)
@@ -58,11 +59,16 @@ class SalawatReceiver : BroadcastReceiver() {
             }
             try {
                 NotificationManagerCompat.from(context).notify(301, b.build())
+                SalawatDiag.record(context, "notify", "تم")
             } catch (_: SecurityException) {
+                SalawatDiag.record(context, "notify", "مرفوض: صلاحية الإشعارات ناقصة")
             }
             if (playAudio) {
-                if (customClip != null) SalawatPlayerService.start(context, phrase, path = customClip.path)
+                val started = if (customClip != null) SalawatPlayerService.start(context, phrase, path = customClip.path)
                 else SalawatPlayerService.start(context, phrase, res = SalawatScheduler.CLIP_RES[clip])
+                SalawatDiag.record(context, "service_start", if (started) "تم الطلب" else "فشل: النظام منع تشغيل الخدمة")
+            } else {
+                SalawatDiag.record(context, "service_start", "لم يُطلب (وضع بدون صوت)")
             }
         }
         if (!test) SalawatScheduler.reschedule(context)

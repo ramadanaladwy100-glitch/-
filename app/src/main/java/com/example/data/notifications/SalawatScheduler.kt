@@ -158,12 +158,21 @@ object SalawatScheduler {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         try {
             // setAlarmClock: exact, fires in Doze, no SCHEDULE_EXACT_ALARM needed (same as the adhan)
-            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            val show = PendingIntent.getActivity(context, 302, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val show = PendingIntent.getActivity(
+                context, 302, Intent(context, com.example.MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi)
-        } catch (_: Exception) {
+            SalawatDiag.record(context, "api", "منبه دقيق (alarm clock)")
+        } catch (e: Exception) {
+            SalawatDiag.record(context, "api", "رجع لمنبه غير دقيق: ${e.javaClass.simpleName}")
             try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) } catch (_: Exception) {}
         }
+    }
+
+    fun isScheduled(context: Context): Boolean {
+        val i = Intent(context, SalawatReceiver::class.java).apply { action = ACTION }
+        return PendingIntent.getBroadcast(context, REQ, i, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE) != null
     }
 
     fun cancel(context: Context) {
@@ -176,7 +185,9 @@ object SalawatScheduler {
         cancel(context)
         if (!SalawatPrefs.isEnabled(context)) return
         ensureChannels(context)
-        set(context, nextTrigger(context), pending(context))
+        val at = nextTrigger(context)
+        set(context, at, pending(context))
+        SalawatDiag.record(context, "next", java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(at)))
     }
 
     fun testNow(context: Context) {
