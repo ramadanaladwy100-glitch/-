@@ -39,6 +39,7 @@ class SalawatReceiver : BroadcastReceiver() {
                 else -> (0 until SalawatScheduler.CLIP_RES.size).random()
             }
             val playAudio = mode == SalawatPrefs.SOUND_DEFAULT
+            SalawatDiag.record(context, "clip", "المختار=$selection، " + (if (customClip != null) "ملف: ${customClip.path} (${java.io.File(customClip.path).length()} بايت)" else "مدمج رقم $clip"))
             // الصوت دايماً من خدمة مقدمة على قناة المنبه؛ الإشعار نفسه صامت حتى لا يتكرر الصوت
             val channelId = when (mode) {
                 SalawatPrefs.SOUND_VIBRATE -> SalawatScheduler.CH_VIBRATE

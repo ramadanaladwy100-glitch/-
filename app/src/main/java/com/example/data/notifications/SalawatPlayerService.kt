@@ -105,7 +105,7 @@ class SalawatPlayerService : Service() {
                 }
                 prepare()
                 start()
-                SalawatDiag.record(this@SalawatPlayerService, "player", "بدأ التشغيل")
+                SalawatDiag.record(this@SalawatPlayerService, "player", "بدأ التشغيل (${duration / 1000.0} ثانية)")
             }
         } catch (e: Exception) {
             SalawatDiag.record(this, "player", "فشل: ${e.javaClass.simpleName} ${e.message?.take(80)}")

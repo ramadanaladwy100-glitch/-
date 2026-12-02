@@ -34,6 +34,7 @@ object SalawatDiag {
         val sb = StringBuilder()
         sb.appendLine("1) وصل التنبيه للتطبيق: ${g("receiver")}")
         sb.appendLine("2) الإشعار: ${g("notify")}")
+        sb.appendLine("   التسجيل: ${g("clip")}")
         sb.appendLine("3) تشغيل خدمة الصوت: ${g("service_start")}")
         sb.appendLine("4) الخدمة اشتغلت: ${g("fg")}")
         sb.appendLine("5) المشغّل: ${g("player")}")
