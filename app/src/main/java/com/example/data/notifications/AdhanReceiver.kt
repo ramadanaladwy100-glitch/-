@@ -98,22 +98,7 @@ class AdhanReceiver : BroadcastReceiver() {
             4 -> R.raw.pre_soon_isha
             else -> return
         }
-        try {
-            val mp = android.media.MediaPlayer()
-            val afd = context.resources.openRawResourceFd(res)
-            mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-            afd.close()
-            mp.setAudioAttributes(
-                android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build()
-            )
-            mp.setOnCompletionListener { it.release() }
-            mp.setOnErrorListener { m, _, _ -> m.release(); true }
-            mp.prepare()
-            mp.start()
-        } catch (_: Exception) {
-        }
+        PreVoiceService.start(context, res)
     }
 
     private fun rescheduleAsync(context: Context, existing: PendingResult? = null) {

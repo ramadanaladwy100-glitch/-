@@ -107,6 +107,10 @@
             android:name=".data.notifications.SalawatPlayerService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <service
+            android:name=".data.notifications.PreVoiceService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
     </application>
 
 </manifest>

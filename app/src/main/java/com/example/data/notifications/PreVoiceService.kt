@@ -1,0 +1,69 @@
+package com.example.data.notifications
+
+import android.app.Notification
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import com.example.R
+
+/** يشغّل تسجيل "صلاة X بعد قليل" في خدمة مقدمة حتى لا تقتل النظام العملية قبل انتهاء الصوت. */
+class PreVoiceService : Service() {
+    private var mp: MediaPlayer? = null
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val res = intent?.getIntExtra(EXTRA_RES, 0) ?: 0
+        if (res == 0) { stopSelf(); return START_NOT_STICKY }
+        AdhanNotificationScheduler.ensureChannels(this)
+        val n: Notification = NotificationCompat.Builder(this, AdhanNotificationScheduler.CHANNEL_PRE_VOICE)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("الصلاة بعد قليل")
+            .setSilent(true)
+            .setOngoing(true)
+            .build()
+        try {
+            if (Build.VERSION.SDK_INT >= 29) ServiceCompat.startForeground(this, NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            else startForeground(NOTIF_ID, n)
+        } catch (_: Exception) { stopSelf(); return START_NOT_STICKY }
+        try {
+            mp?.release()
+            val p = MediaPlayer()
+            mp = p
+            val afd = resources.openRawResourceFd(res)
+            p.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            afd.close()
+            p.setAudioAttributes(
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+            )
+            p.setOnCompletionListener { try { it.release() } catch (_: Exception) {}; mp = null; stopSelf() }
+            p.setOnErrorListener { m, _, _ -> try { m.release() } catch (_: Exception) {}; mp = null; stopSelf(); true }
+            p.prepare()
+            p.start()
+        } catch (_: Exception) { stopSelf() }
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        try { mp?.release() } catch (_: Exception) {}
+        mp = null
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val NOTIF_ID = 7302
+        const val EXTRA_RES = "res"
+        fun start(context: Context, res: Int): Boolean = try {
+            val i = Intent(context, PreVoiceService::class.java).putExtra(EXTRA_RES, res)
+            if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(i) else context.startService(i)
+            true
+        } catch (_: Exception) { false }
+    }
+}
