@@ -113,7 +113,7 @@ class AdhanPlayerService : Service() {
                 }
                 prepare()
                 start()
-                if (iqama) IqamaDiag.record(this, "player", "playing")
+                if (iqama) IqamaDiag.record(this@AdhanPlayerService, "player", "playing")
             }
         } catch (e: Exception) {
             if (iqama) IqamaDiag.record(this, "player", "فشل التشغيل: ${e.javaClass.simpleName} ${e.message}")
