@@ -359,6 +359,16 @@ fun AdhanScreen(
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Text("الإقامة بعد الأذان", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                         Text("تسجيل حقيقي للإقامة (حيّ على الصلاة، حيّ على الفلاح) بعد الأذان بمدة تختارها.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        var iqamaDiag by remember { mutableStateOf<String?>(null) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                            OutlinedButton(onClick = {
+                                com.example.data.notifications.IqamaDiag.clear(context)
+                                com.example.data.notifications.AdhanNotificationScheduler.testIqama(context, 1, 15)
+                                iqamaDiag = "استنى ١٥ ثانية (تقدر تقفل الشاشة)، وبعدين اضغط اعرض النتيجة."
+                            }) { Text("تجربة الإقامة بالجدولة", fontSize = 12.sp) }
+                            TextButton(onClick = { iqamaDiag = com.example.data.notifications.IqamaDiag.report(context) }) { Text("اعرض النتيجة", fontSize = 12.sp) }
+                        }
+                        iqamaDiag?.let { Text(it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("iqama_diag")) }
                         var delay by remember { mutableStateOf(NotificationPrefs.iqamaDelay(context)) }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 6.dp)) {
                             NotificationPrefs.IQAMA_DELAYS.forEach { m ->

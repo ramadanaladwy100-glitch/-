@@ -21,6 +21,9 @@ object AdhanNotificationScheduler {
     const val CHANNEL_AZKAR = "azkar_reminders_v2"
     const val CHANNEL_PRE = "prayer_soon_v1"
     const val CHANNEL_PRE_VOICE = "prayer_soon_v2"
+    // قناة الإقامة: القناة الأولى تحمل صوت التسجيل، والتانية صامتة تُستخدم لما الخدمة تشغّل الصوت
+    const val CHANNEL_IQAMA_SOUND = "iqama_alert_v1"
+    const val CHANNEL_IQAMA_SILENT = "iqama_notice_v1"
     const val REQ_PRE_BASE = 107 // 107..111
     const val REQ_IQAMA_BASE = 112 // 112..116
     const val ACTION_ALARM = "com.example.action.PRAYER_ALARM"
@@ -75,6 +78,30 @@ object AdhanNotificationScheduler {
                     enableVibration(true)
                 })
             }
+        }
+        // قناة الإقامة: صوت التسجيل نفسه، حتى تسمع الإقامة حتى لو تعذّر تشغيل الخدمة
+        val iqamaRes = context.resources.getIdentifier("iqama_makkah", "raw", context.packageName)
+        if (iqamaRes != 0 && nm.getNotificationChannel(CHANNEL_IQAMA_SOUND) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL_IQAMA_SOUND, "الإقامة بعد الأذان", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "تسجيل الإقامة بعد الأذان"
+                    setSound(
+                        Uri.parse("android.resource://${context.packageName}/$iqamaRes"),
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build()
+                    )
+                    enableVibration(true)
+                }
+            )
+        }
+        if (nm.getNotificationChannel(CHANNEL_IQAMA_SILENT) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL_IQAMA_SILENT, "الإقامة (إشعار صامت)", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "إشعار صامت مصاحب لتشغيل تسجيل الإقامة"
+                }
+            )
         }
         // قناة الأصوات المخصصة: صامتة، الصوت الكامل يشغّله AdhanPlayerService من الملف
         if (nm.getNotificationChannel(CHANNEL_ADHAN_CUSTOM) == null) {
@@ -177,6 +204,19 @@ object AdhanNotificationScheduler {
             putExtra("pre_idx", idx)
         }
         context.sendBroadcast(intent)
+    }
+
+    /** تجربة الإقامة بنفس المسار الحقيقي: منبه بعد [secondsFromNow] ثانية ثم نفس المستقبل والخدمة */
+    fun testIqama(context: Context, idx: Int = 1, secondsFromNow: Int = 15) {
+        ensureChannels(context)
+        val names = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+        val triggerAt = System.currentTimeMillis() + secondsFromNow * 1000L
+        IqamaDiag.record(context, "receiver", "test scheduled in ${secondsFromNow}s for ${names[idx]}")
+        scheduleExact(
+            context,
+            triggerAt,
+            alarmPendingIntent(context, REQ_IQAMA_BASE + idx, "iqama", "إقامة صلاة ${names[idx]}", "حيّ على الصلاة، حيّ على الفلاح")
+        )
     }
 
     fun testNow(context: Context) {

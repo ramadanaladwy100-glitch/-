@@ -25,7 +25,36 @@ class AdhanReceiver : BroadcastReceiver() {
         if (kind == "pre" && !preTest && (!NotificationPrefs.prayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE) || !NotificationPrefs.prePrayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE))) return
         if (kind == "iqama") {
             val i = req - AdhanNotificationScheduler.REQ_IQAMA_BASE
-            if (NotificationPrefs.prayerEnabled(context, i) && NotificationPrefs.iqamaEnabled(context, i)) AdhanPlayerService.start(context, iqama = true)
+            IqamaDiag.record(context, "receiver", "fired idx=$i prayer=${NotificationPrefs.prayerEnabled(context, i)} iqama=${NotificationPrefs.iqamaEnabled(context, i)}")
+            if (NotificationPrefs.prayerEnabled(context, i) && NotificationPrefs.iqamaEnabled(context, i)) {
+                AdhanNotificationScheduler.ensureChannels(context)
+                val started = AdhanPlayerService.start(context, iqama = true)
+                IqamaDiag.record(context, "service_start", if (started) "ok" else "فشل تشغيل الخدمة ⚠")
+                val hasClip = context.resources.getIdentifier("iqama_makkah", "raw", context.packageName) != 0
+                if (hasClip) {
+                    // لو الخدمة اشتغلت الصوت منها والإشعار صامت، ولو فشلت الإشعار نفسه بيحمّل الصوت
+                    val channel = if (started) AdhanNotificationScheduler.CHANNEL_IQAMA_SILENT else AdhanNotificationScheduler.CHANNEL_IQAMA_SOUND
+                    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                    val contentPi = PendingIntent.getActivity(
+                        context, req, launch,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    val n = NotificationCompat.Builder(context, channel)
+                        .setSmallIcon(R.mipmap.ic_launcher)
+                        .setContentTitle(title)
+                        .setContentText(body)
+                        .setContentIntent(contentPi)
+                        .setAutoCancel(true)
+                        .setPriority(NotificationCompat.PRIORITY_HIGH)
+                        .build()
+                    try {
+                        NotificationManagerCompat.from(context).notify(req, n)
+                        IqamaDiag.record(context, "notify", "posted on $channel")
+                    } catch (e: SecurityException) {
+                        IqamaDiag.record(context, "notify", "SecurityException: ${e.message}")
+                    }
+                }
+            }
             rescheduleAsync(context)
             return
         }

@@ -44,7 +44,8 @@ class AdhanPlayerService : Service() {
 
         val iqama = intent?.getBooleanExtra(EXTRA_IQAMA, false) == true
         AdhanNotificationScheduler.ensureChannels(this)
-        val notification: Notification = NotificationCompat.Builder(this, NotificationPrefs.voiceChannel(this))
+        val notifChannel = if (iqama) AdhanNotificationScheduler.CHANNEL_IQAMA_SILENT else NotificationPrefs.voiceChannel(this)
+        val notification: Notification = NotificationCompat.Builder(this, notifChannel)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(if (iqama) "الإقامة" else "الأذان")
             .setContentText(if (iqama) "حيّ على الصلاة، حيّ على الفلاح" else "حان الآن وقت الصلاة")
@@ -64,11 +65,13 @@ class AdhanPlayerService : Service() {
             } else {
                 startForeground(NOTIF_ID, notification)
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             // لو تعذر تشغيل الخدمة يبقى صوت الإشعار هو الأساس
+            if (iqama) IqamaDiag.record(this, "fg", "فشل startForeground: ${e.javaClass.simpleName} ${e.message}")
             stopSelf()
             return START_NOT_STICKY
         }
+        if (iqama) IqamaDiag.record(this, "fg", "ok")
 
         try {
             mediaPlayer?.release()
@@ -110,8 +113,10 @@ class AdhanPlayerService : Service() {
                 }
                 prepare()
                 start()
+                if (iqama) IqamaDiag.record(this, "player", "playing")
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (iqama) IqamaDiag.record(this, "player", "فشل التشغيل: ${e.javaClass.simpleName} ${e.message}")
             stopSelf()
         }
 
