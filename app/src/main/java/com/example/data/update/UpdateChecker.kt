@@ -1,0 +1,101 @@
+package com.example.data.update
+
+import android.content.Context
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** A newer public build, read from the small version file in the public download repo. */
+data class UpdateInfo(
+    val versionCode: Int,
+    val versionName: String,
+    val url: String,
+    val notes: String,
+    val sizeMb: Int
+)
+
+/**
+ * Checks the public download repo for a newer build. Only the public (dist) build runs this.
+ * The payload is a few hundred bytes, fetched at most once a day.
+ */
+object UpdateChecker {
+
+    const val VERSION_URL =
+        "https://raw.githubusercontent.com/ramadanaladwy100-glitch/tarteeli-downloads/main/latest.json"
+
+    private const val PREFS = "tarteeli_update"
+    private const val KEY_LAST = "last_check"
+    private const val KEY_SNOOZE = "snooze_until"
+    private const val DAY_MS = 24L * 60L * 60L * 1000L
+    private const val MAX_BYTES = 8192
+
+    fun shouldCheck(c: Context): Boolean {
+        val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (now - p.getLong(KEY_LAST, 0L) < DAY_MS) return false
+        if (now < p.getLong(KEY_SNOOZE, 0L)) return false
+        return true
+    }
+
+    fun markChecked(c: Context) {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putLong(KEY_LAST, System.currentTimeMillis()).apply()
+    }
+
+    fun snooze(c: Context, days: Int = 3) {
+        val until = System.currentTimeMillis() + days * DAY_MS
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putLong(KEY_SNOOZE, until).apply()
+    }
+
+    /** Pure parse so it can be unit-tested without a network. Null means "nothing to offer". */
+    fun parse(json: String, installedVersionCode: Int): UpdateInfo? {
+        if (json.isBlank() || json.length > MAX_BYTES) return null
+        return try {
+            val o = JSONObject(json)
+            val vc = o.optInt("versionCode", 0)
+            val url = o.optString("url", "").trim()
+            if (vc <= installedVersionCode || url.isEmpty() || !url.startsWith("https://")) return null
+            UpdateInfo(
+                versionCode = vc,
+                versionName = o.optString("versionName", ""),
+                url = url,
+                notes = o.optString("notes", ""),
+                sizeMb = o.optInt("sizeMb", 0)
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** One small HTTPS GET. Silent on any failure: no network, timeout, bad payload. */
+    fun fetch(installedVersionCode: Int): UpdateInfo? {
+        var conn: HttpURLConnection? = null
+        return try {
+            val c = (URL(VERSION_URL).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 8000
+                readTimeout = 8000
+                instanceFollowRedirects = true
+                setRequestProperty("Accept", "application/json")
+            }
+            conn = c
+            if (c.responseCode !in 200..299) return null
+            val text = c.inputStream.bufferedReader().use { r ->
+                val sb = StringBuilder()
+                val buf = CharArray(1024)
+                while (sb.length < MAX_BYTES) {
+                    val n = r.read(buf)
+                    if (n <= 0) break
+                    sb.append(buf, 0, n)
+                }
+                sb.toString()
+            }
+            parse(text, installedVersionCode)
+        } catch (_: Exception) {
+            null
+        } finally {
+            try { conn?.disconnect() } catch (_: Exception) {}
+        }
+    }
+}

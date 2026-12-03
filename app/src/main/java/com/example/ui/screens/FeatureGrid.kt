@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.viewmodel.AppNavTab
 import com.example.ui.viewmodel.TarteeliViewModel
 
-private data class Feature(val title: String, val icon: ImageVector, val action: () -> Unit)
+private data class Feature(val title: String, val icon: ImageVector, val publicOk: Boolean = true, val action: () -> Unit)
 @Composable
 fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
     val features = listOf(
@@ -39,7 +39,7 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
         Feature("الحديث والسيرة", Icons.Default.AutoStories) { viewModel.setTab(AppNavTab.HADITH) },
         Feature("الصلاة على النبي ﷺ", Icons.Default.Favorite) { onOpen(MoreSub.SALAWAT) },
         Feature("المساعد", Icons.Default.AutoAwesome) { onOpen(MoreSub.ASSISTANT) },
-        Feature("كتب الحديث PDF", Icons.Default.PictureAsPdf) { onOpen(MoreSub.HADITH_PDF) },
+        Feature("كتب الحديث PDF", Icons.Default.PictureAsPdf, publicOk = false) { onOpen(MoreSub.HADITH_PDF) },
         Feature("القبلة", Icons.Default.Explore) { viewModel.openQibla() },
         Feature("أسماء الله الحسنى", Icons.Default.AutoAwesome) { viewModel.openAsma() },
         Feature("التقويم الهجري", Icons.Default.CalendarMonth) { onOpen(MoreSub.CALENDAR) },
@@ -48,7 +48,7 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
         Feature("الإحصائيات", Icons.Default.BarChart) { viewModel.setTab(AppNavTab.STATS) },
         Feature("الأسئلة الدينية", Icons.Default.QuestionAnswer) { viewModel.setTab(AppNavTab.COMMUNITY) },
         Feature("إعدادات المواقيت", Icons.Default.Tune) { viewModel.openPrayerSettings() }
-    )
+    ).filter { it.publicOk || !com.example.BuildConfig.PUBLIC_BUILD }
     val colors = listOf(Color(0xFF008A67), Color(0xFF286BE0), Color(0xFFC96A00), Color(0xFF8F3CCB), Color(0xFFD43276), Color(0xFF008BA8))
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
         features.chunked(3).forEachIndexed { rowIndex, row ->

@@ -31,10 +31,18 @@ jobs:
         with:
           name: Tarteeli-apk
           path: app/build/outputs/apk/debug/*.apk
+      - name: Build public (dist) APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle :app:assembleDist --no-daemon --no-configuration-cache
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tarteeli-public-apk
+          path: app/build/outputs/apk/dist/*.apk
       - name: Download mushaf visual fixture
         run: mkdir -p /tmp/madinah && curl -fsSL --max-time 120 'https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/050.svg' -o /tmp/madinah/050.svg
       - name: Render feature screenshots
-        run: gradle :app:testDebugUnitTest --tests com.example.GreetingScreenshotTest --tests com.example.TarteeliFeaturesTest --tests "com.example.ClockWidgetScreenshotTest" --tests "com.example.PrePrayerAlarmTest" --tests "com.example.HadithPdfTest" --tests "com.example.AssistantTest" --no-daemon --no-configuration-cache -Proborazzi.test.record=true
+        run: gradle :app:testDebugUnitTest --tests com.example.GreetingScreenshotTest --tests com.example.TarteeliFeaturesTest --tests "com.example.ClockWidgetScreenshotTest" --tests "com.example.PrePrayerAlarmTest" --tests "com.example.HadithPdfTest" --tests "com.example.AssistantTest" --tests "com.example.UpdateCheckTest" --no-daemon --no-configuration-cache -Proborazzi.test.record=true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

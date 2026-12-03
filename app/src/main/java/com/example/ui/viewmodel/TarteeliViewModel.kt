@@ -68,6 +68,28 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     val isAsmaOpen: StateFlow<Boolean> = _isAsmaOpen.asStateFlow()
 
     fun openQibla() { _isQiblaOpen.value = true }
+
+    // ---- Update check (public distribution build only) ----
+    private val _updateInfo = MutableStateFlow<com.example.data.update.UpdateInfo?>(null)
+    val updateInfo: StateFlow<com.example.data.update.UpdateInfo?> = _updateInfo.asStateFlow()
+
+    fun checkForUpdate() {
+        if (!com.example.BuildConfig.PUBLIC_BUILD) return
+        val app = getApplication<Application>()
+        if (!com.example.data.update.UpdateChecker.shouldCheck(app)) return
+        viewModelScope.launch {
+            com.example.data.update.UpdateChecker.markChecked(app)
+            val info = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.example.data.update.UpdateChecker.fetch(com.example.BuildConfig.VERSION_CODE)
+            }
+            if (info != null) _updateInfo.value = info
+        }
+    }
+
+    fun dismissUpdate() {
+        com.example.data.update.UpdateChecker.snooze(getApplication())
+        _updateInfo.value = null
+    }
     fun closeQibla() { _isQiblaOpen.value = false }
     fun openAsma() { _isAsmaOpen.value = true }
     fun closeAsma() { _isAsmaOpen.value = false }

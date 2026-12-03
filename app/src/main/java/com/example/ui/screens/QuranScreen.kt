@@ -58,7 +58,8 @@ fun QuranScreen(
     var showSearchDialog by remember { mutableStateOf(false) }
     var showJumpPageDialog by remember { mutableStateOf(false) }
     var selectedIndexTab by remember { mutableStateOf(0) } // 0: Surahs, 1: Juz, 2: Bookmarks
-    var pdfMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+    // The illustrated (CDN) mushaf is not part of the public build until its licensing is cleared.
+    var pdfMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(!com.example.BuildConfig.PUBLIC_BUILD) }
 
     // Text-mode read-aloud (per-ayah) + current-verse highlight
     val context = LocalContext.current
@@ -147,15 +148,17 @@ fun QuranScreen(
                 },
                 actions = {
                     // Mushaf PDF Mode Toggle (المصحف المصوَّر)
-                    IconButton(
-                        onClick = { pdfMode = !pdfMode },
-                        modifier = Modifier.testTag("mushaf_pdf_toggle")
-                    ) {
-                        Icon(
-                            imageVector = if (pdfMode) Icons.Default.AutoStories else Icons.Default.PictureAsPdf,
-                            contentDescription = if (pdfMode) "العودة للمصحف النصي" else "المصحف المصوَّر PDF",
-                            tint = if (pdfMode) GoldAccent else EmeraldPrimary
-                        )
+                    if (!com.example.BuildConfig.PUBLIC_BUILD) {
+                        IconButton(
+                            onClick = { pdfMode = !pdfMode },
+                            modifier = Modifier.testTag("mushaf_pdf_toggle")
+                        ) {
+                            Icon(
+                                imageVector = if (pdfMode) Icons.Default.AutoStories else Icons.Default.PictureAsPdf,
+                                contentDescription = if (pdfMode) "العودة للمصحف النصي" else "المصحف المصوَّر PDF",
+                                tint = if (pdfMode) GoldAccent else EmeraldPrimary
+                            )
+                        }
                     }
 
                     if (!pdfMode) {

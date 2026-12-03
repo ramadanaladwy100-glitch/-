@@ -80,7 +80,10 @@ class AdhanPlayerService : Service() {
                         .build()
                 )
                 if (iqama) {
-                    setDataSource(this@AdhanPlayerService, android.net.Uri.parse("android.resource://$packageName/${R.raw.iqama_makkah}"))
+                    // The iqama clip ships only in the private builds; fall back to the adhan sound if absent.
+                    val iqamaRes = this@AdhanPlayerService.resources.getIdentifier("iqama_makkah", "raw", this@AdhanPlayerService.packageName)
+                    val resId = if (iqamaRes != 0) iqamaRes else NotificationPrefs.voiceRaw(this@AdhanPlayerService)
+                    setDataSource(this@AdhanPlayerService, android.net.Uri.parse("android.resource://$packageName/$resId"))
                 } else {
                 val selectedVoice = NotificationPrefs.voice(this@AdhanPlayerService)
                 val custom = NotificationPrefs.customVoice(this@AdhanPlayerService, selectedVoice)

@@ -20,6 +20,9 @@ android {
     versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1) + 100
     versionName = "2.0"
 
+    // true only in the public distribution build (dist): hides features whose licensing is not cleared
+    buildConfigField("boolean", "PUBLIC_BUILD", "false")
+
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
@@ -55,6 +58,15 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug { signingConfig = signingConfigs.getByName("debugConfig") }
+    // Public distribution build. Same applicationId, same fixed signing key and the same
+    // versionCode scheme as debug, so it installs over an existing copy and updates in place.
+    // Not debuggable, and it does not see src/debug (so the uncleared iqama clip is not packaged).
+    create("dist") {
+      initWith(getByName("debug"))
+      isDebuggable = false
+      signingConfig = signingConfigs.getByName("debugConfig")
+      buildConfigField("boolean", "PUBLIC_BUILD", "true")
+    }
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11

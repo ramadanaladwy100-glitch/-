@@ -257,6 +257,7 @@ object AdhanNotificationScheduler {
             val prayers = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
             prayers.forEachIndexed { idx, p ->
                 if (!NotificationPrefs.prayerEnabled(context, idx) || !NotificationPrefs.iqamaEnabled(context, idx)) return@forEachIndexed
+                if (context.resources.getIdentifier("iqama_makkah", "raw", context.packageName) == 0) return@forEachIndexed
                 scheduleExact(
                     context,
                     nextOccurrence(p.hour24, p.minute, NotificationPrefs.iqamaDelay(context)),

@@ -61,6 +61,7 @@ fun HomeScreen(
     val tasbeehPreset by viewModel.activeTasbeehPreset.collectAsState()
     val tasbeehCount by viewModel.currentTasbeehCount.collectAsState()
     val playbackState by viewModel.playbackState.collectAsState()
+    val updateInfo by viewModel.updateInfo.collectAsState()
 
     LazyColumn(
         modifier = modifier
@@ -76,6 +77,21 @@ fun HomeScreen(
                 Text(if (name.isBlank()) "أهلاً بك في ترتيلي" else "أهلاً يا $name", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = EmeraldPrimary)
                 Text(prayerData.hijriDateFormatted, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
             }
+        }
+        item {
+            val upd = updateInfo
+            if (upd != null) UpdateCard(
+                info = upd,
+                onDownload = {
+                    try {
+                        context.startActivity(
+                            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(upd.url))
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    } catch (_: Exception) {}
+                },
+                onDismiss = { viewModel.dismissUpdate() }
+            )
         }
         // 5 Prayer Times Card
         item {
@@ -707,6 +723,44 @@ private fun QuickShortcutItem(
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateCard(
+    info: com.example.data.update.UpdateInfo,
+    onDownload: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = GoldAccent.copy(alpha = 0.16f)),
+        modifier = Modifier.fillMaxWidth().testTag("update_card")
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Text(
+                "تحديث جديد متاح (نسخة ${info.versionCode})",
+                fontWeight = FontWeight.Bold,
+                color = EmeraldPrimary,
+                fontSize = 15.sp
+            )
+            if (info.notes.isNotBlank()) {
+                Text(
+                    info.notes,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(onClick = onDismiss) { Text("لاحقًا") }
+                Spacer(Modifier.width(6.dp))
+                Button(onClick = onDownload) { Text("تحميل") }
             }
         }
     }

@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
         try { com.example.data.notifications.SalawatScheduler.reschedule(this) } catch (_: Exception) {}
         try { com.example.data.more.ReminderScheduler.rescheduleAll(this) } catch (_: Exception) {}
         com.example.data.quran.QuranSurahTextProvider.init(this)
+        try { viewModel.checkForUpdate() } catch (_: Exception) {}
         try { intent?.getStringExtra("open_tab")?.let { viewModel.setTab(com.example.ui.viewmodel.AppNavTab.valueOf(it)) } } catch (_: Exception) {}
         enableEdgeToEdge()
         requestNotificationPermissionIfNeeded()
@@ -251,7 +252,9 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
         MoreSub.RADIO -> AudioScreen(viewModel = viewModel, radioOnly = true, onBack = { viewModel.openMore(null) })
         MoreSub.SALAWAT -> SalawatScreen(onBack = { viewModel.openMore(null) })
         MoreSub.ASSISTANT -> AssistantScreen(onBack = { viewModel.openMore(null) })
-        MoreSub.HADITH_PDF -> HadithPdfScreen(onBack = { viewModel.openMore(null) })
+        MoreSub.HADITH_PDF -> if (com.example.BuildConfig.PUBLIC_BUILD) {
+            Text("كتب الحديث PDF مش متاحة في النسخة العامة.", modifier = Modifier.padding(24.dp))
+        } else HadithPdfScreen(onBack = { viewModel.openMore(null) })
         MoreSub.TOOLS -> ReaderToolsScreen(viewModel, onBack = { viewModel.openMore(null) })
     }
 }
