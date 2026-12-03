@@ -360,6 +360,39 @@ fun AdhanScreen(
                         Text("الإقامة بعد الأذان", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                         Text("تسجيل حقيقي للإقامة (حيّ على الصلاة، حيّ على الفلاح) بعد الأذان بمدة تختارها.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         var iqamaDiag by remember { mutableStateOf<String?>(null) }
+                        var iqamaCustom by remember { mutableStateOf(NotificationPrefs.iqamaCustomPath(context)) }
+                        val iqamaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                            if (uri != null) {
+                                try {
+                                    val dst = java.io.File(context.filesDir, "iqama_custom.mp3")
+                                    context.contentResolver.openInputStream(uri)?.use { input ->
+                                        dst.outputStream().use { out -> input.copyTo(out) }
+                                    }
+                                    NotificationPrefs.setIqamaCustomPath(context, dst.absolutePath)
+                                    iqamaCustom = dst.absolutePath
+                                    iqamaDiag = "تم اختيار صوت الإقامة من الجهاز (${dst.length() / 1024} كيلو)"
+                                } catch (e: Exception) {
+                                    iqamaDiag = "تعذر نسخ الملف: ${e.javaClass.simpleName}"
+                                }
+                            }
+                        }
+                        Text(
+                            if (iqamaCustom != null) "صوت الإقامة: ملف من جهازك" else "صوت الإقامة: التسجيل المدمج",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = EmeraldPrimary,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.testTag("iqama_source_label")
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 2.dp)) {
+                            OutlinedButton(onClick = { iqamaPicker.launch(arrayOf("audio/*")) }, modifier = Modifier.testTag("iqama_pick_btn")) {
+                                Text("صوت الإقامة من الجهاز", fontSize = 12.sp)
+                            }
+                            if (iqamaCustom != null) TextButton(onClick = {
+                                NotificationPrefs.setIqamaCustomPath(context, null)
+                                iqamaCustom = null
+                                iqamaDiag = "رجعنا للتسجيل المدمج"
+                            }) { Text("استخدام المدمج", fontSize = 12.sp) }
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
                             OutlinedButton(onClick = {
                                 com.example.data.notifications.IqamaDiag.clear(context)

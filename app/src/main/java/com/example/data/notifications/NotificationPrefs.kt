@@ -61,6 +61,15 @@ object NotificationPrefs {
     fun iqamaDelay(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("iqama_delay", 5)
     fun setIqamaDelay(c: Context, v: Int) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("iqama_delay", v).apply()
 
+    /** صوت إقامة اختاره المستخدم من جهاز ه (مسار الملف داخل مساحة التطبيق)، أو null للتسجيل المدمج */
+    fun iqamaCustomPath(c: Context): String? = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("iqama_custom_path", null)
+
+    fun setIqamaCustomPath(c: Context, path: String?) {
+        val e = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        if (path == null) e.remove("iqama_custom_path") else e.putString("iqama_custom_path", path)
+        e.apply()
+    }
+
     private const val KEY_AZKAR = "azkar_reminders_enabled"
 
     fun isAzkarRemindersEnabled(context: Context): Boolean =

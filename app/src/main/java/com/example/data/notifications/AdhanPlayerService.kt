@@ -83,10 +83,18 @@ class AdhanPlayerService : Service() {
                         .build()
                 )
                 if (iqama) {
-                    // The iqama clip ships only in the private builds; fall back to the adhan sound if absent.
-                    val iqamaRes = this@AdhanPlayerService.resources.getIdentifier("iqama_makkah", "raw", this@AdhanPlayerService.packageName)
-                    val resId = if (iqamaRes != 0) iqamaRes else NotificationPrefs.voiceRaw(this@AdhanPlayerService)
-                    setDataSource(this@AdhanPlayerService, android.net.Uri.parse("android.resource://$packageName/$resId"))
+                    // صوت الإقامة: ملف اختاره المستخدم من جهازه، وإلا التسجيل المدمج، وإلا صوت الأذان
+                    val customPath = NotificationPrefs.iqamaCustomPath(this@AdhanPlayerService)
+                    val customFile = if (customPath != null) java.io.File(customPath) else null
+                    if (customFile != null && customFile.exists() && customFile.length() > 1000) {
+                        setDataSource(customFile.absolutePath)
+                        IqamaDiag.record(this@AdhanPlayerService, "clip", "custom ${customFile.name} ${customFile.length() / 1024}KB")
+                    } else {
+                        val iqamaRes = this@AdhanPlayerService.resources.getIdentifier("iqama_makkah", "raw", this@AdhanPlayerService.packageName)
+                        val resId = if (iqamaRes != 0) iqamaRes else NotificationPrefs.voiceRaw(this@AdhanPlayerService)
+                        setDataSource(this@AdhanPlayerService, android.net.Uri.parse("android.resource://$packageName/$resId"))
+                        IqamaDiag.record(this@AdhanPlayerService, "clip", if (iqamaRes != 0) "built-in" else "adhan fallback")
+                    }
                 } else {
                 val selectedVoice = NotificationPrefs.voice(this@AdhanPlayerService)
                 val custom = NotificationPrefs.customVoice(this@AdhanPlayerService, selectedVoice)

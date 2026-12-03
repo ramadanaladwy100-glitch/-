@@ -36,6 +36,7 @@ object IqamaDiag {
         sb.appendLine("0) تسجيل الإقامة في التطبيق: ${if (hasClip) "موجود" else "غير موجود ⚠"}")
         sb.appendLine("1) وصل التنبيه للتطبيق: ${g("receiver")}")
         sb.appendLine("2) الإشعار: ${g("notify")}")
+        sb.appendLine("2ب) الصوت المستخدم: ${g("clip")}")
         sb.appendLine("3) تشغيل خدمة الصوت: ${g("service_start")}")
         sb.appendLine("4) الخدمة اشتغلت: ${g("fg")}")
         sb.appendLine("5) المشغّل: ${g("player")}")
