@@ -25,6 +25,7 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
         Feature("المصحف", Icons.Default.MenuBook) { viewModel.setTab(AppNavTab.QURAN) },
         Feature("مواقيت الصلاة", Icons.Default.Schedule) { viewModel.setTab(AppNavTab.ADHAN) },
         Feature("الأذان", Icons.Default.Campaign) { viewModel.setTab(AppNavTab.ADHAN) },
+        Feature("مسجل الصوت", Icons.Default.Mic) { onOpen(MoreSub.RECORDER) },
         Feature("التنزيلات", Icons.Default.Download) { onOpen(MoreSub.DOWNLOADS) },
         Feature("الإذاعات", Icons.Default.Radio) { onOpen(MoreSub.RADIO) },
         Feature("القراء والتلاوات", Icons.Default.Headphones) { viewModel.setTab(AppNavTab.AUDIO) },

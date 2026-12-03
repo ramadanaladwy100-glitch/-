@@ -248,6 +248,7 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
         MoreSub.TASBEEH -> TasbeehFullScreen(viewModel, onBack = { viewModel.openMore(null) })
         MoreSub.CALENDAR -> HijriCalendarScreen(onBack = { viewModel.openMore(null) })
         MoreSub.RECITERS -> OnlineRecitersScreen(viewModel, onBack = { viewModel.openMore(null) })
+        MoreSub.RECORDER -> RecorderScreen(onBack = { viewModel.openMore(null) })
         MoreSub.DOWNLOADS -> DownloadsScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
         MoreSub.RADIO -> AudioScreen(viewModel = viewModel, radioOnly = true, onBack = { viewModel.openMore(null) })
         MoreSub.SALAWAT -> SalawatScreen(onBack = { viewModel.openMore(null) })

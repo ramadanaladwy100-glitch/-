@@ -54,6 +54,12 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/home.png")
   }
+  @Test fun recorder_screenshot() {
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { RecorderScreen({}) } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/recorder.png")
+  }
   @Test fun reader_tools_screenshot() {
     val vm = TarteeliViewModel(ApplicationProvider.getApplicationContext<Application>())
     composeTestRule.setContent { MyApplicationTheme {
