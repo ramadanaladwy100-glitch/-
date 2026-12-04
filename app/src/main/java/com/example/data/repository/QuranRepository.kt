@@ -132,7 +132,7 @@ class QuranRepository(private val dao: TarteeliDao) {
                 currentPagesRead = 0,
                 totalPages = 604,
                 startDate = System.currentTimeMillis(),
-                targetDays = targetDays,
+                targetDays = targetDays.coerceAtLeast(1),
                 isCompleted = false
             )
         )

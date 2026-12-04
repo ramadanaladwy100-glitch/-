@@ -255,7 +255,7 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
         var customDays by remember { mutableStateOf("") }
         Text("ابدأ ختمة جديدة", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(3, 5, 7, 10, 15, 30).forEach { d ->
+            listOf(1, 3, 5, 7, 10, 15, 30).forEach { d ->
                 FilterChip(
                     selected = false,
                     onClick = { viewModel.createKhatma("ختمة ${khatmat.size + 1}", d) },
@@ -272,15 +272,16 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
             OutlinedTextField(
                 value = customDays,
                 onValueChange = { customDays = it.filter { ch -> ch.isDigit() }.take(3) },
-                label = { Text("عدد الأيام", fontSize = 12.sp) },
+                label = { Text("عدد الأيام (١ أو أكتر)", fontSize = 11.sp) },
                 singleLine = true,
                 modifier = Modifier.width(120.dp).testTag("khatma_days_input"),
                 shape = RoundedCornerShape(12.dp)
             )
             Button(
                 onClick = {
+                    // أي عدد أيام من ١ وطالع، مفيش حد أدنى غير ١
                     val d = customDays.toIntOrNull() ?: 0
-                    if (d in 1..365) {
+                    if (d >= 1) {
                         viewModel.createKhatma("ختمة ${khatmat.size + 1}", d)
                         customDays = ""
                     }
