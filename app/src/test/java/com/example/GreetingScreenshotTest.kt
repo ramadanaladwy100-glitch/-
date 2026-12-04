@@ -149,10 +149,9 @@ class GreetingScreenshotTest {
     composeTestRule.setContent { MyApplicationTheme {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { com.example.ui.screens.QuranScreen(vm) } }
     } }
-    composeTestRule.onNodeWithTag("mushaf_pdf_toggle").performClick()
     composeTestRule.waitForIdle()
-    Thread.sleep(1500)
-    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-text-screen.png")
+    Thread.sleep(2500)
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-fullpage.png")
   }
   @Test fun tasbeeh_screenshot() {
     val preset = com.example.data.model.TasbeehPreset(

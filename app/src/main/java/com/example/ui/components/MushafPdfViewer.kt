@@ -197,12 +197,6 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
     }
 
     var uiVisible by remember { mutableStateOf(true) }
-    LaunchedEffect(uiVisible) {
-        if (uiVisible) {
-            kotlinx.coroutines.delay(4500)
-            uiVisible = false
-        }
-    }
     var showIndexDialog by remember { mutableStateOf(false) }
     var showBookmarksDialog by remember { mutableStateOf(false) }
     var showJumpDialog by remember { mutableStateOf(false) }
