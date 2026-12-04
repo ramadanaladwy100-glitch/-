@@ -328,7 +328,7 @@ object AdhanNotificationScheduler {
                     alarmPendingIntent(
                         context, 100 + idx, "adhan",
                         "حان الآن وقت صلاة ${p.nameArabic}",
-                        "حيّ على الصلاة، حيّ على الفلاح. قال ﷺ: «الصلاة على وقتها» (متفق عليه)",
+                        "حيّ على الصلاة، حيّ على الفلاح",
                         clock = clockOf(p.hour24, p.minute),
                         prayer = p.nameArabic
                     )

@@ -53,6 +53,15 @@ class AdhanAlertActivity : ComponentActivity() {
         val prayerName = intent.getStringExtra(EXTRA_PRAYER_NAME) ?: "الصلاة"
         val prayerTime = intent.getStringExtra(EXTRA_PRAYER_TIME) ?: ""
 
+        // لو الصوت شغال من الخدمة، نشيل إشعار الأذان عشان ما يطلعش كارت فوق الشاشة الكاملة.
+        // لو الصوت نفسه جاي من الإشعار، بنسيبه في حاله.
+        if (intent.getBooleanExtra(EXTRA_AUDIO_IN_SERVICE, false)) {
+            try {
+                val nm = androidx.core.app.NotificationManagerCompat.from(this)
+                for (id in 100..104) nm.cancel(id)
+            } catch (_: Exception) {}
+        }
+
         setContent {
             MyApplicationTheme(darkTheme = true) {
                 AdhanAlertContent(
@@ -94,6 +103,9 @@ class AdhanAlertActivity : ComponentActivity() {
     companion object {
         const val EXTRA_PRAYER_NAME = "prayer_name"
         const val EXTRA_PRAYER_TIME = "prayer_time"
+
+        /** الصوت شغال من الخدمة، فممكن نشيل إشعار الأذان من غير ما نقطع الصوت */
+        const val EXTRA_AUDIO_IN_SERVICE = "audio_in_service"
     }
 }
 

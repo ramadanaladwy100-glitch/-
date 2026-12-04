@@ -67,6 +67,9 @@ class AdhanReceiver : BroadcastReceiver() {
         }
 
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        // الصوت بيشتغل من الخدمة قبل الإشعار، عشان لو الشاشة الكاملة ظهرت نقدر نشيل الإشعار
+        // من غير ما نقطع الأذان
+        val foregroundAudio = kind == "adhan" && AdhanPlayerService.start(context)
         var fullScreenPi: PendingIntent? = null
         if (kind == "adhan" && NotificationPrefs.isFullScreenAdhanEnabled(context)) {
             val alertIntent = Intent(context, com.example.ui.screens.AdhanAlertActivity::class.java).apply {
@@ -79,6 +82,7 @@ class AdhanReceiver : BroadcastReceiver() {
                     prayerShort.ifBlank { title.removePrefix("حان الآن وقت صلاة ").trim() }
                 )
                 putExtra(com.example.ui.screens.AdhanAlertActivity.EXTRA_PRAYER_TIME, clock)
+                putExtra(com.example.ui.screens.AdhanAlertActivity.EXTRA_AUDIO_IN_SERVICE, foregroundAudio)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             fullScreenPi = PendingIntent.getActivity(
@@ -103,7 +107,6 @@ class AdhanReceiver : BroadcastReceiver() {
         )
 
         // One audio path: full foreground playback when allowed; channel sound as fallback.
-        val foregroundAudio = kind == "adhan" && AdhanPlayerService.start(context)
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
