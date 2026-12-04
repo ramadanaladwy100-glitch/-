@@ -236,6 +236,14 @@ fun QuranScreen(
         ) {
             if (pdfMode) {
                 val dlStates by viewModel.surahDownloadStates.collectAsState()
+                val jumpPage by viewModel.mushafJumpPage.collectAsState()
+                LaunchedEffect(jumpPage) {
+                    val p = jumpPage ?: return@LaunchedEffect
+                    pdfMode = true
+                    context.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE)
+                        .edit().putInt("last_page", p).apply()
+                    viewModel.consumeMushafJump()
+                }
                 MushafPdfViewer(
                     manager = viewModel.mushafManager,
                     modifier = Modifier.fillMaxSize(),
@@ -249,7 +257,8 @@ fun QuranScreen(
                     downloadProgress = { folder, surah ->
                         val id = viewModel.reciterIdForAyahFolder(folder)
                         (dlStates[id + "_" + surah] as? com.example.data.download.SurahDownloadStatus.Downloading)?.progress
-                    }
+                    },
+                    jumpToPage = jumpPage
                 )
             } else {
             // Horizontal Real Page Turning Book Pager

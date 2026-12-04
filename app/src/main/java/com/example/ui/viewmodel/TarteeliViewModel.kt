@@ -102,6 +102,17 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     private val _moreDestination = MutableStateFlow<String?>(null)
     val moreDestination: StateFlow<String?> = _moreDestination.asStateFlow()
     fun openMore(name: String?) { _moreDestination.value = name; _currentTab.value = AppNavTab.MORE }
+
+    // فتح المصحف على صفحة معينة (من الختمة أو الورد)
+    private val _mushafJumpPage = MutableStateFlow<Int?>(null)
+    val mushafJumpPage: StateFlow<Int?> = _mushafJumpPage.asStateFlow()
+
+    fun openMushafAtPage(page: Int) {
+        _mushafJumpPage.value = page.coerceIn(1, 604)
+        _currentTab.value = AppNavTab.QURAN
+    }
+
+    fun consumeMushafJump() { _mushafJumpPage.value = null }
     private var sleepJob: kotlinx.coroutines.Job? = null
     private val _sleepMinutes = MutableStateFlow(0)
     val sleepMinutes: StateFlow<Int> = _sleepMinutes.asStateFlow()

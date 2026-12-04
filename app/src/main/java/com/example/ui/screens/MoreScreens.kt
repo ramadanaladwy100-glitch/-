@@ -199,13 +199,94 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                             OutlinedButton(onClick = { viewModel.updateKhatmaPages(k, (k.currentPagesRead + 5).coerceAtMost(k.totalPages)) }) { Text("+5") }
                             OutlinedButton(onClick = { viewModel.updateKhatmaPages(k, (k.currentPagesRead - 1).coerceAtLeast(0)) }) { Text("-1") }
                         }
+
+                        // خطة يوم بيوم: كل يوم وورده، والضغط عليه يفتح المصحف على أول صفحة فيه
+                        val perDay = ((k.totalPages + k.targetDays - 1) / k.targetDays.coerceAtLeast(1)).coerceAtLeast(1)
+                        Text(
+                            "ورد كل يوم: $perDay صفحة",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 10.dp)
+                        )
+                        val fmt = java.text.SimpleDateFormat("d MMM", java.util.Locale("ar"))
+                        (1..k.targetDays).forEach { d ->
+                            val startPage = ((d - 1) * perDay + 1).coerceIn(1, k.totalPages)
+                            val endPage = (d * perDay).coerceIn(startPage, k.totalPages)
+                            val done = k.currentPagesRead >= endPage
+                            val isToday = !done && k.currentPagesRead >= startPage - 1
+                            val date = fmt.format(java.util.Date(k.startDate + (d - 1) * 86_400_000L))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { viewModel.openMushafAtPage(startPage) }
+                                    .padding(vertical = 5.dp, horizontal = 4.dp)
+                                    .testTag("khatma_day_${k.id}_$d"),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (done) "✓" else if (isToday) "●" else "○",
+                                    color = if (done) EmeraldPrimary else if (isToday) GoldAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = " اليوم $d · $date",
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.weight(1f),
+                                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
+                                )
+                                Text(
+                                    text = "صفحة $startPage–$endPage",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (!done) TextButton(onClick = { viewModel.updateKhatmaPages(k, endPage) }) {
+                                    Text("خلصت", fontSize = 11.sp)
+                                }
+                            }
+                        }
                     } else Text("ختمة مكتملة، بارك الله فيك", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { viewModel.createKhatma("ختمة ${khatmat.size + 1}", 30) }) { Text("ختمة في 30 يوم") }
-            OutlinedButton(onClick = { viewModel.createKhatma("ختمة ${khatmat.size + 1}", 60) }) { Text("في 60 يوم") }
+        // ختمة جديدة: اختار عدد الأيام اللي عايز تختم فيها
+        var customDays by remember { mutableStateOf("") }
+        Text("ابدأ ختمة جديدة", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(3, 5, 7, 10, 15, 30).forEach { d ->
+                FilterChip(
+                    selected = false,
+                    onClick = { viewModel.createKhatma("ختمة ${khatmat.size + 1}", d) },
+                    label = { Text("$d يوم", fontSize = 11.sp) },
+                    modifier = Modifier.testTag("khatma_new_$d")
+                )
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(top = 4.dp)
+        ) {
+            OutlinedTextField(
+                value = customDays,
+                onValueChange = { customDays = it.filter { ch -> ch.isDigit() }.take(3) },
+                label = { Text("عدد الأيام", fontSize = 12.sp) },
+                singleLine = true,
+                modifier = Modifier.width(120.dp).testTag("khatma_days_input"),
+                shape = RoundedCornerShape(12.dp)
+            )
+            Button(
+                onClick = {
+                    val d = customDays.toIntOrNull() ?: 0
+                    if (d in 1..365) {
+                        viewModel.createKhatma("ختمة ${khatmat.size + 1}", d)
+                        customDays = ""
+                    }
+                },
+                modifier = Modifier.testTag("khatma_start_btn")
+            ) { Text("ابدأ") }
         }
     }
 }

@@ -114,7 +114,9 @@ fun MushafPdfViewer(
     /** مسار السورة المحمّلة على الجهاز، أو null لو مش محمّلة */
     localSurahPath: ((String, Int) -> String?)? = null,
     /** نسبة التنزيل الجارية، أو null */
-    downloadProgress: ((String, Int) -> Float?)? = null
+    downloadProgress: ((String, Int) -> Float?)? = null,
+    /** صفحة نفتحها فورًا (من الختمة مثلًا) */
+    jumpToPage: Int? = null
 ) {
     // مصحف المدينة النبوية (SVG من مجمع الملك فهد): تُنزَّل الصفحات عند الحاجة وتُحفظ
     Box(modifier = modifier.fillMaxSize()) {
@@ -122,7 +124,8 @@ fun MushafPdfViewer(
             onSwitchToText = onSwitchToText,
             onDownloadSurah = onDownloadSurah,
             localSurahPath = localSurahPath,
-            downloadProgress = downloadProgress
+            downloadProgress = downloadProgress,
+            jumpToPage = jumpToPage
         )
     }
 }
@@ -204,7 +207,8 @@ private fun MushafPdfPager(
     onSwitchToText: (() -> Unit)? = null,
     onDownloadSurah: ((String, Int) -> Unit)? = null,
     localSurahPath: ((String, Int) -> String?)? = null,
-    downloadProgress: ((String, Int) -> Float?)? = null
+    downloadProgress: ((String, Int) -> Float?)? = null,
+    jumpToPage: Int? = null
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
@@ -213,6 +217,15 @@ private fun MushafPdfPager(
 
     val lastPage = remember { prefs.getInt(KEY_LAST_PAGE, 1).coerceIn(1, pageCount) }
     val pagerState = rememberPagerState(initialPage = lastPage - 1, pageCount = { pageCount })
+
+    // لو جاي من الختمة بطلب صفحة معينة، نروح لها
+    LaunchedEffect(jumpToPage) {
+        val p = jumpToPage ?: return@LaunchedEffect
+        if (p in 1..pageCount) {
+            pagerState.scrollToPage(p - 1)
+            prefs.edit().putInt(KEY_LAST_PAGE, p).apply()
+        }
+    }
 
     // تكبير أساسي محفوظ لصفحة المصحف حتى تظهر أكبر للقارئ
     var nightMode by remember {
