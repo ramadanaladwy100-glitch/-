@@ -2,7 +2,10 @@ package com.example.data.audio
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.example.data.model.CurrentPlayback
@@ -11,11 +14,28 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/**
+ * لاعب واحد للتطبيق: القرّاء والإذاعات والسورة المحمّلة.
+ *
+ * التشغيل بيستمر لما المستخدم يخرج من التطبيق أو يقفل الشاشة، لأن كل تشغيل
+ * بيبدأ [PlaybackService] (خدمة في المقدمة + WakeLock + WifiLock + إشعار
+ * فيه إيقاف مؤقت/تشغيل).
+ */
 class AppAudioManager(private val context: Context) {
 
     private var mediaPlayer: MediaPlayer? = null
     private val handler = Handler(Looper.getMainLooper())
     private var progressRunnable: Runnable? = null
+
+    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    private var focusRequest: Any? = null
+
+    companion object {
+        /** اللاعب الحالي — المصحف بيستخدمه عشان يوقف التلاوة قبل ما يشغّل السورة المحمّلة */
+        @Volatile
+        var current: AppAudioManager? = null
+            private set
+    }
 
     private val _playbackState = MutableStateFlow(
         CurrentPlayback(
@@ -27,6 +47,30 @@ class AppAudioManager(private val context: Context) {
     )
     val playbackState: StateFlow<CurrentPlayback> = _playbackState.asStateFlow()
 
+    init {
+        current = this
+    }
+
+    /** بنحدّث الحالة والإشعار مع بعض في كل مرة */
+    private fun push(next: CurrentPlayback) {
+        _playbackState.value = next
+        syncForeground(next)
+    }
+
+    private fun syncForeground(s: CurrentPlayback) {
+        when (s.state) {
+            PlayerState.IDLE, PlayerState.ERROR -> PlaybackService.stop(context)
+            else -> PlaybackService.start(
+                context = context,
+                title = s.title,
+                subtitle = s.subtitle,
+                playing = s.state == PlayerState.PLAYING,
+                toggle = { togglePlayPause() },
+                stop = { stop() }
+            )
+        }
+    }
+
     fun playStream(
         url: String,
         title: String,
@@ -37,15 +81,16 @@ class AppAudioManager(private val context: Context) {
     ) {
         try {
             stop()
-
-            _playbackState.value = CurrentPlayback(
-                title = title,
-                subtitle = subtitle,
-                isLiveRadio = isLiveRadio,
-                state = PlayerState.BUFFERING,
-                audioUrl = url,
-                reciterId = reciterId,
-                surahNumber = surahNumber
+            push(
+                CurrentPlayback(
+                    title = title,
+                    subtitle = subtitle,
+                    isLiveRadio = isLiveRadio,
+                    state = PlayerState.BUFFERING,
+                    audioUrl = url,
+                    reciterId = reciterId,
+                    surahNumber = surahNumber
+                )
             )
 
             mediaPlayer = MediaPlayer().apply {
@@ -57,25 +102,25 @@ class AppAudioManager(private val context: Context) {
                 )
                 setDataSource(url)
                 setOnPreparedListener { mp ->
+                    requestFocus()
                     mp.start()
-                    _playbackState.value = _playbackState.value.copy(
-                        state = PlayerState.PLAYING,
-                        durationMs = if (isLiveRadio) 0 else mp.duration.toLong()
+                    push(
+                        _playbackState.value.copy(
+                            state = PlayerState.PLAYING,
+                            durationMs = if (isLiveRadio) 0 else mp.duration.toLong()
+                        )
                     )
                     startProgressTracker()
                 }
-                setOnBufferingUpdateListener { _, percent ->
+                setOnBufferingUpdateListener { _, _ ->
                     // Buffering update
                 }
                 setOnCompletionListener {
-                    _playbackState.value = _playbackState.value.copy(
-                        state = PlayerState.PAUSED,
-                        currentPositionMs = 0
-                    )
+                    push(_playbackState.value.copy(state = PlayerState.PAUSED, currentPositionMs = 0))
                     stopProgressTracker()
                 }
                 setOnErrorListener { _, _, _ ->
-                    _playbackState.value = _playbackState.value.copy(state = PlayerState.ERROR)
+                    push(_playbackState.value.copy(state = PlayerState.ERROR))
                     stopProgressTracker()
                     true
                 }
@@ -83,44 +128,110 @@ class AppAudioManager(private val context: Context) {
             }
         } catch (e: Exception) {
             e.printStackTrace()
-            _playbackState.value = _playbackState.value.copy(state = PlayerState.ERROR)
+            push(_playbackState.value.copy(state = PlayerState.ERROR))
+        }
+    }
+
+    /** ملف صوت على الجهاز (السورة المحمّلة) */
+    fun playFile(
+        path: String,
+        title: String,
+        subtitle: String,
+        startMs: Long = 0L
+    ) {
+        try {
+            stop()
+            push(
+                CurrentPlayback(
+                    title = title,
+                    subtitle = subtitle,
+                    isLiveRadio = false,
+                    state = PlayerState.BUFFERING,
+                    audioUrl = "file://$path"
+                )
+            )
+            mediaPlayer = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .build()
+                )
+                setDataSource(path)
+                setOnPreparedListener { mp ->
+                    requestFocus()
+                    if (startMs > 0) {
+                        try {
+                            mp.seekTo(startMs.toInt())
+                        } catch (_: Exception) {
+                        }
+                    }
+                    mp.start()
+                    push(
+                        _playbackState.value.copy(
+                            state = PlayerState.PLAYING,
+                            durationMs = mp.duration.toLong(),
+                            currentPositionMs = if (startMs > 0) startMs else 0
+                        )
+                    )
+                    startProgressTracker()
+                }
+                setOnCompletionListener {
+                    push(_playbackState.value.copy(state = PlayerState.PAUSED, currentPositionMs = 0))
+                    stopProgressTracker()
+                }
+                setOnErrorListener { _, _, _ ->
+                    push(_playbackState.value.copy(state = PlayerState.ERROR))
+                    stopProgressTracker()
+                    true
+                }
+                prepareAsync()
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            push(_playbackState.value.copy(state = PlayerState.ERROR))
         }
     }
 
     fun playResource(resId: Int, title: String, subtitle: String) {
         try {
             stop()
-            _playbackState.value = CurrentPlayback(
-                title = title,
-                subtitle = subtitle,
-                isLiveRadio = false,
-                state = PlayerState.BUFFERING,
-                audioUrl = "raw://$resId"
+            push(
+                CurrentPlayback(
+                    title = title,
+                    subtitle = subtitle,
+                    isLiveRadio = false,
+                    state = PlayerState.BUFFERING,
+                    audioUrl = "raw://$resId"
+                )
             )
             val mp = MediaPlayer.create(context, resId)
             if (mp == null) {
-                _playbackState.value = _playbackState.value.copy(state = PlayerState.ERROR)
+                push(_playbackState.value.copy(state = PlayerState.ERROR))
                 return
             }
             mediaPlayer = mp
             mp.setOnCompletionListener {
-                _playbackState.value = _playbackState.value.copy(state = PlayerState.PAUSED, currentPositionMs = 0)
+                push(_playbackState.value.copy(state = PlayerState.PAUSED, currentPositionMs = 0))
                 stopProgressTracker()
             }
             mp.setOnErrorListener { _, _, _ ->
-                _playbackState.value = _playbackState.value.copy(state = PlayerState.ERROR)
+                push(_playbackState.value.copy(state = PlayerState.ERROR))
                 stopProgressTracker()
                 true
             }
+            requestFocus()
             mp.start()
-            _playbackState.value = _playbackState.value.copy(
-                state = PlayerState.PLAYING,
-                durationMs = mp.duration.toLong()
+            push(
+                _playbackState.value.copy(
+                    state = PlayerState.PLAYING,
+                    durationMs = mp.duration.toLong()
+                )
             )
             startProgressTracker()
         } catch (e: Exception) {
             e.printStackTrace()
-            _playbackState.value = _playbackState.value.copy(state = PlayerState.ERROR)
+            push(_playbackState.value.copy(state = PlayerState.ERROR))
         }
     }
 
@@ -129,15 +240,16 @@ class AppAudioManager(private val context: Context) {
         mediaPlayer?.let { mp ->
             if (mp.isPlaying) {
                 mp.pause()
-                _playbackState.value = current.copy(state = PlayerState.PAUSED)
+                push(current.copy(state = PlayerState.PAUSED))
                 stopProgressTracker()
             } else {
+                requestFocus()
                 mp.start()
-                _playbackState.value = current.copy(state = PlayerState.PLAYING)
+                push(current.copy(state = PlayerState.PLAYING))
                 startProgressTracker()
             }
         } ?: run {
-            if (current.audioUrl.isNotEmpty()) {
+            if (current.audioUrl.isNotEmpty() && !current.audioUrl.startsWith("file://")) {
                 playStream(
                     url = current.audioUrl,
                     title = current.title,
@@ -154,7 +266,7 @@ class AppAudioManager(private val context: Context) {
         mediaPlayer?.let { mp ->
             if (!_playbackState.value.isLiveRadio) {
                 mp.seekTo(positionMs.toInt())
-                _playbackState.value = _playbackState.value.copy(currentPositionMs = positionMs)
+                push(_playbackState.value.copy(currentPositionMs = positionMs))
             }
         }
     }
@@ -190,7 +302,9 @@ class AppAudioManager(private val context: Context) {
             e.printStackTrace()
         }
         mediaPlayer = null
+        abandonFocus()
         _playbackState.value = _playbackState.value.copy(state = PlayerState.IDLE)
+        PlaybackService.stop(context)
     }
 
     private fun startProgressTracker() {
@@ -216,7 +330,82 @@ class AppAudioManager(private val context: Context) {
         progressRunnable = null
     }
 
+    // ---- الصوت: بناخد التركيز ونوقّف لو حد تاني أخده (مكالمة مثلًا) ----
+    private fun requestFocus() {
+        val am = audioManager ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                val req = (focusRequest as? AudioFocusRequest) ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .build()
+                    )
+                    .setOnAudioFocusChangeListener { change ->
+                        if (change == AudioManager.AUDIOFOCUS_LOSS ||
+                            change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                        ) {
+                            handler.post {
+                                try {
+                                    if (mediaPlayer?.isPlaying == true) {
+                                        mediaPlayer?.pause()
+                                        push(_playbackState.value.copy(state = PlayerState.PAUSED))
+                                        stopProgressTracker()
+                                    }
+                                } catch (_: Exception) {
+                                }
+                            }
+                        }
+                    }
+                    .build()
+                focusRequest = req
+                am.requestAudioFocus(req)
+            } else {
+                @Suppress("DEPRECATION")
+                am.requestAudioFocus(
+                    { change ->
+                        if (change == AudioManager.AUDIOFOCUS_LOSS ||
+                            change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                        ) {
+                            handler.post {
+                                try {
+                                    if (mediaPlayer?.isPlaying == true) {
+                                        mediaPlayer?.pause()
+                                        push(_playbackState.value.copy(state = PlayerState.PAUSED))
+                                        stopProgressTracker()
+                                    }
+                                } catch (_: Exception) {
+                                }
+                            }
+                        }
+                    },
+                    AudioManager.STREAM_MUSIC,
+                    AudioManager.AUDIOFOCUS_GAIN
+                )
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun abandonFocus() {
+        val am = audioManager ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                (focusRequest as? AudioFocusRequest)?.let { am.abandonAudioFocusRequest(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                am.abandonAudioFocus(null)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     fun release() {
-        stop()
+        // لو الصوت شغّال في الخلفية من الخدمة، منقفلوش لما الشاشة تتقفل
+        if (!PlaybackService.isRunning) stop()
+        if (current === this) current = null
     }
 }

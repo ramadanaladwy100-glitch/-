@@ -320,12 +320,33 @@ private fun MushafPdfPager(
 
     // ---- تشغيل السورة المحمّلة كاملة من الجهاز (بدون نت) ----
     var localPlaying by remember { mutableStateOf(false) }
+    var localInForeground by remember { mutableStateOf(false) }
+    var localTitle by remember { mutableStateOf("") }
     val localPlayer = remember { arrayOfNulls<android.media.MediaPlayer>(1) }
     fun stopLocal() {
         try { localPlayer[0]?.stop() } catch (_: Exception) {}
         try { localPlayer[0]?.release() } catch (_: Exception) {}
         localPlayer[0] = null
         localPlaying = false
+        if (localInForeground) {
+            localInForeground = false
+            com.example.data.audio.PlaybackService.stop(context)
+        }
+    }
+    /** إيقاف مؤقت/تشغيل من إشعار الخلفية */
+    fun toggleLocal() {
+        val mp = localPlayer[0] ?: return
+        try {
+            if (mp.isPlaying) mp.pause() else mp.start()
+            localPlaying = mp.isPlaying
+            com.example.data.audio.PlaybackService.update(
+                context,
+                localTitle,
+                "استماع من الجهاز بدون نت",
+                localPlaying
+            )
+        } catch (_: Exception) {
+        }
     }
     /**
      * تشغيل ملف السورة المحمّل من الآية المختارة.
@@ -333,6 +354,8 @@ private fun MushafPdfPager(
      * من إجمالي نص السورة. تقدير مش دقيق ١٠٠٪، بيقرب منه.
      */
     fun playLocal(path: String, surahNumber: Int, page: Int, fromIndex: Int) {
+        // لو فيه تلاوة أو إذاعة شغّالة في اللاعب العام، نقفلها الأول
+        try { com.example.data.audio.AppAudioManager.current?.stop() } catch (_: Exception) {}
         stopLocal()
         try {
             val mp = android.media.MediaPlayer()
@@ -361,6 +384,17 @@ private fun MushafPdfPager(
             }
             mp.start()
             localPlaying = true
+            // الخدمة بتخلّي الصوت كمّل بعد الخروج من التطبيق أو قفل الشاشة
+            localTitle = "سورة ${surahNameForPage(page)}"
+            localInForeground = true
+            com.example.data.audio.PlaybackService.start(
+                context = context,
+                title = localTitle,
+                subtitle = "استماع من الجهاز بدون نت",
+                playing = true,
+                toggle = { toggleLocal() },
+                stop = { stopLocal() }
+            )
         } catch (_: Exception) {
             stopLocal()
         }
