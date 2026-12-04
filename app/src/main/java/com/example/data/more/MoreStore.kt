@@ -84,6 +84,13 @@ object MoreStore {
     fun hifzSurahsStarted(c: Context): List<Int> =
         (1..114).filter { hifzDone(c, it).isNotEmpty() }
 
+    /** القارئ اللي المستخدم اختاره لقسم الحفظ (مجلد everyayah) */
+    fun hifzReciter(c: Context): String =
+        p(c).getString("hifz_reciter", "Alafasy_128kbps") ?: "Alafasy_128kbps"
+
+    fun setHifzReciter(c: Context, folder: String) =
+        p(c).edit().putString("hifz_reciter", folder).apply()
+
     fun hifzRepeatTarget(c: Context) = p(c).getInt("hifz_repeat", 10)
     fun setHifzRepeatTarget(c: Context, v: Int) = p(c).edit().putInt("hifz_repeat", v).apply()
 

@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.more.MoreStore
@@ -458,25 +459,94 @@ fun DuasScreen(onBack: () -> Unit) {
 @Composable
 fun HifzScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
     val ctx = LocalContext.current
+    // خطوات الحفظ بالترتيب: ٠ اختيار القارئ، ١ اختيار السورة، ٢ اختيار الآية، ٣ الحفظ
+    var step by remember { mutableIntStateOf(0) }
+    var reciter by remember { mutableStateOf(MoreStore.hifzReciter(ctx)) }
     var surah by remember { mutableIntStateOf(0) }
     var ayahIdx by remember { mutableIntStateOf(0) }
+    var rangeEnd by remember { mutableIntStateOf(0) } // ٠ يعني آية واحدة
     var count by remember { mutableIntStateOf(0) }
     var target by remember { mutableIntStateOf(MoreStore.hifzRepeatTarget(ctx)) }
     var tick by remember { mutableIntStateOf(0) }
     val surahs = viewModel.quranRepo.getSurahList()
-    if (surah == 0) {
+
+    if (step == 0) {
         SubScaffold("حفظ القرآن", onBack) {
+            Text("١. اختار القارئ", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(
+                "القارئ اللي تختاره هنا هو اللي هيقرأ لك في الحفظ كله.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             val started = MoreStore.hifzSurahsStarted(ctx)
             if (started.isNotEmpty()) {
-                Text("تقدمك", fontWeight = FontWeight.Bold)
-                started.forEach { n ->
-                    val s = surahs.first { it.number == n }
-                    Text("${s.name}: ${MoreStore.hifzDone(ctx, n).size} من ${s.versesCount} آية", fontSize = 13.sp)
+                Card(shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("تقدمك", fontWeight = FontWeight.Bold)
+                        started.forEach { n ->
+                            val s = surahs.first { it.number == n }
+                            Text(
+                                "${s.name}: ${MoreStore.hifzDone(ctx, n).size} من ${s.versesCount} آية",
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
                 }
             }
-            Text("اختر السورة", fontWeight = FontWeight.Bold)
+            com.example.data.audio.AyahReciters.LIST.forEach { (folder, name) ->
+                Card(
+                    onClick = {
+                        reciter = folder
+                        MoreStore.setHifzReciter(ctx, folder)
+                        step = 1
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("hifz_reciter_$folder")
+                ) {
+                    Row(
+                        Modifier.padding(14.dp).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(name, fontWeight = FontWeight.Bold)
+                        if (folder == reciter) {
+                            Icon(Icons.Default.CheckCircle, "مختار", tint = EmeraldPrimary)
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    if (step == 1) {
+        SubScaffold("حفظ القرآن", { step = 0 }) {
+            Text("٢. اختار السورة", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "القارئ: ${com.example.data.audio.AyahReciters.nameOf(reciter)}",
+                    fontSize = 13.sp,
+                    color = EmeraldPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+                TextButton(onClick = { step = 0 }, modifier = Modifier.testTag("hifz_change_reciter")) { Text("تغيير") }
+            }
             surahs.forEach { s ->
-                Card(onClick = { surah = s.number; ayahIdx = (0 until s.versesCount).firstOrNull { (it + 1) !in MoreStore.hifzDone(ctx, s.number) } ?: 0; count = 0 }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                Card(
+                    onClick = {
+                        surah = s.number
+                        ayahIdx = (0 until s.versesCount).firstOrNull { (it + 1) !in MoreStore.hifzDone(ctx, s.number) } ?: 0
+                        count = 0
+                        rangeEnd = 0
+                        step = 2
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("hifz_surah_${s.number}")
+                ) {
                     Row(Modifier.padding(12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("${s.number}. ${s.name}", fontWeight = FontWeight.Bold)
                         Text("${s.versesCount} آية", fontSize = 12.sp)
@@ -486,60 +556,271 @@ fun HifzScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
         }
         return
     }
+
     val ayahs = remember(surah) { viewModel.quranRepo.getAyahsForSurah(surah) }
     val sInfo = surahs.first { it.number == surah }
+
+    if (step == 2) {
+        var fromText by remember { mutableStateOf("") }
+        var toText by remember { mutableStateOf("") }
+        SubScaffold("حفظ: ${sInfo.name}", { step = 1 }) {
+            Text("٣. اختار الآية", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(
+                "القارئ: ${com.example.data.audio.AyahReciters.nameOf(reciter)} • ${sInfo.name}",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Card(shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("تحفظ مدى آيات؟", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = fromText,
+                            onValueChange = { v -> fromText = v.filter { it.isDigit() }.take(3) },
+                            label = { Text("من آية", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.width(110.dp).testTag("hifz_range_from"),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        OutlinedTextField(
+                            value = toText,
+                            onValueChange = { v -> toText = v.filter { it.isDigit() }.take(3) },
+                            label = { Text("لآية", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.width(110.dp).testTag("hifz_range_to"),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        Button(
+                            onClick = {
+                                val from = (fromText.toIntOrNull() ?: 1).coerceIn(1, sInfo.versesCount)
+                                val to = (toText.toIntOrNull() ?: from).coerceIn(from, sInfo.versesCount)
+                                ayahIdx = from - 1
+                                rangeEnd = if (to > from) to else 0
+                                count = 0
+                                step = 3
+                            },
+                            modifier = Modifier.testTag("hifz_range_start")
+                        ) { Text("ابدأ") }
+                    }
+                    Text(
+                        "سيبه فاضي لو عايز آية واحدة.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Text("أو اختار الآية من القائمة", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            val doneSet = MoreStore.hifzDone(ctx, surah)
+            ayahs.forEach { ay ->
+                Card(
+                    onClick = {
+                        ayahIdx = ay.numberInSurah - 1
+                        rangeEnd = 0
+                        count = 0
+                        step = 3
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("hifz_ayah_${ay.numberInSurah}")
+                ) {
+                    Row(
+                        Modifier.padding(12.dp).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("${ay.numberInSurah}", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(
+                            ay.text,
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (ay.numberInSurah in doneSet) {
+                            Icon(Icons.Default.CheckCircle, "محفوظة", tint = EmeraldPrimary)
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    // ---- خطوة الحفظ ----
     val a = ayahs.getOrNull(ayahIdx)
     val done = MoreStore.hifzDone(ctx, surah).also { tick.let { _ -> } }
+    val localPath = viewModel.downloadedSurahPath(reciter, surah)
+    val dlProgress = viewModel.surahDownloadProgress(reciter, surah)
     var listening by remember { mutableStateOf(false) }
     var listenError by remember { mutableStateOf(false) }
-    val repeatPlayer = remember {
+    var offlineRepeat by remember { mutableStateOf(false) }
+    var offlineStart by remember { mutableLongStateOf(0L) }
+    var offlineEnd by remember { mutableLongStateOf(0L) }
+    val playback by viewModel.playbackState.collectAsState()
+    val repeatPlayer = remember(surah) {
         com.example.data.audio.PageAyahPlayer(
             onAyah = { count = it + 1 },
             onFinished = { listening = false },
-            onError = { listening = false; listenError = true }
+            onError = { listening = false; listenError = true },
+            context = ctx,
+            subtitle = "حفظ: ${sInfo.name}"
         )
     }
     DisposableEffect(Unit) { onDispose { repeatPlayer.stop() } }
-    LaunchedEffect(ayahIdx) { repeatPlayer.stop(); listening = false }
-    SubScaffold("حفظ: ${sInfo.name}", { surah = 0 }) {
+    LaunchedEffect(ayahIdx) { repeatPlayer.stop(); listening = false; offlineRepeat = false }
+    // التكرار من الملف المحمّل: بنلفّ على نفس الآية من غير نت
+    LaunchedEffect(playback.currentPositionMs, playback.state, offlineRepeat, offlineEnd) {
+        if (!offlineRepeat || offlineEnd <= 0) return@LaunchedEffect
+        if (playback.state == com.example.data.model.PlayerState.PLAYING &&
+            playback.currentPositionMs >= offlineEnd - 200
+        ) {
+            val next = count + 1
+            if (next >= target) {
+                count = target
+                offlineRepeat = false
+                listening = false
+                viewModel.stopAudio()
+            } else {
+                count = next
+                viewModel.audioManager.seekTo(offlineStart)
+            }
+        }
+    }
+    SubScaffold("حفظ: ${sInfo.name}", { step = 2 }) {
         Text("حفظت ${done.size} من ${ayahs.size} آية", fontSize = 13.sp)
-        LinearProgressIndicator(progress = { done.size / ayahs.size.coerceAtLeast(1).toFloat() }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
+        LinearProgressIndicator(
+            progress = { done.size / ayahs.size.coerceAtLeast(1).toFloat() },
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.primary
+        )
         if (a != null) {
             Card(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.5f))) {
                 Column(Modifier.padding(18.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("الآية ${a.numberInSurah}", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(a.text, fontSize = 26.sp, lineHeight = 46.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 12.dp))
-                    if (a.numberInSurah in done) Text("محفوظة", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text(
+                        a.text,
+                        fontSize = 26.sp,
+                        lineHeight = 46.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(vertical = 12.dp)
+                    )
+                    if (a.numberInSurah in done) {
+                        Text("محفوظة", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    }
+                    if (rangeEnd > 0) {
+                        Text(
+                            "المدى: من الآية ${a.numberInSurah} لآية $rangeEnd",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
             Text("عدد التكرار المطلوب", fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(5, 10, 20, 33).forEach { n -> FilterChip(selected = target == n, onClick = { target = n; MoreStore.setHifzRepeatTarget(ctx, n) }, label = { Text("$n") }) }
+                listOf(5, 10, 20, 33).forEach { n ->
+                    FilterChip(
+                        selected = target == n,
+                        onClick = { target = n; MoreStore.setHifzRepeatTarget(ctx, n) },
+                        label = { Text("$n") }
+                    )
+                }
             }
             OutlinedButton(onClick = {
-                if (listening) { repeatPlayer.stop(); listening = false }
-                else {
+                if (listening) {
+                    repeatPlayer.stop()
+                    offlineRepeat = false
                     viewModel.stopAudio()
-                    val folder = ctx.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE).getString("ayah_reciter", "Alafasy_128kbps") ?: "Alafasy_128kbps"
-                    listening = true; listenError = false; count = 0
-                    repeatPlayer.start(folder, List(target) { surah to a.numberInSurah })
+                    listening = false
+                } else {
+                    viewModel.stopAudio()
+                    listening = true
+                    listenError = false
+                    count = 0
+                    if (localPath != null) {
+                        // السورة محمّلة على الجهاز: بنشغّل من الملف مباشرة، بدون نت
+                        try {
+                            val retr = android.media.MediaMetadataRetriever()
+                            retr.setDataSource(localPath)
+                            val dur = retr.extractMetadata(
+                                android.media.MediaMetadataRetriever.METADATA_KEY_DURATION
+                            )?.toLongOrNull() ?: 0L
+                            retr.release()
+                            if (dur > 0) {
+                                val total = ayahs.sumOf { it.text.length }.coerceAtLeast(1)
+                                val before = ayahs.take(ayahIdx).sumOf { it.text.length }
+                                offlineStart = dur * before / total
+                                offlineEnd = dur * (before + a.text.length) / total
+                                offlineRepeat = true
+                                viewModel.audioManager.playFile(
+                                    localPath,
+                                    "حفظ: ${sInfo.name}",
+                                    "الآية ${a.numberInSurah} — من الملف المحمّل بدون نت",
+                                    offlineStart
+                                )
+                            } else {
+                                listening = false
+                                listenError = true
+                            }
+                        } catch (_: Exception) {
+                            listening = false
+                            listenError = true
+                        }
+                    } else {
+                        offlineRepeat = false
+                        repeatPlayer.start(reciter, List(target) { surah to a.numberInSurah })
+                    }
                 }
-            }, modifier = Modifier.fillMaxWidth()) { Text(if (listening) "إيقاف التكرار الصوتي" else "استمع للآية $target مرات") }
-            Text(if (listenError) "تعذر الصوت. تأكد من الإنترنت." else "التكرار الصوتي بقارئ الآيات المختار في المصحف، ويحتاج إلى إنترنت.", fontSize = 12.sp)
-            Button(onClick = { count++ }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("كررت الآية: $count / $target", fontSize = 16.sp) }
+            }, modifier = Modifier.fillMaxWidth().testTag("hifz_listen_btn")) {
+                Text(if (listening) "إيقاف التكرار الصوتي" else "استمع للآية $target مرات")
+            }
+            Text(
+                when {
+                    listenError -> "تعذر الصوت. تأكد من الإنترنت."
+                    localPath != null -> "بيشتغل من السورة المحمّلة على تليفونك، بدون إنترنت."
+                    dlProgress != null -> "بيتنزّل ${(dlProgress * 100).toInt()}%..."
+                    else -> "التكرار الصوتي بقارئك المختار، ويحتاج إنترنت. حمّل السورة عشان تشتغل بدون نت."
+                },
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (localPath == null && dlProgress == null) {
+                OutlinedButton(
+                    onClick = { viewModel.downloadSurahForAyahFolder(reciter, surah) },
+                    modifier = Modifier.fillMaxWidth().testTag("hifz_download_surah")
+                ) { Text("حمّل السورة للاستماع بدون نت") }
+            }
+            Button(
+                onClick = { count++ },
+                modifier = Modifier.fillMaxWidth().height(56.dp).testTag("hifz_repeat_btn")
+            ) {
+                Text("كررت الآية: $count / $target", fontSize = 16.sp)
+            }
             if (count >= target) {
                 Button(onClick = {
-                    MoreStore.setHifzAyah(ctx, surah, a.numberInSurah, true); tick++
+                    MoreStore.setHifzAyah(ctx, surah, a.numberInSurah, true)
+                    tick++
                     count = 0
-                    if (ayahIdx < ayahs.size - 1) ayahIdx++
-                }, colors = ButtonDefaults.buttonColors(containerColor = GoldAccent), modifier = Modifier.fillMaxWidth()) { Text("حفظتها، الآية التالية") }
+                    val lastIdx = if (rangeEnd > 0) (rangeEnd - 1).coerceAtMost(ayahs.size - 1) else ayahs.size - 1
+                    if (ayahIdx < lastIdx) ayahIdx++ else step = 2
+                }, colors = ButtonDefaults.buttonColors(containerColor = GoldAccent), modifier = Modifier.fillMaxWidth().testTag("hifz_done_btn")) {
+                    Text("حفظتها، الآية التالية")
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { if (ayahIdx > 0) { ayahIdx--; count = 0 } }) { Text("السابقة") }
                 OutlinedButton(onClick = { if (ayahIdx < ayahs.size - 1) { ayahIdx++; count = 0 } }) { Text("التالية") }
-                if (a.numberInSurah in done) OutlinedButton(onClick = { MoreStore.setHifzAyah(ctx, surah, a.numberInSurah, false); tick++ }) { Text("إلغاء الحفظ") }
+                if (a.numberInSurah in done) {
+                    OutlinedButton(onClick = { MoreStore.setHifzAyah(ctx, surah, a.numberInSurah, false); tick++ }) { Text("إلغاء الحفظ") }
+                }
             }
-            Text("النصوص من المصحف المحمّل داخل التطبيق. راجع حفظك مع شيخ متقن.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "النصوص من المصحف المحمّل داخل التطبيق. راجع حفظك مع شيخ متقن.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

@@ -48,7 +48,11 @@ object AyahReciters {
 class PageAyahPlayer(
     private val onAyah: (index: Int) -> Unit,
     private val onFinished: () -> Unit,
-    private val onError: () -> Unit
+    private val onError: () -> Unit,
+    /** لو اتبعت، التشغيل بيكمّل في الخلفية مع إشعار فيه إيقاف مؤقت/تشغيل */
+    private val context: android.content.Context? = null,
+    /** وصف قصير يظهر في الإشعار (مثلًا "سورة البقرة — صفحة ٣") */
+    private val subtitle: String = "تلاوة آية بآية"
 ) {
     private var mp: MediaPlayer? = null
     private var items: List<Pair<Int, Int>> = emptyList()
@@ -66,6 +70,35 @@ class PageAyahPlayer(
         this.index = from.coerceIn(0, items.size - 1)
         paused = false
         playCurrent()
+        startForegroundPlayback()
+    }
+
+    private fun startForegroundPlayback() {
+        val c = context ?: return
+        try {
+            PlaybackService.start(
+                context = c,
+                title = "تلاوة آية بآية — ${AyahReciters.nameOf(folder)}",
+                subtitle = subtitle,
+                playing = true,
+                toggle = {
+                    if (paused) resume() else pause()
+                    PlaybackService.update(
+                        c,
+                        "تلاوة آية بآية — ${AyahReciters.nameOf(folder)}",
+                        subtitle,
+                        !paused
+                    )
+                },
+                stop = { stop() }
+            )
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun stopForegroundPlayback() {
+        val c = context ?: return
+        try { PlaybackService.stop(c) } catch (_: Exception) {}
     }
 
     private fun playCurrent() {
@@ -86,7 +119,14 @@ class PageAyahPlayer(
             p.setOnPreparedListener { if (gen == generation && !paused) it.start() }
             p.setOnCompletionListener {
                 if (gen != generation) return@setOnCompletionListener
-                if (index < items.size - 1) { index++; playCurrent() } else { releasePlayer(); onFinished() }
+                if (index < items.size - 1) {
+                    index++
+                    playCurrent()
+                } else {
+                    releasePlayer()
+                    stopForegroundPlayback()
+                    onFinished()
+                }
             }
             p.setOnErrorListener { _, _, _ ->
                 if (gen == generation) { releasePlayer(); onError() }
@@ -105,6 +145,7 @@ class PageAyahPlayer(
         generation++
         paused = false
         releasePlayer()
+        stopForegroundPlayback()
     }
 
     private fun releasePlayer() {

@@ -407,6 +407,9 @@ private fun MushafPdfPager(
     LaunchedEffect(currentPage) { startAyah = 0 }
 
     fun startReadingPage(page: Int, from: Int = 0) {
+        // التلاوة آية بآية هي اللي تشتغل لوحدها
+        try { com.example.data.audio.AppAudioManager.current?.stop() } catch (_: Exception) {}
+        stopLocal()
         playingPage = page
         val ayahs = com.example.data.quran.QuranSurahTextProvider.getPage(page).ayahs
         val items = ayahs.map { it.surahNumber to it.numberInSurah }
@@ -430,7 +433,9 @@ private fun MushafPdfPager(
                     isReading = false
                 }
             },
-            onError = { isReading = false; readError = true }
+            onError = { isReading = false; readError = true },
+            context = context,
+            subtitle = "سورة ${surahNameForPage(currentPageState.value)} — صفحة ${currentPageState.value}"
         )
         playerHolder[0] = player
         onDispose { player.stop(); playerHolder[0] = null }
