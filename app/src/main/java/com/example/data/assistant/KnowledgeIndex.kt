@@ -19,7 +19,16 @@ object KnowledgeIndex {
 
     private val docs = ArrayList<Doc>()
     private var lengths = IntArray(0)
-    private val postings = HashMap<String, ArrayList<Long>>() // term -> (docId shl 16 | tf)
+    /** قائمة long بدون boxing: توفر ذاكرة كبيرة على الموبايلات الضعيفة */
+    class LongList {
+        private var a = LongArray(4)
+        var size = 0
+            private set
+        fun add(v: Long) { if (size == a.size) a = a.copyOf(size * 2); a[size++] = v }
+        operator fun get(i: Int): Long = a[i]
+        fun trim() { if (a.size != size && size > 0) a = a.copyOf(size) }
+    }
+    private val postings = HashMap<String, LongList>() // term -> (docId shl 16 | tf)
     private var avgLen = 1.0
     @Volatile var ready = false
         private set
@@ -72,6 +81,7 @@ object KnowledgeIndex {
             val o = arr.getJSONObject(i)
             add(Doc(Kind.NAWAWI, "الأربعون النووية، حديث ${o.getInt("n")}", o.getString("t")), o.getString("t"))
         }
+        for (l in postings.values) l.trim()
         avgLen = lengths.take(docs.size).average().coerceAtLeast(1.0)
         ready = true
     }
@@ -84,7 +94,7 @@ object KnowledgeIndex {
         lengths[id] = toks.size
         val tf = HashMap<String, Int>()
         for (t in toks) tf[t] = (tf[t] ?: 0) + 1
-        for ((t, c) in tf) postings.getOrPut(t) { ArrayList() }.add((id.toLong() shl 16) or minOf(c, 65535).toLong())
+        for ((t, c) in tf) postings.getOrPut(t) { LongList() }.add((id.toLong() shl 16) or minOf(c, 65535).toLong())
     }
 
     fun search(query: String, k: Int = 5, kinds: Set<Kind>? = null): List<Hit> {
@@ -97,7 +107,8 @@ object KnowledgeIndex {
         for (t in qt) {
             val p = postings[t] ?: continue
             val idf = ln(1 + (n - p.size + 0.5) / (p.size + 0.5))
-            for (e in p) {
+            for (pi in 0 until p.size) {
+                val e = p[pi]
                 val id = (e shr 16).toInt(); val tf = (e and 0xFFFF).toInt()
                 val len = lengths[id]
                 val s = idf * (tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * len / avgLen))

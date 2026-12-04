@@ -232,7 +232,9 @@ private fun MushafPdfPager() {
     val reciterState = rememberUpdatedState(ayahReciter)
     val playerHolder = remember { arrayOfNulls<com.example.data.audio.PageAyahPlayer>(1) }
 
-    fun startReadingPage(page: Int) {
+    var showAyahPicker by remember { mutableStateOf(false) }
+
+    fun startReadingPage(page: Int, from: Int = 0) {
         playingPage = page
         val ayahs = com.example.data.quran.QuranSurahTextProvider.getPage(page).ayahs
         val items = ayahs.map { it.surahNumber to it.numberInSurah }
@@ -241,7 +243,7 @@ private fun MushafPdfPager() {
         readError = false
         isReading = true
         readingPaused = false
-        playerHolder[0]?.start(reciterState.value, items)
+        playerHolder[0]?.start(reciterState.value, items, from)
     }
 
     DisposableEffect(Unit) {
@@ -423,11 +425,40 @@ private fun MushafPdfPager() {
                         }
                         Text("آية $readingAyah/$readingTotal", fontSize = 12.sp, color = EmeraldPrimary, fontWeight = FontWeight.Bold)
                     }
+                    TextButton(onClick = { showAyahPicker = true }, modifier = Modifier.testTag("mushaf_pick_ayah_btn")) {
+                        Text("ابدأ من آية", fontSize = 12.sp)
+                    }
                     TextButton(onClick = { showReciterDialog = true }) {
                         Text(if (readError) "تعذر التشغيل، تأكد من النت" else com.example.data.audio.AyahReciters.nameOf(ayahReciter), fontSize = 12.sp)
                     }
                 }
             }
+        }
+
+        if (showAyahPicker) {
+            val pageAyahs = com.example.data.quran.QuranSurahTextProvider.getPage(currentPage).ayahs
+            AlertDialog(
+                onDismissRequest = { showAyahPicker = false },
+                confirmButton = { TextButton(onClick = { showAyahPicker = false }) { Text("إغلاق") } },
+                title = { Text("ابدأ التلاوة من آية (صفحة $currentPage)") },
+                text = {
+                    androidx.compose.foundation.lazy.LazyColumn(modifier = Modifier.testTag("ayah_picker_list")) {
+                        items(pageAyahs.size) { i ->
+                            val a = pageAyahs[i]
+                            val preview = a.text.split(" ").take(6).joinToString(" ")
+                            TextButton(
+                                onClick = {
+                                    showAyahPicker = false
+                                    startReadingPage(currentPage, i)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("${a.surahName} ${a.numberInSurah}: $preview ...", fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Start, modifier = Modifier.fillMaxWidth())
+                            }
+                        }
+                    }
+                }
+            )
         }
 
         if (showReciterDialog) {

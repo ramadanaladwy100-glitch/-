@@ -100,6 +100,18 @@ fun QuranScreen(
         }
     }
 
+    fun playFromAyah(ayah: com.example.data.model.Ayah) {
+        readingPageNum = ayah.page
+        val pg = viewModel.quranRepo.getPage(readingPageNum)
+        val items = pg.ayahs.map { it.surahNumber to it.numberInSurah }
+        val from = pg.ayahs.indexOfFirst { it.globalNumber == ayah.globalNumber }.coerceAtLeast(0)
+        readingAyahTotal = items.size
+        readingAyahPos = from + 1
+        val folder = mushafPrefs.getString("ayah_reciter", "Alafasy_128kbps") ?: "Alafasy_128kbps"
+        textPlayerHolder[0]?.start(folder, items, from)
+        isReadingText = true
+    }
+
     val pagerState = rememberPagerState(
         initialPage = currentPage - 1,
         pageCount = { 604 }
@@ -353,6 +365,10 @@ fun QuranScreen(
             onShareAyah = { ayah ->
                 viewModel.selectAyahForTafsir(null)
                 viewModel.setShareAyah(ayah)
+            },
+            onPlayFromHere = { ayah ->
+                viewModel.selectAyahForTafsir(null)
+                playFromAyah(ayah)
             }
         )
     }

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,7 +39,8 @@ fun TafsirBottomSheet(
     ayah: Ayah?,
     onDismiss: () -> Unit,
     onBookmark: (Ayah) -> Unit,
-    onShareAyah: (Ayah) -> Unit
+    onShareAyah: (Ayah) -> Unit,
+    onPlayFromHere: ((Ayah) -> Unit)? = null
 ) {
     if (ayah == null) return
     val context = LocalContext.current
@@ -176,6 +178,18 @@ fun TafsirBottomSheet(
                     Icon(imageVector = Icons.Default.Bookmark, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("حفظ علامة")
+                }
+
+                if (onPlayFromHere != null) {
+                    OutlinedButton(
+                        onClick = { onPlayFromHere(ayah) },
+                        modifier = Modifier.weight(1f).testTag("play_from_here_btn"),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("ابدأ التلاوة من هنا")
+                    }
                 }
 
                 Button(

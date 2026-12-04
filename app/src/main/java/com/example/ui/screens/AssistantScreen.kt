@@ -46,13 +46,43 @@ fun AssistantScreen(onBack: () -> Unit) {
     val msgs = remember { mutableStateListOf(ChatMsg(false, "السلام عليكم! اسألني عن أي موضوع (الصبر، الصلاة، بر الوالدين...) وهجيبلك آيات وأحاديث من التطبيق بمصدرها. مش بألف كلام من عندي، وده مش بديل لسؤال أهل العلم.")) }
     var input by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
-    LaunchedEffect(Unit) { if (!KnowledgeIndex.ready) { withContext(Dispatchers.Default) { KnowledgeIndex.build(ctx) }; ready = true } }
-    fun send(q: String) {
-        val t = q.trim(); if (t.isEmpty() || !ready) return
-        msgs.add(ChatMsg(true, t)); input = ""
-        scope.launch { val a = withContext(Dispatchers.Default) { answerFor(t) }; msgs.add(a); listState.animateScrollToItem(msgs.size - 1) }
+    var buildError by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableStateOf(0) }
+    LaunchedEffect(attempt) {
+        if (!KnowledgeIndex.ready) {
+            buildError = null
+            try {
+                withContext(Dispatchers.Default) { KnowledgeIndex.build(ctx) }
+                ready = true
+            } catch (t: Throwable) {
+                buildError = "تعذر تجهيز المحتوى (" + t.javaClass.simpleName + "). الموبايل ممكن يكون ذاكرته مليانة. اقفل التطبيقات التانية وجرّب تاني."
+            }
+        } else ready = true
     }
-    AssistantContent(msgs, input, ready, { input = it }, ::send, onBack, listState)
+    fun send(q: String) {
+        val t = q.trim(); if (t.isEmpty()) return
+        msgs.add(ChatMsg(true, t)); input = ""
+        if (!ready) {
+            msgs.add(ChatMsg(false, "لسه بجهّز المحتوى (أول مرة بياخد وقت على الموبايلات الضعيفة). استنى ثواني وابعت سؤالك تاني."))
+            return
+        }
+        scope.launch {
+            val a = try { withContext(Dispatchers.Default) { answerFor(t) } } catch (e: Throwable) { ChatMsg(false, "حصلت مشكلة أثناء البحث (" + e.javaClass.simpleName + "). جرّب تاني.") }
+            msgs.add(a)
+            try { listState.animateScrollToItem(msgs.size - 1) } catch (_: Throwable) {}
+        }
+    }
+    Column(Modifier.fillMaxSize()) {
+        buildError?.let { e ->
+            Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(e, Modifier.weight(1f), fontSize = 12.sp)
+                    TextButton(onClick = { attempt++ }) { Text("جرّب تاني") }
+                }
+            }
+        }
+        Box(Modifier.weight(1f)) { AssistantContent(msgs, input, ready, { input = it }, ::send, onBack, listState) }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
