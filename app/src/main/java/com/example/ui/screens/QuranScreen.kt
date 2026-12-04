@@ -235,10 +235,21 @@ fun QuranScreen(
                 .padding(bottom = if (pdfMode) 0.dp else 70.dp)
         ) {
             if (pdfMode) {
+                val dlStates by viewModel.surahDownloadStates.collectAsState()
                 MushafPdfViewer(
                     manager = viewModel.mushafManager,
                     modifier = Modifier.fillMaxSize(),
-                    onSwitchToText = { pdfMode = false }
+                    onSwitchToText = { pdfMode = false },
+                    onDownloadSurah = { folder, surah -> viewModel.downloadSurahForAyahFolder(folder, surah) },
+                    localSurahPath = { folder, surah ->
+                        // بنقرا الحالة هنا عشان الشاشة تتحدّث أول ما التنزيل يخلص
+                        dlStates.hashCode()
+                        viewModel.downloadedSurahPath(folder, surah)
+                    },
+                    downloadProgress = { folder, surah ->
+                        val id = viewModel.reciterIdForAyahFolder(folder)
+                        (dlStates[id + "_" + surah] as? com.example.data.download.SurahDownloadStatus.Downloading)?.progress
+                    }
                 )
             } else {
             // Horizontal Real Page Turning Book Pager

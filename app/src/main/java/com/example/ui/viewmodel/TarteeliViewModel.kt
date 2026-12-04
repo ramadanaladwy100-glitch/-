@@ -585,6 +585,36 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     fun downloadedSurahs(): List<com.example.data.download.DownloadedSurah> =
         downloadManager.listDownloaded { id -> audioRepo.recitersList.firstOrNull { it.id == id }?.name }
 
+    // ---- الأوديو المحمّل من شاشة المصحف: نفس ملفات التنزيل، تشتغل بدون نت ----
+
+    /** القارئ اللي بيقرأ آية بآية في المصحف -> قارئ التطبيق اللي عنده تنزيل سورة كاملة */
+    fun reciterIdForAyahFolder(folder: String): String? =
+        audioRepo.recitersList.firstOrNull {
+            com.example.data.audio.AyahReciters.FROM_APP_ID[it.id] == folder
+        }?.id
+
+    /** ملف السورة المحمّل على الجهاز (لو موجود) */
+    fun downloadedSurahPath(folder: String, surahNumber: Int): String? {
+        val id = reciterIdForAyahFolder(folder) ?: return null
+        val f = downloadManager.localFile(id, surahNumber)
+        return if (f.exists() && f.length() > 0) f.absolutePath else null
+    }
+
+    /** نسبة التنزيل الجارية، أو null لو مش بيتنزّل دلوقتي */
+    fun surahDownloadProgress(folder: String, surahNumber: Int): Float? {
+        val id = reciterIdForAyahFolder(folder) ?: return null
+        val st = downloadManager.status(id, surahNumber)
+        return (st as? com.example.data.download.SurahDownloadStatus.Downloading)?.progress
+    }
+
+    /** تنزيل السورة من نفس مدير التنزيل اللي بيستخدمه قسم القرآن */
+    fun downloadSurahForAyahFolder(folder: String, surahNumber: Int) {
+        val reciter = audioRepo.recitersList.firstOrNull {
+            com.example.data.audio.AyahReciters.FROM_APP_ID[it.id] == folder
+        } ?: return
+        downloadManager.download(reciter, surahNumber)
+    }
+
     fun playDownloaded(d: com.example.data.download.DownloadedSurah) {
         val name = QuranDataProvider.surahList.firstOrNull { it.number == d.surahNumber }?.name ?: d.surahNumber.toString()
         audioManager.playStream(

@@ -40,6 +40,8 @@ import androidx.compose.material3.*
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.runtime.*
@@ -86,6 +88,14 @@ private fun surahNameForPage(page: Int): String {
     return name
 }
 
+private fun surahNumberForPage(page: Int): Int {
+    var num = 1
+    for (s in QuranDataProvider.surahList) {
+        if (s.startPage <= page) num = s.number else break
+    }
+    return num
+}
+
 private fun juzNumberForPage(page: Int): Int {
     var juz = 1
     for (j in QuranDataProvider.juzList) {
@@ -98,11 +108,22 @@ private fun juzNumberForPage(page: Int): Int {
 fun MushafPdfViewer(
     manager: MushafPdfManager,
     modifier: Modifier = Modifier,
-    onSwitchToText: (() -> Unit)? = null
+    onSwitchToText: (() -> Unit)? = null,
+    /** تنزيل سورة كاملة بصوت القارئ المختار (نفس ملفات قسم القرآن) */
+    onDownloadSurah: ((String, Int) -> Unit)? = null,
+    /** مسار السورة المحمّلة على الجهاز، أو null لو مش محمّلة */
+    localSurahPath: ((String, Int) -> String?)? = null,
+    /** نسبة التنزيل الجارية، أو null */
+    downloadProgress: ((String, Int) -> Float?)? = null
 ) {
     // مصحف المدينة النبوية (SVG من مجمع الملك فهد): تُنزَّل الصفحات عند الحاجة وتُحفظ
     Box(modifier = modifier.fillMaxSize()) {
-        MushafPdfPager(onSwitchToText = onSwitchToText)
+        MushafPdfPager(
+            onSwitchToText = onSwitchToText,
+            onDownloadSurah = onDownloadSurah,
+            localSurahPath = localSurahPath,
+            downloadProgress = downloadProgress
+        )
     }
 }
 
@@ -179,7 +200,12 @@ private fun MushafDownloadPrompt(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
+private fun MushafPdfPager(
+    onSwitchToText: (() -> Unit)? = null,
+    onDownloadSurah: ((String, Int) -> Unit)? = null,
+    localSurahPath: ((String, Int) -> String?)? = null,
+    downloadProgress: ((String, Int) -> Float?)? = null
+) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     val svgPages = remember { com.example.data.mushaf.MadinahSvgPages(context) }
@@ -269,6 +295,38 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
     val currentPageState = rememberUpdatedState(currentPage)
     val reciterState = rememberUpdatedState(ayahReciter)
     val playerHolder = remember { arrayOfNulls<com.example.data.audio.PageAyahPlayer>(1) }
+
+    // ---- تشغيل السورة المحمّلة كاملة من الجهاز (بدون نت) ----
+    var localPlaying by remember { mutableStateOf(false) }
+    val localPlayer = remember { arrayOfNulls<android.media.MediaPlayer>(1) }
+    fun stopLocal() {
+        try { localPlayer[0]?.stop() } catch (_: Exception) {}
+        try { localPlayer[0]?.release() } catch (_: Exception) {}
+        localPlayer[0] = null
+        localPlaying = false
+    }
+    fun playLocal(path: String) {
+        stopLocal()
+        try {
+            val mp = android.media.MediaPlayer()
+            localPlayer[0] = mp
+            mp.setAudioAttributes(
+                android.media.AudioAttributes.Builder()
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .build()
+            )
+            mp.setDataSource(path)
+            mp.setOnCompletionListener { stopLocal() }
+            mp.setOnErrorListener { _, _, _ -> stopLocal(); true }
+            mp.prepare()
+            mp.start()
+            localPlaying = true
+        } catch (_: Exception) {
+            stopLocal()
+        }
+    }
+    DisposableEffect(Unit) { onDispose { stopLocal() } }
 
     var showAyahPicker by remember { mutableStateOf(false) }
 
@@ -397,6 +455,41 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                            }
+                            // السورة كاملة: تنزيل مرة واحدة، وبعد كده تشتغل من الجهاز بدون نت
+                            val surahNo = surahNumberForPage(currentPage)
+                            val savedPath = localSurahPath?.invoke(ayahReciter, surahNo)
+                            val dlProgress = downloadProgress?.invoke(ayahReciter, surahNo)
+                            when {
+                                savedPath != null -> IconButton(
+                                    onClick = {
+                                        if (localPlaying) stopLocal() else { playerHolder[0]?.stop(); isReading = false; playLocal(savedPath) }
+                                    },
+                                    modifier = Modifier.testTag("mushaf_play_downloaded")
+                                ) {
+                                    Icon(
+                                        if (localPlaying) Icons.Default.Stop else Icons.Default.PlayCircle,
+                                        contentDescription = "تشغيل السورة المحمّلة بدون نت",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                dlProgress != null -> Text(
+                                    text = "${(dlProgress * 100).toInt()}%",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 6.dp).testTag("mushaf_download_progress")
+                                )
+                                onDownloadSurah != null -> IconButton(
+                                    onClick = { onDownloadSurah(ayahReciter, surahNo) },
+                                    modifier = Modifier.testTag("mushaf_download_surah")
+                                ) {
+                                    Icon(
+                                        Icons.Default.Download,
+                                        contentDescription = "حمّل السورة للاستماع بدون نت",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                             }
                         }
                     }
