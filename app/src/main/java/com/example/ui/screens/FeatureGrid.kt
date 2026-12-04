@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -127,5 +128,50 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
                 }
             }
         }
+        SadaqaJariyaCard()
     }
 }
+
+private const val SHARE_PAGE = "https://github.com/ramadanaladwy100-glitch/tarteeli-downloads"
+private const val SHARE_TEXT = "تطبيق ترتيلي: قرآن وأذان وأذكار ومواقيت الصلاة، مجاني. شاركه ليكون صدقة جارية لك ولنا.\n"
+
+@Composable
+fun SadaqaJariyaCard() {
+    val context = LocalContext.current
+    Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(1.2.dp, Gold.copy(alpha = 0.6f)),
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("sadaqa_card")
+    ) {
+        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("صدقة جارية", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Emerald)
+            Text(
+                "\"إذا مات الإنسان انقطع عنه عمله إلا من ثلاثة: إلا من صدقة جارية، أو علم يُنتفع به، أو ولد صالح يدعو له\" (رواه مسلم). " +
+                    "لو التطبيق نفعك، شاركه مع أهلك وأصحابك، وكل من انتفع به يكون لك أجره بإذن الله.",
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center,
+                lineHeight = 18.sp
+            )
+            Button(
+                onClick = {
+                    try {
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(android.content.Intent.EXTRA_TEXT, SHARE_TEXT + SHARE_PAGE)
+                        }
+                        context.startActivity(android.content.Intent.createChooser(send, "شارك ترتيلي"))
+                    } catch (_: Exception) {
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Emerald),
+                modifier = Modifier.fillMaxWidth().testTag("sadaqa_share_btn")
+            ) {
+                Icon(Icons.Default.Share, null)
+                Spacer(Modifier.width(8.dp))
+                Text("شارك التطبيق")
+            }
+        }
+    }
+}
+
