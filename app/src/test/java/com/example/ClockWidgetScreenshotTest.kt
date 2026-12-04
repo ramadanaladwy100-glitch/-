@@ -64,6 +64,14 @@ class PrePrayerAlarmTest {
         assertFalse(com.example.data.notifications.NotificationPrefs.prePrayerEnabled(app, 2))
         assertTrue(com.example.data.notifications.NotificationPrefs.prePrayerEnabled(app, 1))
     }
+    @Test fun pre_minutes_prefs() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val n = com.example.data.notifications.NotificationPrefs
+        assertEquals(10, n.preMinutes(app, 0))
+        n.setPreMinutes(app, 2, 25 - 5)
+        assertEquals(20, n.preMinutes(app, 2))
+        assertEquals(10, n.preMinutes(app, 1))
+    }
     @Test fun iqama_prefs() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val n = com.example.data.notifications.NotificationPrefs

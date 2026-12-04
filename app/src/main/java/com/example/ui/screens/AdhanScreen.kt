@@ -310,8 +310,8 @@ fun AdhanScreen(
                     modifier = Modifier.testTag("pre_prayer_card")
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        Text("تنبيه قبل الأذان بـ 10 دقايق", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                        Text("\"صلاة العصر بعد قليل\" وكذلك باقي الصلوات. اختار الصلوات اللي عايزها:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("تنبيه قبل الأذان", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        Text("\"صلاة العصر بعد قليل\" وكذلك باقي الصلوات. اختار الصلوات اللي عايزها، وقبل الأذان بكام دقيقة لكل صلاة:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         var preVoice by remember { mutableStateOf(NotificationPrefs.preVoiceEnabled(context)) }
                         Row(Modifier.fillMaxWidth().testTag("pre_voice_row"), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(if (preVoice) "الصوت: تسجيل صوتي \"صلاة ... بعد قليل\"" else "الصوت: نغمة الإشعار الافتراضية", fontWeight = FontWeight.Bold)
@@ -344,6 +344,26 @@ fun AdhanScreen(
                                     },
                                     colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
                                 )
+                            }
+                            if (on) {
+                                var mins by remember { mutableStateOf(NotificationPrefs.preMinutes(context, pIdx)) }
+                                androidx.compose.foundation.lazy.LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.fillMaxWidth().testTag("pre_minutes_row_$pIdx")
+                                ) {
+                                    items(NotificationPrefs.PRE_CHOICES.size) { k ->
+                                        val m = NotificationPrefs.PRE_CHOICES[k]
+                                        FilterChip(
+                                            selected = mins == m,
+                                            onClick = {
+                                                mins = m
+                                                NotificationPrefs.setPreMinutes(context, pIdx, m)
+                                                AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders)
+                                            },
+                                            label = { Text("$m د", style = MaterialTheme.typography.labelSmall) }
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

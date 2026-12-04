@@ -307,10 +307,11 @@ object AdhanNotificationScheduler {
             val prayers = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
             prayers.forEachIndexed { idx, p ->
                 if (!NotificationPrefs.prayerEnabled(context, idx) || !NotificationPrefs.prePrayerEnabled(context, idx)) return@forEachIndexed
+                val preMin = NotificationPrefs.preMinutes(context, idx)
                 scheduleExact(
                     context,
-                    nextOccurrence(p.hour24, p.minute, -NotificationPrefs.PRE_MINUTES),
-                    alarmPendingIntent(context, REQ_PRE_BASE + idx, "pre", "صلاة ${p.nameArabic} بعد قليل", "باقي ${NotificationPrefs.PRE_MINUTES} دقايق على أذان ${p.nameArabic}. استعد للصلاة.")
+                    nextOccurrence(p.hour24, p.minute, -preMin),
+                    alarmPendingIntent(context, REQ_PRE_BASE + idx, "pre", "صلاة ${p.nameArabic} بعد قليل", "باقي $preMin دقيقة على أذان ${p.nameArabic}. استعد للصلاة.")
                 )
             }
         }
