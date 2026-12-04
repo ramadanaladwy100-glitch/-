@@ -10,7 +10,6 @@ object NotificationPrefs {
     fun setVoice(c: Context, id: String) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("adhan_voice", id).apply()
     val voices = listOf("custom" to "أذان مخصص", "egypt" to "الأذان المصري", "tobar" to "نصر الدين طوبار", "refaat" to "محمد رفعت", "minshawi" to "محمد صديق المنشاوي", "abdulbasit" to "عبد الباسط عبد الصمد", "alafasy" to "مشاري راشد العفاسي", "makkah" to "أذان الحرم المكي", "madinah" to "أذان المسجد النبوي", "alimulla" to "علي أحمد ملا (الحرم المكي)")
     fun rawForVoice(id: String): Int = when(id) {
-        "custom" -> com.example.R.raw.adhan_custom
         "tobar" -> com.example.R.raw.adhan_tobar
         "refaat" -> com.example.R.raw.adhan_refaat
         "minshawi" -> com.example.R.raw.adhan_minshawi
@@ -21,8 +20,19 @@ object NotificationPrefs {
         "alimulla" -> com.example.R.raw.adhan_alimulla
         else -> com.example.R.raw.adhan_egypt
     }
+    /** الأذان المخصص المدمج موجود فقط في نسخة التطوير (src/debug)، لا يُشحن في النسخة العامة */
+    fun hasBuiltInCustom(c: Context) = c.resources.getIdentifier("adhan_custom", "raw", c.packageName) != 0
+
+    fun availableVoices(c: Context) = voices.filter { it.first != "custom" || hasBuiltInCustom(c) }
+
+    fun rawForVoice(c: Context, id: String): Int =
+        if (id == "custom") c.resources.getIdentifier("adhan_custom", "raw", c.packageName) else rawForVoice(id)
+
     fun soundUri(c: Context, id: String = voice(c)): android.net.Uri = android.net.Uri.parse("android.resource://${c.packageName}/raw/adhan_${if (id == "egypt") "egypt" else id}")
-    fun voiceRaw(c: Context) = rawForVoice(voice(c))
+    fun voiceRaw(c: Context): Int {
+        val res = rawForVoice(c, voice(c))
+        return if (res == 0) com.example.R.raw.adhan_egypt else res
+    }
 
     fun isCustomVoiceId(id: String) = id.startsWith("file:")
 
@@ -38,6 +48,7 @@ object NotificationPrefs {
         val v = voice(c)
         return when {
             isCustomVoiceId(v) -> AdhanNotificationScheduler.CHANNEL_ADHAN_CUSTOM
+            v == "custom" && !hasBuiltInCustom(c) -> AdhanNotificationScheduler.CHANNEL_ADHAN
             v == "egypt" -> AdhanNotificationScheduler.CHANNEL_ADHAN
             else -> "adhan_${v}_v2"
         }

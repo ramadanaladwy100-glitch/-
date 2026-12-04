@@ -47,7 +47,7 @@ object AdhanNotificationScheduler {
         val vc = try { context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt() } catch (_: Exception) { 0 }
         if (sp.getInt("channels_refreshed_vc", 0) < vc) {
             nm.deleteNotificationChannel(CHANNEL_ADHAN)
-            NotificationPrefs.voices.forEach { (id, _) -> nm.deleteNotificationChannel("adhan_${id}_v2") }
+            NotificationPrefs.availableVoices(context).forEach { (id, _) -> nm.deleteNotificationChannel("adhan_${id}_v2") }
             nm.deleteNotificationChannel(CHANNEL_ADHAN_CUSTOM)
             sp.edit().putInt("channels_refreshed_vc", vc).apply()
         }
@@ -70,7 +70,7 @@ object AdhanNotificationScheduler {
                 }
             )
         }
-        NotificationPrefs.voices.filter { it.first != "egypt" }.forEach { (id, name) ->
+        NotificationPrefs.availableVoices(context).filter { it.first != "egypt" }.forEach { (id, name) ->
             val channel = "adhan_${id}_v2"
             if (nm.getNotificationChannel(channel) == null) {
                 nm.createNotificationChannel(NotificationChannel(channel, "الأذان: $name", NotificationManager.IMPORTANCE_HIGH).apply {

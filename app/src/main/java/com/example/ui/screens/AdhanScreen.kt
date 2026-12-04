@@ -165,15 +165,15 @@ fun AdhanScreen(
                     tonalElevation = 1.dp
                 ) {
                     Column {
-                        val builtinIds = NotificationPrefs.voices.map { it.first }
-                        val allVoices = NotificationPrefs.voices.map { (id, title) -> Triple(id, title, false) } +
+                        val builtinIds = NotificationPrefs.availableVoices(context).map { it.first }
+                        val allVoices = NotificationPrefs.availableVoices(context).map { (id, title) -> Triple(id, title, false) } +
                             customVoices.map { Triple(it.id, it.title, true) }
                         allVoices.forEachIndexed { index, (id, title, isCustom) ->
                             val selected = NotificationPrefs.voice(context) == id
                             val playingUrl = if (isCustom) {
                                 customVoices.firstOrNull { it.id == id }?.path
                             } else {
-                                "raw://${NotificationPrefs.rawForVoice(id)}"
+                                "raw://${NotificationPrefs.rawForVoice(context, id)}"
                             }
                             VoicePickerRow(
                                 title = title,

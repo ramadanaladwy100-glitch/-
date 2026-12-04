@@ -541,7 +541,7 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
             )
         } else {
             audioManager.playResource(
-                resId = com.example.data.notifications.NotificationPrefs.rawForVoice(voiceId),
+                resId = com.example.data.notifications.NotificationPrefs.rawForVoice(getApplication(), voiceId),
                 title = com.example.data.notifications.NotificationPrefs.voiceTitle(getApplication(), voiceId),
                 subtitle = "معاينة صوت الأذان"
             )
