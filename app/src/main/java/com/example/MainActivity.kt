@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.example.data.notifications.CrashLog.install(applicationContext)
         super.onCreate(savedInstanceState)
         try { com.example.data.notifications.SalawatScheduler.reschedule(this) } catch (_: Exception) {}
         try { com.example.data.more.ReminderScheduler.rescheduleAll(this) } catch (_: Exception) {}

@@ -16,15 +16,18 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.example.R
+import com.example.data.notifications.CrashLog
 
 /**
  * خدمة تشغيل في المقدمة: بتخلّي الصوت (القرّاء، الإذاعات، السورة المحمّلة)
  * شغّال لما المستخدم يخرج من التطبيق أو يقفل الشاشة، وبتحطّ إشعار فيه
  * زرار إيقاف مؤقت/تشغيل وزرار إيقاف.
  *
- * اللاعب نفسه بيفضل جوه العملية (AppAudioManager أو مشغّل المصحف)، والخدمة
- * بتحافظ على العملية حيّة وبتمسك WakeLock و WifiLock، وأزرار الإشعار
- * بتنادي على اللاعب الشغّال حاليًا.
+ * قواعد أمان مهمة (بعد كراش النسخة السابقة):
+ *  - startForeground بيتنادى أول حاجة في onStartCommand، وكل خطوة ملفوفة
+ *    try/catch(Throwable) عشان أي فشل يبقى صامت وميقتلش التطبيق.
+ *  - الإيقاف بيتم بـ stopService من برّه، مش بأمر جوه الخدمة، عشان ما يحصلش
+ *    سباق بين "اشتغلي" و"اقفلي" (ده اللي كان بيقفل التطبيق).
  */
 class PlaybackService : Service() {
 
@@ -83,9 +86,10 @@ class PlaybackService : Service() {
             }
             try {
                 ContextCompat.startForegroundService(context, i)
-            } catch (e: Exception) {
-                // أندرويد ١٢+ بيرفض تشغيل خدمة مقدمة من الخلفية في حالات نادرة
-                e.printStackTrace()
+            } catch (t: Throwable) {
+                // أندرويد ١٢+ بيرفض تشغيل خدمة مقدمة من الخلفية في حالات نادرة.
+                // الصوت بيكمّل في العملية، فمفيش داعي نزعّل المستخدم.
+                CrashLog.record(context, "PlaybackService.start", t)
             }
         }
 
@@ -102,21 +106,22 @@ class PlaybackService : Service() {
             }
             try {
                 ContextCompat.startForegroundService(context, i)
-            } catch (e: Exception) {
-                e.printStackTrace()
+            } catch (t: Throwable) {
+                CrashLog.record(context, "PlaybackService.update", t)
             }
         }
 
-        /** إغلاق الخدمة من غير ما ننادي على اللاعب (اللاعب اتوقف خلاص) */
+        /**
+         * إغلاق الخدمة من غير ما ننادي على اللاعب.
+         * stopService مش startService: مفيش التزام تشغيل في المقدمة ومفيش سباق.
+         */
         fun stop(context: Context) {
             onToggle = null
             onStop = null
             try {
-                context.startService(
-                    Intent(context, PlaybackService::class.java).setAction(ACTION_DISMISS)
-                )
-            } catch (e: Exception) {
-                e.printStackTrace()
+                context.stopService(Intent(context, PlaybackService::class.java))
+            } catch (t: Throwable) {
+                CrashLog.record(context, "PlaybackService.stop", t)
             }
         }
     }
@@ -127,48 +132,19 @@ class PlaybackService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val action = intent?.action
-        when (action) {
-            ACTION_DISMISS -> {
-                releaseLocks()
-                isRunning = false
-                stopForegroundCompat()
-                stopSelf()
-                return START_NOT_STICKY
-            }
-            ACTION_TOGGLE -> {
-                try {
-                    onToggle?.invoke()
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-                lastPlaying = !lastPlaying
-            }
-            ACTION_STOP -> {
-                try {
-                    onStop?.invoke()
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-                releaseLocks()
-                isRunning = false
-                stopForegroundCompat()
-                stopSelf()
-                return START_NOT_STICKY
-            }
-            else -> {
-                intent?.getStringExtra(EXTRA_TITLE)?.let { lastTitle = it }
-                intent?.getStringExtra(EXTRA_SUBTITLE)?.let { lastSubtitle = it }
-                if (intent?.hasExtra(EXTRA_PLAYING) == true) {
-                    lastPlaying = intent.getBooleanExtra(EXTRA_PLAYING, true)
-                }
-            }
+        // ١) الإشعار أولًا: لازم startForeground يتنفّذ مهما حصل
+        val notification: Notification? = try {
+            ensureChannel()
+            buildNotification()
+        } catch (t: Throwable) {
+            CrashLog.record(this, "PlaybackService.build", t)
+            null
         }
-
-        ensureChannel()
-        acquireLocks()
-        val notification = buildNotification()
-        try {
+        if (notification == null) {
+            stopSelfSafely()
+            return START_NOT_STICKY
+        }
+        val foregroundOk = try {
             if (Build.VERSION.SDK_INT >= 29) {
                 ServiceCompat.startForeground(
                     this, NOTIF_ID, notification,
@@ -177,19 +153,83 @@ class PlaybackService : Service() {
             } else {
                 startForeground(NOTIF_ID, notification)
             }
-            isRunning = true
-        } catch (e: Exception) {
-            e.printStackTrace()
-            stopSelf()
+            true
+        } catch (t: Throwable) {
+            CrashLog.record(this, "PlaybackService.startForeground", t)
+            false
+        }
+        if (!foregroundOk) {
+            stopSelfSafely()
             return START_NOT_STICKY
+        }
+        isRunning = true
+
+        // ٢) الأوامر
+        val action = intent?.action
+        try {
+            when (action) {
+                ACTION_TOGGLE -> {
+                    try {
+                        onToggle?.invoke()
+                    } catch (t: Throwable) {
+                        CrashLog.record(this, "PlaybackService.toggle", t)
+                    }
+                    lastPlaying = !lastPlaying
+                }
+                ACTION_STOP, ACTION_DISMISS -> {
+                    if (action == ACTION_STOP) {
+                        try {
+                            onStop?.invoke()
+                        } catch (t: Throwable) {
+                            CrashLog.record(this, "PlaybackService.stopAction", t)
+                        }
+                    }
+                    stopSelfSafely()
+                    return START_NOT_STICKY
+                }
+                else -> {
+                    intent?.getStringExtra(EXTRA_TITLE)?.let { lastTitle = it }
+                    intent?.getStringExtra(EXTRA_SUBTITLE)?.let { lastSubtitle = it }
+                    if (intent?.hasExtra(EXTRA_PLAYING) == true) {
+                        lastPlaying = intent.getBooleanExtra(EXTRA_PLAYING, true)
+                    }
+                }
+            }
+        } catch (t: Throwable) {
+            CrashLog.record(this, "PlaybackService.command", t)
+        }
+
+        try {
+            acquireLocks()
+        } catch (t: Throwable) {
+            CrashLog.record(this, "PlaybackService.locks", t)
         }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
-        releaseLocks()
+        try {
+            releaseLocks()
+        } catch (_: Throwable) {
+        }
         isRunning = false
         super.onDestroy()
+    }
+
+    private fun stopSelfSafely() {
+        isRunning = false
+        try {
+            releaseLocks()
+        } catch (_: Throwable) {
+        }
+        try {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        } catch (_: Throwable) {
+        }
+        try {
+            stopSelf()
+        } catch (_: Throwable) {
+        }
     }
 
     private fun ensureChannel() {
@@ -258,8 +298,8 @@ class PlaybackService : Service() {
                     acquire(60 * 60 * 1000L)
                 }
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (t: Throwable) {
+            CrashLog.record(this, "PlaybackService.wakeLock", t)
         }
         try {
             if (wifiLock == null) {
@@ -271,29 +311,21 @@ class PlaybackService : Service() {
                     acquire()
                 }
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (t: Throwable) {
+            CrashLog.record(this, "PlaybackService.wifiLock", t)
         }
     }
 
     private fun releaseLocks() {
         try {
             wakeLock?.let { if (it.isHeld) it.release() }
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
         }
         wakeLock = null
         try {
             wifiLock?.let { if (it.isHeld) it.release() }
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
         }
         wifiLock = null
-    }
-
-    private fun stopForegroundCompat() {
-        try {
-            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
     }
 }

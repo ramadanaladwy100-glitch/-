@@ -38,6 +38,7 @@ object FsDiag {
         sb.appendLine("إذن الشاشة الكاملة: ${if (FullScreenAdhan.canUse(c)) "مسموح" else "ممنوع ⚠"}")
         sb.appendLine("العرض فوق التطبيقات: ${if (canDrawOverlays(c)) "مسموح" else "ممنوع ⚠"}")
         sb.appendLine("الإشعارات مسموحة: ${if (nm.areNotificationsEnabled()) "نعم" else "لا ⚠"}")
+        CrashLog.last(c)?.let { sb.appendLine("--- آخر خطأ ---"); sb.appendLine(it.take(1200)) }
         sb.appendLine("الشاشة شغالة: ${if (pm.isInteractive) "نعم" else "لا"} / مقفولة بقفل: ${if (km.isKeyguardLocked) "نعم" else "لا"}")
         return sb.toString().trim()
     }

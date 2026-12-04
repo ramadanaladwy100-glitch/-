@@ -71,6 +71,19 @@ class AppAudioManager(private val context: Context) {
         }
     }
 
+    /** بيقفل اللاعب بس، من غير ما يلمس خدمة التشغيل (عشان ما يحصلش سباق إيقاف/تشغيل) */
+    private fun stopPlayerOnly() {
+        stopProgressTracker()
+        try {
+            mediaPlayer?.let {
+                if (it.isPlaying) it.stop()
+                it.release()
+            }
+        } catch (_: Exception) {
+        }
+        mediaPlayer = null
+    }
+
     fun playStream(
         url: String,
         title: String,
@@ -80,7 +93,7 @@ class AppAudioManager(private val context: Context) {
         surahNumber: Int? = null
     ) {
         try {
-            stop()
+            stopPlayerOnly()
             push(
                 CurrentPlayback(
                     title = title,
@@ -140,7 +153,7 @@ class AppAudioManager(private val context: Context) {
         startMs: Long = 0L
     ) {
         try {
-            stop()
+            stopPlayerOnly()
             push(
                 CurrentPlayback(
                     title = title,
@@ -195,7 +208,7 @@ class AppAudioManager(private val context: Context) {
 
     fun playResource(resId: Int, title: String, subtitle: String) {
         try {
-            stop()
+            stopPlayerOnly()
             push(
                 CurrentPlayback(
                     title = title,
@@ -290,18 +303,7 @@ class AppAudioManager(private val context: Context) {
     }
 
     fun stop() {
-        stopProgressTracker()
-        try {
-            mediaPlayer?.let {
-                if (it.isPlaying) {
-                    it.stop()
-                }
-                it.release()
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-        mediaPlayer = null
+        stopPlayerOnly()
         abandonFocus()
         _playbackState.value = _playbackState.value.copy(state = PlayerState.IDLE)
         PlaybackService.stop(context)
