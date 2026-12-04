@@ -7,12 +7,12 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,9 +29,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -44,8 +46,6 @@ import com.example.data.model.TasbeehPreset
 import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
-import kotlin.math.ceil
-import kotlin.math.sin
 
 private data class TasbeehTheme(
     val bead: Color,
@@ -85,13 +85,6 @@ fun InteractiveTasbeehWidget(
     val theme = TASBEEH_THEMES[themeIdx]
     val rounds = if (target > 0) currentCount / target + 1 else 1
     val presetIndex = presets.indexOfFirst { it.id == preset.id }.let { if (it < 0) 0 else it }
-
-    // Beads slide one bead per tap
-    val beadPhase by animateFloatAsState(
-        targetValue = currentCount.toFloat(),
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 300f),
-        label = "beadPhase"
-    )
 
     fun tick() {
         if (vibrateOn) {
@@ -223,74 +216,129 @@ fun InteractiveTasbeehWidget(
                 )
             }
 
-            // Big counter  count / target  + rounds
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "\u2066$currentCount / $target\u2069",
-                    style = MaterialTheme.typography.displaySmall.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        color = theme.counter
-                    ),
-                    modifier = Modifier.testTag("tasbeeh_counter_text")
-                )
-                Text(
-                    text = "الجولات: $rounds",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold
-                    )
-                )
-            }
-
-            // Sliding bead string — tap anywhere on it to count
-            Canvas(
+            // شاشة LCD زي السبحات الإلكترونية
+            val lcdFrac = if (target > 0) (currentCount % target).toFloat() / target else 0f
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(92.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF07130E))
+                    .border(2.dp, theme.cardBorder, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "العداد",
+                        fontSize = 10.sp,
+                        letterSpacing = 3.sp,
+                        color = Color(0xFF2F7A57),
+                        fontWeight = FontWeight.Bold
+                    )
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = "\u2066$currentCount\u2069",
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 48.sp,
+                            letterSpacing = 3.sp,
+                            color = Color(0xFF5CF2A0),
+                            modifier = Modifier.testTag("tasbeeh_counter_text")
+                        )
+                        Text(
+                            text = " / $target",
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = Color(0xFF2F9A6B),
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(Color(0xFF123326))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(lcdFrac.coerceIn(0f, 1f))
+                                .fillMaxHeight()
+                                .background(Color(0xFF3FD98A))
+                        )
+                    }
+                    Text(
+                        text = "الجولات: $rounds",
+                        fontSize = 11.sp,
+                        color = Color(0xFF2F9A6B),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            // الزرار الدائري الكبير
+            val pressInteraction = remember { MutableInteractionSource() }
+            val isPressed by pressInteraction.collectIsPressedAsState()
+            val btnScale by animateFloatAsState(
+                targetValue = if (isPressed) 0.93f else 1f,
+                label = "tasbeehBtnScale"
+            )
+            Box(
+                modifier = Modifier
+                    .size(190.dp)
+                    .graphicsLayer {
+                        scaleX = btnScale
+                        scaleY = btnScale
+                    }
+                    .shadow(14.dp, CircleShape)
+                    .clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(theme.beadSheen, theme.bead, theme.string)))
                     .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
+                        interactionSource = pressInteraction,
                         indication = null
                     ) {
                         tick()
                         onTap()
                     }
-                    .testTag("tasbeeh_counter_btn")
+                    .testTag("tasbeeh_counter_btn"),
+                contentAlignment = Alignment.Center
             ) {
-                val spacing = 30.dp.toPx()
-                val beadR = 13.dp.toPx()
-                val centerY = size.height / 2f
-                val amp = 10.dp.toPx()
-                val count = ceil(size.width / spacing).toInt() + 4
-                val span = count * spacing
-                val shift = (beadPhase * spacing) % span
-
-                // String
-                val path = Path()
-                var x = -spacing
-                path.moveTo(x, centerY + sin(x / 60f) * amp)
-                while (x <= size.width + spacing) {
-                    path.lineTo(x, centerY + sin(x / 60f) * amp)
-                    x += 8f
+                Canvas(modifier = Modifier.fillMaxSize().padding(9.dp)) {
+                    drawArc(
+                        color = Color.White.copy(alpha = 0.16f),
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        style = Stroke(width = 9.dp.toPx())
+                    )
+                    if (lcdFrac > 0f) {
+                        drawArc(
+                            color = GoldAccent,
+                            startAngle = -90f,
+                            sweepAngle = 360f * lcdFrac.coerceIn(0f, 1f),
+                            useCenter = false,
+                            style = Stroke(width = 9.dp.toPx())
+                        )
+                    }
                 }
-                drawPath(path, color = theme.string, style = Stroke(width = 2.dp.toPx()))
-
-                // Beads sliding along the string
-                for (i in 0 until count) {
-                    val bx = ((i * spacing - shift) % span + span) % span - spacing
-                    val by = centerY + sin(bx / 60f) * amp
-                    drawCircle(color = theme.bead, radius = beadR, center = Offset(bx, by))
-                    drawCircle(color = theme.beadSheen, radius = beadR * 0.35f, center = Offset(bx - beadR * 0.3f, by - beadR * 0.35f))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "سبّح",
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White
+                    )
+                    Text(
+                        text = "اضغط هنا",
+                        fontSize = 11.sp,
+                        color = Color.White.copy(alpha = 0.8f)
+                    )
                 }
             }
-
-            Text(
-                text = "انقر على حبات المسبحة للتسبيح",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    fontSize = 10.sp
-                )
-            )
 
             // Bottom row: edit target (pencil) + theme (palette)
             Row(
