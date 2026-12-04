@@ -42,6 +42,9 @@ class AdhanAlertActivity : ComponentActivity() {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         try {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } catch (_: Exception) {}
+        try {
             val km = getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager
             km.requestDismissKeyguard(this, null)
         } catch (_: Exception) {}

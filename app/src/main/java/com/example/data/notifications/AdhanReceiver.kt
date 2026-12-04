@@ -102,6 +102,13 @@ class AdhanReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .setContentIntent(contentPi)
             .setPriority(if (kind == "azkar") NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_HIGH)
+            .apply {
+                if (kind == "adhan") {
+                    // زي مكالمة جاية: إشعار عالي الأهمية بشاشة كاملة فوق القفل
+                    setCategory(NotificationCompat.CATEGORY_ALARM)
+                    setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                }
+            }
         if (foregroundAudio) builder.setSilent(true)
         if (fullScreenPi != null) builder.setFullScreenIntent(fullScreenPi, true)
         val notif = builder.build()
