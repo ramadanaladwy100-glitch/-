@@ -168,7 +168,7 @@ class AudioRepository(private val dao: TarteeliDao) {
             id = "mecca_live",
             name = "إذاعة القرآن الكريم من مكة المكرمة",
             subtitle = "تلاوات الحرم المكي الشريف",
-            streamUrl = "https://qurango.net/radio/makkah",
+            streamUrl = "https://stream.radiojar.com/4wqre23fytzuv",
             country = "السعودية"
         ),
         RadioStation(
@@ -181,9 +181,23 @@ class AudioRepository(private val dao: TarteeliDao) {
         RadioStation(
             id = "tafsir_radio",
             name = "إذاعة تفسير القرآن الكريم",
-            subtitle = "خواطر وتفسير الشيخ الشعراوي رحمه الله",
-            streamUrl = "https://qurango.net/radio/shaarawi",
+            subtitle = "تفسير وبيان معاني القرآن على مدار الساعة",
+            streamUrl = "https://qurango.net/radio/tafseer",
             country = "مصر"
+        ),
+        RadioStation(
+            id = "ajmy_radio",
+            name = "إذاعة الشيخ أحمد العجمي",
+            subtitle = "تلاوات متتابعة بصوت الشيخ أحمد بن علي العجمي",
+            streamUrl = "https://qurango.net/radio/ahmad_alajmy",
+            country = "السعودية"
+        ),
+        RadioStation(
+            id = "dosari_radio",
+            name = "إذاعة الشيخ ياسر الدوسري",
+            subtitle = "تلاوات متواصلة بصوت الشيخ ياسر الدوسري",
+            streamUrl = "https://qurango.net/radio/yasser_aldosari",
+            country = "السعودية"
         )
     )
 
