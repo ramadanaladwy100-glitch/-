@@ -69,6 +69,7 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
             "العلم والمعرفة", listOf(
                 Feature("الحديث والسيرة", Icons.Default.AutoStories) { viewModel.setTab(AppNavTab.HADITH) },
                 Feature("كتب الحديث PDF", Icons.Default.PictureAsPdf) { onOpen(MoreSub.HADITH_PDF) },
+                Feature("المكتبة", Icons.Default.LocalLibrary) { onOpen(MoreSub.LIBRARY) },
                 Feature("المساعد", Icons.Default.Forum) { onOpen(MoreSub.ASSISTANT) },
                 Feature("الأسئلة الدينية", Icons.Default.QuestionAnswer) { viewModel.setTab(AppNavTab.COMMUNITY) },
                 Feature("الإحصائيات", Icons.Default.BarChart) { viewModel.setTab(AppNavTab.STATS) },
