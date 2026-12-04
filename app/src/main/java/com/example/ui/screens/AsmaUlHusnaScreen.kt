@@ -42,7 +42,7 @@ fun AsmaUlHusnaScreen(onClose: () -> Unit) {
                 title = { Text("أسماء الله الحسنى", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onClose) {
-                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "رجوع", tint = EmeraldPrimary)
+                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "رجوع", tint = MaterialTheme.colorScheme.primary)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)

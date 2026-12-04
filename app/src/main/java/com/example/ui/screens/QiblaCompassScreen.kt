@@ -97,7 +97,7 @@ fun QiblaCompassScreen(
                 title = { Text("اتجاه القبلة", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onClose) {
-                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "رجوع", tint = EmeraldPrimary)
+                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "رجوع", tint = MaterialTheme.colorScheme.primary)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -119,7 +119,7 @@ fun QiblaCompassScreen(
             )
             Text(
                 text = "القبلة على بعد ${bearing.toInt()}° من الشمال",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             )
 
             if (!sensorsAvailable) {
@@ -177,7 +177,7 @@ fun QiblaCompassScreen(
                         drawCircle(color = GoldAccent, radius = 10.dp.toPx(), center = Offset(center.x, center.y - radius + 24.dp.toPx()))
                     }
 
-                    drawCircle(color = EmeraldPrimary, radius = 8.dp.toPx(), center = center)
+                    drawCircle(color = MaterialTheme.colorScheme.primary, radius = 8.dp.toPx(), center = center)
                 }
             }
 

@@ -104,7 +104,7 @@ fun AssistantContent(msgs: List<ChatMsg>, input: String, ready: Boolean, onInput
                             var open by remember { mutableStateOf(false) }
                             Card(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().testTag("assistant_hit")) {
                                 Column(Modifier.padding(12.dp)) {
-                                    Text("${h.doc.kind.label} · ${h.doc.source}", color = EmeraldPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text("${h.doc.kind.label} · ${h.doc.source}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     val body = h.doc.text
                                     Text(if (open || body.length < 260) body else body.take(260) + "…", fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
                                     if (open && h.doc.extra != null && h.doc.kind == KnowledgeIndex.Kind.QURAN) Text("التفسير الميسر: ${h.doc.extra}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
@@ -120,7 +120,7 @@ fun AssistantContent(msgs: List<ChatMsg>, input: String, ready: Boolean, onInput
             }
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(value = input, onValueChange = onInput, modifier = Modifier.weight(1f).testTag("assistant_input"), placeholder = { Text(if (ready) "اكتب سؤالك..." else "بجهّز المحتوى...") }, singleLine = true)
-                IconButton(onClick = { onSend(input) }, enabled = ready) { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "إرسال", tint = EmeraldPrimary) }
+                IconButton(onClick = { onSend(input) }, enabled = ready) { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "إرسال", tint = MaterialTheme.colorScheme.primary) }
             }
         }
     }

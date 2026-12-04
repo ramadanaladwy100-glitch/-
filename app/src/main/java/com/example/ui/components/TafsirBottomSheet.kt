@@ -70,7 +70,7 @@ fun TafsirBottomSheet(
                         text = "سورة ${ayah.surahName}",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = EmeraldPrimary
+                            color = MaterialTheme.colorScheme.primary
                         )
                     )
                     Text(

@@ -85,7 +85,7 @@ private fun HubRow(title: String, subtitle: String, icon: ImageVector, onClick: 
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clip(CircleShape).background(EmeraldPrimary.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = EmeraldPrimary)
+                Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -190,7 +190,7 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
             Card(shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.padding(14.dp)) {
                     Text(k.title, fontWeight = FontWeight.Bold)
-                    LinearProgressIndicator(progress = { (k.currentPagesRead / k.totalPages.toFloat()).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), color = EmeraldPrimary)
+                    LinearProgressIndicator(progress = { (k.currentPagesRead / k.totalPages.toFloat()).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), color = MaterialTheme.colorScheme.primary)
                     Text("${k.currentPagesRead} من ${k.totalPages} صفحة، الهدف ${k.targetDays} يوم", fontSize = 12.sp)
                     if (!k.isCompleted) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
@@ -198,7 +198,7 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                             OutlinedButton(onClick = { viewModel.updateKhatmaPages(k, (k.currentPagesRead + 5).coerceAtMost(k.totalPages)) }) { Text("+5") }
                             OutlinedButton(onClick = { viewModel.updateKhatmaPages(k, (k.currentPagesRead - 1).coerceAtLeast(0)) }) { Text("-1") }
                         }
-                    } else Text("ختمة مكتملة، بارك الله فيك", color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                    } else Text("ختمة مكتملة، بارك الله فيك", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -265,7 +265,7 @@ fun FastingScreen(onBack: () -> Unit) {
             Card(shape = RoundedCornerShape(12.dp)) {
                 Row(Modifier.padding(12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(d, fontWeight = FontWeight.Bold)
-                    Text(why, color = EmeraldPrimary)
+                    Text(why, color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -361,13 +361,13 @@ fun HifzScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
     LaunchedEffect(ayahIdx) { repeatPlayer.stop(); listening = false }
     SubScaffold("حفظ: ${sInfo.name}", { surah = 0 }) {
         Text("حفظت ${done.size} من ${ayahs.size} آية", fontSize = 13.sp)
-        LinearProgressIndicator(progress = { done.size / ayahs.size.coerceAtLeast(1).toFloat() }, modifier = Modifier.fillMaxWidth(), color = EmeraldPrimary)
+        LinearProgressIndicator(progress = { done.size / ayahs.size.coerceAtLeast(1).toFloat() }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
         if (a != null) {
             Card(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.5f))) {
                 Column(Modifier.padding(18.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("الآية ${a.numberInSurah}", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text(a.text, fontSize = 26.sp, lineHeight = 46.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 12.dp))
-                    if (a.numberInSurah in done) Text("محفوظة", color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                    if (a.numberInSurah in done) Text("محفوظة", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
             }
             Text("عدد التكرار المطلوب", fontSize = 13.sp)

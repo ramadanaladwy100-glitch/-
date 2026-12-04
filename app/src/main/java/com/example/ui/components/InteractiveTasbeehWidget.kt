@@ -173,7 +173,7 @@ fun InteractiveTasbeehWidget(
                             text = "التسبيح",
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = EmeraldPrimary
+                                color = MaterialTheme.colorScheme.primary
                             )
                         )
                         Text(
@@ -192,7 +192,7 @@ fun InteractiveTasbeehWidget(
                             Icon(
                                 imageVector = Icons.Default.ChevronLeft,
                                 contentDescription = "الذكر التالي",
-                                tint = EmeraldPrimary
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
                     }

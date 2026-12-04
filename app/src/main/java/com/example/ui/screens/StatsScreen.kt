@@ -164,7 +164,7 @@ fun StatsScreen(
             item {
                 Text(
                     text = "متابعة الختمات القرآنية (${khatmat.size}):",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 )
             }
 
@@ -207,14 +207,14 @@ fun StatsScreen(
 
                             if (isCompleted) {
                                 Surface(
-                                    color = EmeraldPrimary.copy(alpha = 0.15f),
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
                                     Text(
                                         text = "تمت الختمة بنجاح 🌿",
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontWeight = FontWeight.Bold,
-                                            color = EmeraldPrimary
+                                            color = MaterialTheme.colorScheme.primary
                                         ),
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
@@ -224,7 +224,7 @@ fun StatsScreen(
                                     text = "${(progress * 100).toInt()}%",
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Bold,
-                                        color = EmeraldPrimary
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 )
                             }
@@ -251,7 +251,7 @@ fun StatsScreen(
                                 .fillMaxWidth()
                                 .height(10.dp)
                                 .clip(CircleShape),
-                            color = EmeraldPrimary,
+                            color = MaterialTheme.colorScheme.primary,
                             trackColor = EmeraldPrimary.copy(alpha = 0.15f)
                         )
 
@@ -304,7 +304,7 @@ fun StatsScreen(
                         text = "بدء ختمة قرآنية مباركة",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = EmeraldPrimary
+                            color = MaterialTheme.colorScheme.primary
                         )
                     )
 
@@ -386,7 +386,7 @@ fun StatsScreen(
                         text = "تحديث إنجاز ${khatma.title}",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = EmeraldPrimary
+                            color = MaterialTheme.colorScheme.primary
                         )
                     )
 

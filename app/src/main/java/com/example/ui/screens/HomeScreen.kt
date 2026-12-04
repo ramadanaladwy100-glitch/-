@@ -77,7 +77,7 @@ fun HomeScreen(
             val isDark = darkPref ?: androidx.compose.foundation.isSystemInDarkTheme()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(if (name.isBlank()) "أهلاً بك في ترتيلي" else "أهلاً يا $name", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                    Text(if (name.isBlank()) "أهلاً بك في ترتيلي" else "أهلاً يا $name", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     Text(prayerData.hijriDateFormatted, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
                 }
                 IconButton(
@@ -87,7 +87,7 @@ fun HomeScreen(
                     Icon(
                         imageVector = if (isDark) Icons.Default.WbSunny else Icons.Default.DarkMode,
                         contentDescription = if (isDark) "الوضع النهاري" else "الوضع الليلي",
-                        tint = EmeraldPrimary
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -235,7 +235,7 @@ fun HomeScreen(
                                 Icon(
                                     imageVector = Icons.Default.MenuBook,
                                     contentDescription = null,
-                                    tint = EmeraldPrimary,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -276,7 +276,7 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .height(10.dp)
                             .clip(CircleShape),
-                        color = EmeraldPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         trackColor = EmeraldPrimary.copy(alpha = 0.15f)
                     )
 
@@ -423,7 +423,7 @@ fun HomeScreen(
                         title = "المصحف الشريف",
                         subtitle = "تصفح كتابي واقعي",
                         icon = Icons.Default.AutoStories,
-                        color = EmeraldPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f),
                         onClick = { viewModel.setTab(AppNavTab.QURAN) }
                     )
@@ -497,7 +497,7 @@ fun HomeScreen(
                         title = "تحديث فوري",
                         subtitle = "مزامنة Aladhan API",
                         icon = Icons.Default.Sync,
-                        color = EmeraldPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f),
                         onClick = { viewModel.refreshPrayerTimes() }
                     )
@@ -543,7 +543,7 @@ fun HomeScreen(
                                 text = "حديث نبوي شريف",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = EmeraldPrimary
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             )
                         }
@@ -591,7 +591,7 @@ fun HomeScreen(
                                 text = "قراءة الشرح والسيرة 🌿",
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = EmeraldPrimary
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             )
                         }
@@ -643,7 +643,7 @@ fun HomeScreen(
                                 text = "دعاء اليوم (${todayDua.dayOfWeek})",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = EmeraldPrimary
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             )
                         }
@@ -757,7 +757,7 @@ private fun UpdateCard(
             Text(
                 "تحديث جديد متاح (نسخة ${info.versionCode})",
                 fontWeight = FontWeight.Bold,
-                color = EmeraldPrimary,
+                color = MaterialTheme.colorScheme.primary,
                 fontSize = 15.sp
             )
             if (info.notes.isNotBlank()) {

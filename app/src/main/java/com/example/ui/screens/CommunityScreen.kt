@@ -160,20 +160,20 @@ fun CommunityScreen(
                                     }
                                     Column {
                                         Text(text = q.authorName, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                                        Text(text = q.category, style = MaterialTheme.typography.labelSmall.copy(color = EmeraldPrimary))
+                                        Text(text = q.category, style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.primary))
                                     }
                                 }
 
                                 if (q.isSolved) {
                                     Surface(
-                                        color = EmeraldPrimary.copy(alpha = 0.15f),
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                                         shape = RoundedCornerShape(10.dp)
                                     ) {
                                         Text(
                                             text = "مجاب عليها ✓",
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontWeight = FontWeight.Bold,
-                                                color = EmeraldPrimary
+                                                color = MaterialTheme.colorScheme.primary
                                             ),
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                         )
@@ -230,7 +230,7 @@ fun CommunityScreen(
                 item {
                     Text(
                         text = "الإجابات والمشاركات (${answers.size}):",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     )
                 }
 
@@ -381,7 +381,7 @@ fun CommunityScreen(
                         text = "طرح سؤال ديني جديد",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = EmeraldPrimary
+                            color = MaterialTheme.colorScheme.primary
                         )
                     )
 
@@ -481,13 +481,13 @@ private fun QuestionCardItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    color = EmeraldPrimary.copy(alpha = 0.1f),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
                         text = question.category,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            color = EmeraldPrimary,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         ),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -499,11 +499,11 @@ private fun QuestionCardItem(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(16.dp))
+                        Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                         Text(
                             text = "إجابة موثقة",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                color = EmeraldPrimary,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold
                             )
                         )
@@ -600,7 +600,7 @@ private fun AnswerCardItem(
                         Text(
                             text = answer.authorName.take(1),
                             fontWeight = FontWeight.Bold,
-                            color = EmeraldPrimary
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                     Column {
@@ -642,7 +642,7 @@ private fun AnswerCardItem(
                 TextButton(onClick = onMarkBest) {
                     Text(
                         text = if (answer.isBestAnswer) "إلغاء التمييز" else "اعتماد كأفضل إجابة",
-                        style = MaterialTheme.typography.labelSmall.copy(color = EmeraldPrimary)
+                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.primary)
                     )
                 }
 
@@ -689,11 +689,11 @@ private fun IslamQaCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(imageVector = Icons.Default.MenuBook, contentDescription = null, tint = EmeraldPrimary)
+                Icon(imageVector = Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text(
                     text = "إجابة من الإسلام سؤال وجواب",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = EmeraldPrimary
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
             when {
@@ -702,7 +702,7 @@ private fun IslamQaCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = EmeraldPrimary)
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                         Text(
                             "جاري البحث عن إجابة مطابقة...",
                             style = MaterialTheme.typography.bodyMedium,
@@ -734,11 +734,11 @@ private fun IslamQaCard(
                         },
                         modifier = Modifier.testTag("islamqa_source_link")
                     ) {
-                        Icon(imageVector = Icons.Default.OpenInNew, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(16.dp))
+                        Icon(imageVector = Icons.Default.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             "المصدر: الإسلام سؤال وجواب (islamqa.info)",
-                            color = EmeraldPrimary,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -763,7 +763,7 @@ private fun IslamQaCard(
                             modifier = Modifier.weight(1f)
                         )
                         TextButton(onClick = onRetry, modifier = Modifier.testTag("islamqa_retry_btn")) {
-                            Text("إعادة المحاولة", color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                            Text("إعادة المحاولة", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

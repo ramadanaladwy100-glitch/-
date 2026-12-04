@@ -60,7 +60,7 @@ fun AzkarScreen(
                     Icon(imageVector = Icons.Default.AutoAwesome, contentDescription = "أسماء الله الحسنى", tint = GoldAccent)
                 }
                 IconButton(onClick = { showTasbeehDialog = true }) {
-                    Icon(imageVector = Icons.Default.TouchApp, contentDescription = "المسبحة", tint = EmeraldPrimary)
+                    Icon(imageVector = Icons.Default.TouchApp, contentDescription = "المسبحة", tint = MaterialTheme.colorScheme.primary)
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -102,7 +102,7 @@ fun AzkarScreen(
                 val mOn = remember { mutableStateOf(com.example.data.more.MoreStore.remEnabled(ctxA, com.example.data.more.MoreStore.K_MORNING)) }
                 val eOn = remember { mutableStateOf(com.example.data.more.MoreStore.remEnabled(ctxA, com.example.data.more.MoreStore.K_EVENING)) }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("azkar_reminders")) {
-                    Text("تنبيهات الأذكار", fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                    Text("تنبيهات الأذكار", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     ReminderRow("🌅 أذكار الصباح", com.example.data.more.MoreStore.K_MORNING, mOn)
                     ReminderRow("🌇 أذكار المساء", com.example.data.more.MoreStore.K_EVENING, eOn)
                 }
@@ -112,7 +112,7 @@ fun AzkarScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
-                    color = EmeraldPrimary.copy(alpha = 0.08f),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
                     border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.2f))
                 ) {
                     Row(
@@ -127,7 +127,7 @@ fun AzkarScreen(
                                 text = currentCategory.title,
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = EmeraldPrimary
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             )
                             Text(
@@ -166,7 +166,7 @@ fun AzkarScreen(
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = "المسبحة الإلكترونية الحرة",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 )
 
                 // Presets Carousel

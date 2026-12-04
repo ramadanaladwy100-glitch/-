@@ -179,7 +179,7 @@ fun SalawatSettingsCard() {
                 scope.launch { kotlinx.coroutines.delay(2500); diagText = com.example.data.notifications.SalawatDiag.report(ctx) }
             },
             modifier = Modifier.fillMaxWidth().testTag("salawat_test_btn")
-        ) { Text("تجربة التذكير الآن", color = EmeraldPrimary) }
+        ) { Text("تجربة التذكير الآن", color = MaterialTheme.colorScheme.primary) }
         Spacer(Modifier.height(6.dp))
         OutlinedButton(
             onClick = {
@@ -188,7 +188,7 @@ fun SalawatSettingsCard() {
                 diagText = "اقفل الشاشة أو اخرج من التطبيق وانتظر 10 ثواني، بعدين افتح الشاشة دي تاني واضغط 'اعرض النتيجة'."
             },
             modifier = Modifier.fillMaxWidth().testTag("salawat_sched_test_btn")
-        ) { Text("تجربة بالجدولة (بعد 10 ثواني)", color = EmeraldPrimary) }
+        ) { Text("تجربة بالجدولة (بعد 10 ثواني)", color = MaterialTheme.colorScheme.primary) }
         TextButton(onClick = { diagText = com.example.data.notifications.SalawatDiag.report(ctx) }) { Text("اعرض النتيجة") }
         if (diagText != null) Text(diagText!!, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp).testTag("salawat_diag"))
         OutlinedButton(
@@ -202,7 +202,7 @@ fun SalawatSettingsCard() {
         modifier = Modifier.fillMaxWidth().testTag("salawat_reset_btn")
     ) { Text("رجّع الإعدادات الافتراضية") }
             TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("salawat_expand")) {
-                Text(if (expanded) "إخفاء الخيارات المتقدمة" else "خيارات متقدمة (التسجيل، ساعات الهدوء، النصوص)", color = EmeraldPrimary)
+                Text(if (expanded) "إخفاء الخيارات المتقدمة" else "خيارات متقدمة (التسجيل، ساعات الهدوء، النصوص)", color = MaterialTheme.colorScheme.primary)
             }
             if (expanded) {
                 Spacer(Modifier.height(8.dp))
@@ -279,11 +279,11 @@ fun SalawatSettingsCard() {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = EmeraldPrimary)
+                    Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Text(
                         "أضف تسجيلًا من موبايلك (mp3)",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = EmeraldPrimary
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 
@@ -467,18 +467,18 @@ private fun SalawatDownloadRow(
             is SalawatDownloadStatus.Downloaded -> Icon(
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = "تم التحميل",
-                tint = EmeraldPrimary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 4.dp)
             )
             is SalawatDownloadStatus.Downloading -> Text(
                 text = "${(status.progress * 100).toInt()}%",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = EmeraldPrimary,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 4.dp)
             )
             else -> IconButton(onClick = onDownload, modifier = Modifier.size(32.dp).testTag("${tag}_download")) {
-                Icon(imageVector = Icons.Default.Download, contentDescription = "تحميل", tint = EmeraldPrimary)
+                Icon(imageVector = Icons.Default.Download, contentDescription = "تحميل", tint = MaterialTheme.colorScheme.primary)
             }
         }
     }

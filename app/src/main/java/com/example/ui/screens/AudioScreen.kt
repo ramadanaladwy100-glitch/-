@@ -68,7 +68,7 @@ fun AudioScreen(
             },
             navigationIcon = {
                 if (onBack != null) IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = EmeraldPrimary)
+                    Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = MaterialTheme.colorScheme.primary)
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -263,7 +263,7 @@ fun AudioScreen(
                     item {
                         Text(
                             text = "الإذاعات الإسلامية الرسمية والبث المباشر",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         )
                     }
 
@@ -431,7 +431,7 @@ fun AudioScreen(
                     // Surahs List for Selected Reciter
                     Text(
                         text = "سور القرآن بصوت ${selectedReciter.name}:",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary),
                         modifier = Modifier.padding(top = 10.dp)
                     )
                     Text(
@@ -513,7 +513,7 @@ fun AudioScreen(
                                                     modifier = Modifier
                                                         .size(24.dp)
                                                         .padding(2.dp),
-                                                    color = EmeraldPrimary,
+                                                    color = MaterialTheme.colorScheme.primary,
                                                     strokeWidth = 2.5.dp
                                                 )
                                             }
@@ -524,7 +524,7 @@ fun AudioScreen(
                                                     Icon(
                                                         imageVector = Icons.Default.CheckCircle,
                                                         contentDescription = "تم التنزيل - اضغط للحذف",
-                                                        tint = EmeraldPrimary
+                                                        tint = MaterialTheme.colorScheme.primary
                                                     )
                                                 }
                                             }

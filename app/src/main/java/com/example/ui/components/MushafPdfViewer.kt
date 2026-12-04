@@ -123,7 +123,7 @@ private fun MushafDownloadPrompt(
     ) {
         Text(
             text = "المصحف الشريف",
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
@@ -137,7 +137,7 @@ private fun MushafDownloadPrompt(
             CircularProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.size(64.dp),
-                color = EmeraldPrimary,
+                color = MaterialTheme.colorScheme.primary,
                 trackColor = EmeraldPrimary.copy(alpha = 0.15f)
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -189,7 +189,14 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
     val pagerState = rememberPagerState(initialPage = lastPage - 1, pageCount = { pageCount })
 
     // تكبير أساسي محفوظ لصفحة المصحف حتى تظهر أكبر للقارئ
-    var nightMode by remember { mutableStateOf(prefs.getBoolean("night_mode", false)) }
+    var nightMode by remember {
+        mutableStateOf(
+            prefs.getBoolean(
+                "night_mode",
+                context.getSharedPreferences("tarteeli_app", android.content.Context.MODE_PRIVATE).getBoolean("dark_mode", false)
+            )
+        )
+    }
     var baseScale by remember { mutableStateOf(prefs.getFloat(KEY_PAGE_SCALE, 1f).coerceIn(0.6f, 1f)) }
 
     fun setBaseScale(v: Float) {
@@ -328,11 +335,11 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
                 ) {
                     Text(
                         text = "سورة ${surahNameForPage(currentPage)}",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     )
                     Text(
                         text = "الجزء ${juzNumberForPage(currentPage)} • صفحة $currentPage",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary),
                         modifier = Modifier.testTag("mushaf_header_page")
                     )
                 }
@@ -363,16 +370,16 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
                                 Icon(
                                     if (isReading && !readingPaused) Icons.Default.Pause else Icons.Default.PlayArrow,
                                     contentDescription = "استمع للصفحة",
-                                    tint = EmeraldPrimary
+                                    tint = MaterialTheme.colorScheme.primary
                                 )
                             }
                             if (isReading) {
                                 IconButton(onClick = { playerHolder[0]?.stop(); isReading = false; readingPaused = false }) {
-                                    Icon(Icons.Default.Stop, contentDescription = "إيقاف", tint = EmeraldPrimary)
+                                    Icon(Icons.Default.Stop, contentDescription = "إيقاف", tint = MaterialTheme.colorScheme.primary)
                                 }
-                                Text("آية $readingAyah/$readingTotal", fontSize = 12.sp, color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                                Text("آية $readingAyah/$readingTotal", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                             } else {
-                                Text("استماع", fontSize = 12.sp, color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                                Text("استماع", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                             }
                         }
                         Row(
@@ -431,8 +438,8 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
                                         .testTag("mushaf_menu_" + label),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Icon(icon, contentDescription = null, tint = EmeraldPrimary)
-                                    Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = EmeraldPrimary)
+                                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                                 }
                             }
                             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -509,7 +516,7 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
                     ) {
                         Text(
                             text = "فهرس المصحف",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         )
                         IconButton(onClick = { showIndexDialog = false }) {
                             Icon(Icons.Default.Close, contentDescription = "إغلاق")
@@ -552,14 +559,14 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
                                                 modifier = Modifier.size(32.dp).clip(CircleShape).background(GoldAccent.copy(alpha = 0.2f)),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Text("${surah.number}", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary))
+                                                Text("${surah.number}", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary))
                                             }
                                             Column {
                                                 Text("سورة ${surah.name}", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                                                 Text(surah.revelationType, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
                                         }
-                                        Text("ص ${surah.startPage}", style = MaterialTheme.typography.labelMedium, color = EmeraldPrimary)
+                                        Text("ص ${surah.startPage}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                     }
                                 }
                             }
@@ -589,14 +596,14 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
                                                 modifier = Modifier.size(32.dp).clip(CircleShape).background(GoldAccent.copy(alpha = 0.2f)),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Text("${juz.number}", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary))
+                                                Text("${juz.number}", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary))
                                             }
                                             Column {
                                                 Text(juz.nameArabic, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                                                 Text("يبدأ بسورة ${juz.startSurah}", style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
                                         }
-                                        Text("ص ${juz.startPage}", style = MaterialTheme.typography.labelMedium, color = EmeraldPrimary)
+                                        Text("ص ${juz.startPage}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                     }
                                 }
                             }
@@ -626,7 +633,7 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
                     ) {
                         Text(
                             text = "العلامات المرجعية",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         )
                         IconButton(onClick = { showBookmarksDialog = false }) {
                             Icon(Icons.Default.Close, contentDescription = "إغلاق")
@@ -710,7 +717,7 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
         AlertDialog(
             onDismissRequest = { showSearchDialog = false },
             confirmButton = { TextButton(onClick = { showSearchDialog = false }) { Text("إغلاق") } },
-            title = { Text("بحث في القرآن", fontWeight = FontWeight.Bold, color = EmeraldPrimary) },
+            title = { Text("بحث في القرآن", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) },
             text = {
                 Column {
                     OutlinedTextField(
@@ -753,7 +760,7 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
                     showBrightnessDialog = false
                 }) { Text("افتراضي") }
             },
-            title = { Text("سطوع الشاشة", fontWeight = FontWeight.Bold, color = EmeraldPrimary) },
+            title = { Text("سطوع الشاشة", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) },
             text = {
                 Slider(
                     value = if (brightness < 0f) 0.5f else brightness,
@@ -770,7 +777,7 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
         AlertDialog(
             onDismissRequest = { showMoreDialog = false },
             confirmButton = { TextButton(onClick = { showMoreDialog = false }) { Text("إغلاق") } },
-            title = { Text("المزيد", fontWeight = FontWeight.Bold, color = EmeraldPrimary) },
+            title = { Text("المزيد", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -786,10 +793,10 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
                         Text("حجم الصفحة ${(baseScale * 100).toInt()}٪")
                         Row {
                             IconButton(onClick = { setBaseScale(baseScale - 0.1f) }, modifier = Modifier.testTag("mushaf_zoom_out")) {
-                                Icon(Icons.Default.ZoomOut, contentDescription = "تصغير الصفحة", tint = EmeraldPrimary)
+                                Icon(Icons.Default.ZoomOut, contentDescription = "تصغير الصفحة", tint = MaterialTheme.colorScheme.primary)
                             }
                             IconButton(onClick = { setBaseScale(baseScale + 0.1f) }, modifier = Modifier.testTag("mushaf_zoom_in")) {
-                                Icon(Icons.Default.ZoomIn, contentDescription = "تكبير الصفحة", tint = EmeraldPrimary)
+                                Icon(Icons.Default.ZoomIn, contentDescription = "تكبير الصفحة", tint = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
@@ -799,9 +806,9 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
                             onClick = { showMoreDialog = false; onSwitchToText() },
                             modifier = Modifier.fillMaxWidth().testTag("mushaf_text_mode_btn")
                         ) {
-                            Icon(Icons.Default.AutoStories, contentDescription = null, tint = EmeraldPrimary)
+                            Icon(Icons.Default.AutoStories, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(6.dp))
-                            Text("المصحف النصي", color = EmeraldPrimary, fontWeight = FontWeight.SemiBold)
+                            Text("المصحف النصي", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -814,7 +821,7 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
         var jumpText by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showJumpDialog = false },
-            title = { Text("الانتقال إلى صفحة", fontWeight = FontWeight.Bold, color = EmeraldPrimary) },
+            title = { Text("الانتقال إلى صفحة", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) },
             text = {
                 OutlinedTextField(
                     value = jumpText,
@@ -831,7 +838,7 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
                         jumpText.toIntOrNull()?.let { jumpToPage(it) }
                         showJumpDialog = false
                     }
-                ) { Text("انتقال", color = EmeraldPrimary, fontWeight = FontWeight.Bold) }
+                ) { Text("انتقال", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { showJumpDialog = false }) { Text("إلغاء") }

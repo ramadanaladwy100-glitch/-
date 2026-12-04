@@ -88,7 +88,7 @@ fun AdhanScreen(
             item {
                 Text(
                     text = "مواقيت اليوم",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 )
             }
 
@@ -154,7 +154,7 @@ fun AdhanScreen(
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "صوت الأذان",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 )
             }
 
@@ -215,11 +215,11 @@ fun AdhanScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = EmeraldPrimary)
+                            Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Text(
                                 "أضف أذان من موبايلك (mp3)",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = EmeraldPrimary
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                     }
@@ -231,7 +231,7 @@ fun AdhanScreen(
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "حمّل أذانًا من الإنترنت",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 )
             }
 
@@ -399,7 +399,7 @@ fun AdhanScreen(
                         Text(
                             if (iqamaCustom != null) "صوت الإقامة: ملف من جهازك" else "صوت الإقامة: التسجيل المدمج",
                             style = MaterialTheme.typography.bodySmall,
-                            color = EmeraldPrimary,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.testTag("iqama_source_label")
                         )
@@ -572,7 +572,7 @@ fun AdhanScreen(
                                     .fillMaxWidth()
                                     .testTag("battery_exemption_btn")
                             ) {
-                                Text("السماح للتطبيق بالعمل في الخلفية (مهم لاشتغال الأذان)", color = EmeraldPrimary)
+                                Text("السماح للتطبيق بالعمل في الخلفية (مهم لاشتغال الأذان)", color = MaterialTheme.colorScheme.primary)
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
@@ -584,7 +584,7 @@ fun AdhanScreen(
                             Text(
                                 "✓ التطبيق مستثنى من توفير البطارية، سيصلك الأذان في وقته إن شاء الله.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = EmeraldPrimary
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
@@ -630,7 +630,7 @@ fun AdhanScreen(
                                 )
                             }
                         }
-                        Icon(imageVector = Icons.Default.ChevronLeft, contentDescription = null, tint = EmeraldPrimary)
+                        Icon(imageVector = Icons.Default.ChevronLeft, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -833,7 +833,7 @@ private fun AdhanDownloadRow(
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = "تم التحميل",
-                        tint = EmeraldPrimary,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 6.dp)
                     )
                 }
@@ -841,7 +841,7 @@ private fun AdhanDownloadRow(
                     Text(
                         text = "${(status.progress * 100).toInt()}%",
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                        color = EmeraldPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 6.dp)
                     )
                 }
@@ -852,7 +852,7 @@ private fun AdhanDownloadRow(
                 }
                 else -> {
                     IconButton(onClick = onDownload, modifier = Modifier.size(38.dp).testTag("${tag}_download")) {
-                        Icon(imageVector = Icons.Default.Download, contentDescription = "تحميل", tint = EmeraldPrimary)
+                        Icon(imageVector = Icons.Default.Download, contentDescription = "تحميل", tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }

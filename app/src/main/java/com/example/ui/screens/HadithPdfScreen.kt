@@ -75,7 +75,7 @@ fun HadithPdfScreen(onBack: () -> Unit) {
             }
             BOOKS.forEach { bookId ->
                 val total = counts[bookId]
-                item { Text(HadithPdfBuilder.bookTitle(bookId), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = EmeraldPrimary, modifier = Modifier.padding(top = 10.dp)) }
+                item { Text(HadithPdfBuilder.bookTitle(bookId), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 10.dp)) }
                 if (total == null) item { Text("...", fontSize = 12.sp) } else {
                     items(HadithPdfBuilder.parts(bookId, total), key = { it.fileName }) { part ->
                         val ready = remember(refresh, part) { HadithPdfBuilder.isReady(ctx, part) }

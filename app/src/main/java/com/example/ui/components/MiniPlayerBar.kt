@@ -125,14 +125,14 @@ fun MiniPlayerBar(
                         if (playback.state == PlayerState.BUFFERING) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
-                                color = EmeraldPrimary,
+                                color = MaterialTheme.colorScheme.primary,
                                 strokeWidth = 2.dp
                             )
                         } else {
                             Icon(
                                 imageVector = if (playback.state == PlayerState.PLAYING) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = if (playback.state == PlayerState.PLAYING) "إيقاف مؤقت" else "تشغيل",
-                                tint = EmeraldPrimary,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(22.dp)
                             )
                         }

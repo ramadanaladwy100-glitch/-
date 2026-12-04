@@ -132,7 +132,7 @@ fun HadithScreen(
                             )
                         },
                         leadingIcon = {
-                            Icon(Icons.Default.Search, contentDescription = null, tint = EmeraldPrimary)
+                            Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         },
                         trailingIcon = {
                             val q = if (currentSection == HadithMainSection.SEERAH) seerahSearchQuery else hadithSearchQuery
@@ -275,7 +275,7 @@ private fun HadithBooksView(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "الصحيحان كاملان 📖",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -357,7 +357,7 @@ private fun HadithBooksView(
                                 Text(
                                     text = currentBook.author,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = EmeraldPrimary
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
                                     text = currentBook.description,
@@ -434,14 +434,14 @@ fun HadithCardItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    color = EmeraldPrimary.copy(alpha = 0.12f),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
                         text = "${hadith.bookName} • ${hadith.chapterName}",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            color = EmeraldPrimary
+                            color = MaterialTheme.colorScheme.primary
                         ),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
@@ -519,7 +519,7 @@ fun HadithCardItem(
                         text = "📖 شرح الحديث ومعانيه:",
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            color = EmeraldPrimary
+                            color = MaterialTheme.colorScheme.primary
                         )
                     )
                     Text(
@@ -544,7 +544,7 @@ fun HadithCardItem(
                             ) {
                                 Text(
                                     text = "•",
-                                    color = EmeraldPrimary,
+                                    color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp
                                 )
@@ -573,14 +573,14 @@ fun HadithCardItem(
                     Icon(
                         imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                         contentDescription = null,
-                        tint = EmeraldPrimary,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = if (isExpanded) "إخفاء الشرح" else "الشرح والفوائد",
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = EmeraldPrimary
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 
@@ -792,9 +792,9 @@ private fun SeerahTimelineView(
                             onClick = { onOpenDetail(seerahItem) },
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                         ) {
-                            Text("قراءة القصة كاملة 🌿", fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                            Text("قراءة القصة كاملة 🌿", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Icon(Icons.Default.ArrowForward, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -833,7 +833,7 @@ private fun SeerahDetailDialog(
                 ) {
                     Text(
                         text = seerah.period,
-                        style = MaterialTheme.typography.labelMedium.copy(color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     )
                     IconButton(onClick = onDismiss) {
                         Icon(Icons.Default.Close, contentDescription = "إغلاق")
@@ -844,7 +844,7 @@ private fun SeerahDetailDialog(
                     text = seerah.title,
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
-                        color = EmeraldPrimary
+                        color = MaterialTheme.colorScheme.primary
                     )
                 )
 
@@ -884,14 +884,14 @@ private fun SeerahDetailDialog(
                                 ) {
                                     Text(
                                         text = "📍 أبرز المحطات والأحداث:",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                     )
                                     seerah.keyEvents.forEach { ev ->
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Text("•", color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                                            Text("•", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                             Text(text = ev, style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp))
                                         }
                                     }
@@ -930,7 +930,7 @@ private fun SeerahDetailDialog(
                         item {
                             Text(
                                 text = "🌱 دروس وعِبر لحياتنا المعاصرة:",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             )
                             seerah.lessonsLearned.forEach { lesson ->
                                 Row(
@@ -939,7 +939,7 @@ private fun SeerahDetailDialog(
                                         .padding(vertical = 2.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text("✓", color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                                    Text("✓", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                     Text(text = lesson, style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp))
                                 }
                             }
@@ -1086,7 +1086,7 @@ private fun FavoriteHadithsView(
                     text = "الأحاديث النبوية المحفوظة (${favoriteHadithItems.size}):",
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
-                        color = EmeraldPrimary
+                        color = MaterialTheme.colorScheme.primary
                     )
                 )
             }
@@ -1136,7 +1136,7 @@ private fun SahihEntryCard(
             Text(
                 text = "تصفح كامل دون إنترنت",
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = EmeraldPrimary
+                color = MaterialTheme.colorScheme.primary
             )
         }
     }

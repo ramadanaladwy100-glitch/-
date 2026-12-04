@@ -36,7 +36,7 @@ fun TodayBoardCard(viewModel: TarteeliViewModel) {
         modifier = Modifier.fillMaxWidth().testTag("today_board")
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("لوحة اليوم", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = EmeraldPrimary)
+            Text("لوحة اليوم", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MaterialTheme.colorScheme.primary)
 
             Surface(
                 color = GoldAccent.copy(alpha = 0.16f), shape = RoundedCornerShape(14.dp),
@@ -61,8 +61,8 @@ fun TodayBoardCard(viewModel: TarteeliViewModel) {
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = { viewModel.openQibla() }, modifier = Modifier.weight(1f).testTag("board_qibla")) { Text("🧭 القبلة", color = EmeraldPrimary) }
-                OutlinedButton(onClick = { viewModel.setTab(com.example.ui.viewmodel.AppNavTab.AZKAR) }, modifier = Modifier.weight(1f).testTag("board_azkar")) { Text("📿 الأذكار", color = EmeraldPrimary) }
+                OutlinedButton(onClick = { viewModel.openQibla() }, modifier = Modifier.weight(1f).testTag("board_qibla")) { Text("🧭 القبلة", color = MaterialTheme.colorScheme.primary) }
+                OutlinedButton(onClick = { viewModel.setTab(com.example.ui.viewmodel.AppNavTab.AZKAR) }, modifier = Modifier.weight(1f).testTag("board_azkar")) { Text("📿 الأذكار", color = MaterialTheme.colorScheme.primary) }
             }
         }
     }

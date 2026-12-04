@@ -62,7 +62,7 @@ fun ShareAyahDialog(
                         text = "مشاركة الآية الكريمة",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = EmeraldPrimary
+                            color = MaterialTheme.colorScheme.primary
                         )
                     )
                     IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {

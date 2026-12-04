@@ -440,7 +440,7 @@ fun PrayerSettingsScreen(
 
                                 if (settings.isAutoLocation) {
                                     Surface(
-                                        color = EmeraldPrimary.copy(alpha = 0.1f),
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
                                         shape = RoundedCornerShape(10.dp),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
@@ -449,12 +449,12 @@ fun PrayerSettingsScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = EmeraldPrimary)
+                                            Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                             Text(
                                                 text = "الموقع الحالي المعتمد: ${settings.cityArabic} (${String.format("%.4f", settings.latitude)}, ${String.format("%.4f", settings.longitude)})",
                                                 style = MaterialTheme.typography.bodySmall.copy(
                                                     fontWeight = FontWeight.Medium,
-                                                    color = EmeraldPrimary
+                                                    color = MaterialTheme.colorScheme.primary
                                                 )
                                             )
                                         }
@@ -478,7 +478,7 @@ fun PrayerSettingsScreen(
                                         .testTag("prayer_location_search_input"),
                                     placeholder = { Text("ابحث عن الدولة أو المدينة...") },
                                     leadingIcon = {
-                                        Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = EmeraldPrimary)
+                                        Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     },
                                     trailingIcon = {
                                         if (searchQuery.isNotEmpty()) {
@@ -582,7 +582,7 @@ fun PrayerSettingsScreen(
                                                     Icon(
                                                         imageVector = Icons.Default.CheckCircle,
                                                         contentDescription = null,
-                                                        tint = EmeraldPrimary,
+                                                        tint = MaterialTheme.colorScheme.primary,
                                                         modifier = Modifier.size(16.dp)
                                                     )
                                                 } else {
@@ -623,7 +623,7 @@ fun PrayerSettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(imageVector = Icons.Default.Calculate, contentDescription = null, tint = EmeraldPrimary)
+                            Icon(imageVector = Icons.Default.Calculate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Text(
                                 text = "طريقة الحساب الفلكية",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
@@ -699,7 +699,7 @@ fun PrayerSettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(imageVector = Icons.Default.MenuBook, contentDescription = null, tint = EmeraldPrimary)
+                            Icon(imageVector = Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Text(
                                 text = "المذهب الفقهي لحساب صلاة العصر",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
@@ -768,7 +768,7 @@ fun PrayerSettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(imageVector = Icons.Default.Tune, contentDescription = null, tint = EmeraldPrimary)
+                            Icon(imageVector = Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Text(
                                 text = "الضبط اليدوي للمواقيت (بالدقائق)",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)

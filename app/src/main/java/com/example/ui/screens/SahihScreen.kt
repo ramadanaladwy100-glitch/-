@@ -129,7 +129,7 @@ fun SahihBookScreen(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     placeholder = { Text("ابحث في ${book?.title ?: "الكتاب"}...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = EmeraldPrimary) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -142,7 +142,7 @@ fun SahihBookScreen(
                     book == null && loadError == null -> {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                CircularProgressIndicator(color = EmeraldPrimary)
+                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text("جارٍ فتح الكتاب لأول مرة...", color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -157,7 +157,7 @@ fun SahihBookScreen(
                         val results = searchResults!!
                         if (searching && results.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = EmeraldPrimary)
+                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                             }
                         } else if (results.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -172,7 +172,7 @@ fun SahihBookScreen(
                                 item {
                                     Text(
                                         "نتائج البحث (${results.size}${if (results.size >= 200) "+" else ""})",
-                                        style = MaterialTheme.typography.labelLarge.copy(color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                                        style = MaterialTheme.typography.labelLarge.copy(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                     )
                                 }
                                 items(results, key = { it.number }) { hadith ->
@@ -212,7 +212,7 @@ fun SahihBookScreen(
                                                 modifier = Modifier.size(34.dp).clip(CircleShape).background(GoldAccent.copy(alpha = 0.2f)),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Icon(Icons.Default.MenuBook, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(18.dp))
+                                                Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                             }
                                             Text(
                                                 chapter.nameAr,
@@ -222,7 +222,7 @@ fun SahihBookScreen(
                                         Text(
                                           "$count حديث",
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = EmeraldPrimary
+                                            color = MaterialTheme.colorScheme.primary
                                         )
                                     }
                                 }
@@ -242,7 +242,7 @@ fun SahihBookScreen(
                             item {
                                 Text(
                                     chapter.nameAr,
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary),
                                     modifier = Modifier.fillMaxWidth(),
                                     textAlign = TextAlign.Center
                                 )
@@ -279,7 +279,7 @@ private fun SahihHadithCard(
                 ) {
                     Text(
                         "حديث ${hadith.number}",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     )
                 }
                 Text(

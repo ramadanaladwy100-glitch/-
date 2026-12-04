@@ -29,7 +29,7 @@ fun DownloadsScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("التنزيلات", fontWeight = FontWeight.Bold) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "رجوع", tint = EmeraldPrimary) } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "رجوع", tint = MaterialTheme.colorScheme.primary) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
         }
@@ -43,7 +43,7 @@ fun DownloadsScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
             LazyColumn(Modifier.fillMaxSize().padding(inner).testTag("downloads_list"), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 grouped.forEach { (reciter, list) ->
                     item(key = "h_$reciter") {
-                        Text("$reciter  (${list.size})", fontWeight = FontWeight.Bold, color = EmeraldPrimary, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                        Text("$reciter  (${list.size})", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
                     }
                     items(list, key = { it.reciterId + "_" + it.surahNumber }) { d ->
                         val sname = QuranDataProvider.surahList.firstOrNull { it.number == d.surahNumber }?.name ?: d.surahNumber.toString()
@@ -53,7 +53,7 @@ fun DownloadsScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                                     Text("سورة $sname", fontWeight = FontWeight.Bold)
                                     Text("%.1f ميجا".format(d.sizeBytes / 1_000_000.0), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                IconButton(onClick = { viewModel.playDownloaded(d) }) { Icon(Icons.Default.PlayArrow, "تشغيل", tint = EmeraldPrimary) }
+                                IconButton(onClick = { viewModel.playDownloaded(d) }) { Icon(Icons.Default.PlayArrow, "تشغيل", tint = MaterialTheme.colorScheme.primary) }
                                 IconButton(onClick = { viewModel.deleteSurahDownload(d.reciterId, d.surahNumber); revision++ }) { Icon(Icons.Default.Delete, "حذف") }
                             }
                         }

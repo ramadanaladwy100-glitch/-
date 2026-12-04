@@ -176,7 +176,7 @@ fun QuranScreen(
                         onClick = { showIndexDialog = true },
                         modifier = Modifier.testTag("quran_index_btn")
                     ) {
-                        Icon(imageVector = Icons.Default.MenuBook, contentDescription = "فهرس السور والأجزاء", tint = EmeraldPrimary)
+                        Icon(imageVector = Icons.Default.MenuBook, contentDescription = "فهرس السور والأجزاء", tint = MaterialTheme.colorScheme.primary)
                     }
 
                     // Search (بحث)
@@ -184,7 +184,7 @@ fun QuranScreen(
                         onClick = { showSearchDialog = true },
                         modifier = Modifier.testTag("quran_search_btn")
                     ) {
-                        Icon(imageVector = Icons.Default.Search, contentDescription = "بحث في القرآن", tint = EmeraldPrimary)
+                        Icon(imageVector = Icons.Default.Search, contentDescription = "بحث في القرآن", tint = MaterialTheme.colorScheme.primary)
                     }
 
                     // Reading Mode (ليلي / ورقي / نهاري)
@@ -287,7 +287,7 @@ fun QuranScreen(
                         Icon(imageVector = Icons.Default.ImportContacts, contentDescription = null, tint = GoldAccent, modifier = Modifier.size(16.dp))
                         Text(
                             text = "الصفحة $currentPage (اضغط للانتقال السريع)",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         )
                     }
                 }
@@ -295,7 +295,7 @@ fun QuranScreen(
                 // Reading status chip while listening
                 if (isReadingText) {
                     Surface(
-                        color = EmeraldPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(16.dp)
                     ) {
                         Text(
@@ -311,7 +311,7 @@ fun QuranScreen(
                 // Circular floating buttons: index (green) + listen (gold)
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Surface(
-                        color = EmeraldPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         shape = CircleShape,
                         shadowElevation = 6.dp,
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, GoldAccent),
@@ -408,7 +408,7 @@ fun QuranScreen(
                             text = "فهرس القرآن الكريم",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = EmeraldPrimary
+                                color = MaterialTheme.colorScheme.primary
                             )
                         )
                         IconButton(onClick = { showIndexDialog = false }) {
@@ -502,7 +502,7 @@ fun QuranScreen(
                                                 text = "ص ${surah.startPage}",
                                                 style = MaterialTheme.typography.labelMedium.copy(
                                                     fontWeight = FontWeight.Bold,
-                                                    color = EmeraldPrimary
+                                                    color = MaterialTheme.colorScheme.primary
                                                 )
                                             )
                                         }
@@ -549,7 +549,7 @@ fun QuranScreen(
                                                 text = "ص ${juz.startPage}",
                                                 style = MaterialTheme.typography.labelMedium.copy(
                                                     fontWeight = FontWeight.Bold,
-                                                    color = EmeraldPrimary
+                                                    color = MaterialTheme.colorScheme.primary
                                                 )
                                             )
                                         }
@@ -650,7 +650,7 @@ fun QuranScreen(
                     ) {
                         Text(
                             text = "البحث في آيات القرآن الكريم",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         )
                         IconButton(onClick = { showSearchDialog = false }) {
                             Icon(imageVector = Icons.Default.Close, contentDescription = "إغلاق")
@@ -681,7 +681,7 @@ fun QuranScreen(
                     } else {
                         Text(
                             text = "تم العثور على ${searchResults.size} نتيجة:",
-                            style = MaterialTheme.typography.labelSmall.copy(color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         )
 
                         LazyColumn(
@@ -708,7 +708,7 @@ fun QuranScreen(
                                                 text = "سورة ${resultAyah.surahName} • آية ${resultAyah.numberInSurah}",
                                                 style = MaterialTheme.typography.labelMedium.copy(
                                                     fontWeight = FontWeight.Bold,
-                                                    color = EmeraldPrimary
+                                                    color = MaterialTheme.colorScheme.primary
                                                 )
                                             )
                                             Text(
@@ -750,7 +750,7 @@ fun QuranScreen(
                         text = "الصفحة: ${sliderVal.toInt()}",
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
-                            color = EmeraldPrimary
+                            color = MaterialTheme.colorScheme.primary
                         )
                     )
                     Slider(

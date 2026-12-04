@@ -144,7 +144,7 @@ fun RecorderScreen(onBack: () -> Unit) {
                         stopPlayback()
                         if (recorder.isRecording) recorder.stop()
                         onBack()
-                    }) { Icon(Icons.Default.ArrowBack, "رجوع", tint = EmeraldPrimary) }
+                    }) { Icon(Icons.Default.ArrowBack, "رجوع", tint = MaterialTheme.colorScheme.primary) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
@@ -187,7 +187,7 @@ fun RecorderScreen(onBack: () -> Unit) {
                             }
                         }
                         Spacer(Modifier.height(12.dp))
-                        Text(clock(elapsed), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                        Text(clock(elapsed), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.height(8.dp))
                         Box(
                             Modifier.fillMaxWidth().height(10.dp)
@@ -214,7 +214,7 @@ fun RecorderScreen(onBack: () -> Unit) {
                 item {
                     Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                            Text("الصدى", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = EmeraldPrimary)
+                            Text("الصدى", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
                             Text("اسمع الصوت قبل ما تحفظ، واختار مقدار الصدى اللي يعجبك", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(8.dp))
                             Slider(value = wet, onValueChange = { wet = it }, valueRange = 0f..1f, colors = SliderDefaults.colors(thumbColor = GoldAccent, activeTrackColor = EmeraldPrimary))
@@ -290,7 +290,7 @@ fun RecorderScreen(onBack: () -> Unit) {
             }
 
             item {
-                Text("تسجيلاتي (${recordings.size})", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = EmeraldPrimary)
+                Text("تسجيلاتي (${recordings.size})", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
             }
 
             if (recordings.isEmpty()) {
@@ -313,10 +313,10 @@ fun RecorderScreen(onBack: () -> Unit) {
                             IconButton(onClick = {
                                 if (playingId == r.id) stopPlayback() else playFile(File(r.path), r.id)
                             }) {
-                                Icon(if (playingId == r.id) Icons.Default.Stop else Icons.Default.PlayArrow, "تشغيل", tint = EmeraldPrimary)
+                                Icon(if (playingId == r.id) Icons.Default.Stop else Icons.Default.PlayArrow, "تشغيل", tint = MaterialTheme.colorScheme.primary)
                             }
                             IconButton(onClick = { renaming = r; renameText = r.title }) {
-                                Icon(Icons.Default.Edit, "تغيير الاسم", tint = EmeraldPrimary)
+                                Icon(Icons.Default.Edit, "تغيير الاسم", tint = MaterialTheme.colorScheme.primary)
                             }
                             IconButton(onClick = {
                                 try {
@@ -331,7 +331,7 @@ fun RecorderScreen(onBack: () -> Unit) {
                                     message = "مش قادر أشارك الملف ده."
                                 }
                             }) {
-                                Icon(Icons.Default.Share, "مشاركة", tint = EmeraldPrimary)
+                                Icon(Icons.Default.Share, "مشاركة", tint = MaterialTheme.colorScheme.primary)
                             }
                             IconButton(onClick = { deleting = r }) {
                                 Icon(Icons.Default.Delete, "حذف", tint = MaterialTheme.colorScheme.error)
