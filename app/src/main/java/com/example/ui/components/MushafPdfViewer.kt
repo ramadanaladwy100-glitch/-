@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.*
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
@@ -398,6 +399,10 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
                         Triple(if (isCurrentBookmarked) "إزالة العلامة" else "حفظ علامة", if (isCurrentBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder) { toggleBookmark(currentPage) },
                         Triple("الانتقال للعلامة", Icons.Default.Bookmarks) { showBookmarksDialog = true },
                         Triple("السطوع", Icons.Default.BrightnessMedium) { showBrightnessDialog = true },
+                        Triple(if (nightMode) "نهاري" else "ليلي", if (nightMode) Icons.Default.WbSunny else Icons.Default.DarkMode) {
+                            nightMode = !nightMode
+                            prefs.edit().putBoolean("night_mode", nightMode).apply()
+                        },
                         Triple("الفهرس", Icons.Default.FormatListBulleted) { selectedIndexTab = 0; showIndexDialog = true },
                         Triple("الأجزاء", Icons.Default.PieChart) { selectedIndexTab = 1; showIndexDialog = true },
                         Triple("الصفحات", Icons.Default.Description) { showJumpDialog = true },
@@ -430,6 +435,7 @@ private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
                                     Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = EmeraldPrimary)
                                 }
                             }
+                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }

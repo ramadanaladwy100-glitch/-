@@ -73,9 +73,23 @@ fun HomeScreen(
     ) {
         item {
             val name = greetingName
-            Column {
-                Text(if (name.isBlank()) "أهلاً بك في ترتيلي" else "أهلاً يا $name", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = EmeraldPrimary)
-                Text(prayerData.hijriDateFormatted, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+            val darkPref by viewModel.appDarkMode.collectAsState()
+            val isDark = darkPref ?: androidx.compose.foundation.isSystemInDarkTheme()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(if (name.isBlank()) "أهلاً بك في ترتيلي" else "أهلاً يا $name", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                    Text(prayerData.hijriDateFormatted, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                }
+                IconButton(
+                    onClick = { viewModel.setAppDarkMode(!isDark) },
+                    modifier = Modifier.testTag("home_dark_mode_btn")
+                ) {
+                    Icon(
+                        imageVector = if (isDark) Icons.Default.WbSunny else Icons.Default.DarkMode,
+                        contentDescription = if (isDark) "الوضع النهاري" else "الوضع الليلي",
+                        tint = EmeraldPrimary
+                    )
+                }
             }
         }
         item {

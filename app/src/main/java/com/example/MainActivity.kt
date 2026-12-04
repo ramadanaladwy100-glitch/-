@@ -61,7 +61,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         requestNotificationPermissionIfNeeded()
         setContent {
-            MyApplicationTheme {
+            val appDark by viewModel.appDarkMode.collectAsState()
+            MyApplicationTheme(darkTheme = appDark ?: androidx.compose.foundation.isSystemInDarkTheme()) {
                 // Ensure natural RTL layout direction for Arabic Quran App
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     TarteeliMainApp(viewModel = viewModel)

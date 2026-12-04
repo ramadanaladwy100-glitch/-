@@ -151,6 +151,12 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     private val _currentSurahNumber = MutableStateFlow(1)
     val currentSurahNumber: StateFlow<Int> = _currentSurahNumber.asStateFlow()
 
+    private val appPrefs = application.getSharedPreferences("tarteeli_app", Context.MODE_PRIVATE)
+    private val _appDarkMode = MutableStateFlow<Boolean?>(
+        if (appPrefs.contains("dark_mode")) appPrefs.getBoolean("dark_mode", false) else null
+    )
+    val appDarkMode: StateFlow<Boolean?> = _appDarkMode.asStateFlow()
+
     private val _quranReadingMode = MutableStateFlow(QuranReadingMode.LIGHT)
     val quranReadingMode: StateFlow<QuranReadingMode> = _quranReadingMode.asStateFlow()
 
@@ -409,6 +415,11 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
 
     fun setQuranReadingMode(mode: QuranReadingMode) {
         _quranReadingMode.value = mode
+    }
+
+    fun setAppDarkMode(enabled: Boolean) {
+        _appDarkMode.value = enabled
+        appPrefs.edit().putBoolean("dark_mode", enabled).apply()
     }
 
     fun setQuranViewMode(mode: QuranViewMode) {
