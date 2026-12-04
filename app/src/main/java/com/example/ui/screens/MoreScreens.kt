@@ -160,6 +160,10 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
     val target = stats?.dailyWirdTargetPages ?: 10
     val today = stats?.todayWirdPagesRead ?: 0
     val remindOn = remember { mutableStateOf(MoreStore.remEnabled(ctx, MoreStore.K_WIRD)) }
+    // قارئ المصحف جوّه الختمة نفسها
+    var readerKhatma by remember { mutableStateOf<com.example.data.local.KhatmaEntity?>(null) }
+    var readerPage by remember { mutableStateOf(1) }
+    var readerMaxPage by remember { mutableStateOf(0) }
     SubScaffold("الورد والختمة", onBack) {
         Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = EmeraldPrimary)) {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -220,7 +224,11 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
-                                    .clickable { viewModel.openMushafAtPage(startPage) }
+                                    .clickable {
+                                        readerKhatma = k
+                                        readerPage = startPage
+                                        readerMaxPage = k.currentPagesRead
+                                    }
                                     .padding(vertical = 5.dp, horizontal = 4.dp)
                                     .testTag("khatma_day_${k.id}_$d"),
                                 verticalAlignment = Alignment.CenterVertically
@@ -288,6 +296,57 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                 },
                 modifier = Modifier.testTag("khatma_start_btn")
             ) { Text("ابدأ") }
+        }
+    }
+
+    // قارئ المصحف: بيفتح جوّه الختمة، وكل صفحة بتتحسب لوحدها في تقدم الختمة
+    val rk = readerKhatma
+    if (rk != null) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { readerKhatma = null },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .testTag("khatma_reader")
+            ) {
+                com.example.ui.components.MushafPdfViewer(
+                    manager = viewModel.mushafManager,
+                    modifier = Modifier.fillMaxSize(),
+                    jumpToPage = readerPage,
+                    onPageChange = { page ->
+                        if (page > readerMaxPage) {
+                            readerMaxPage = page
+                            viewModel.updateKhatmaPages(rk, page)
+                        }
+                    }
+                )
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+                        .clickable { readerKhatma = null }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .testTag("khatma_reader_close"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("إغلاق الختمة", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                }
+                Text(
+                    text = "بتتحسب لوحدها: ${readerMaxPage} من ${rk.totalPages} صفحة",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
         }
     }
 }
