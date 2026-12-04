@@ -19,6 +19,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.BrightnessMedium
+import androidx.compose.material.icons.filled.FormatListBulleted
+import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Bookmarks
+import android.content.Intent
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
@@ -45,6 +54,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -189,6 +199,24 @@ private fun MushafPdfPager() {
     var showBookmarksDialog by remember { mutableStateOf(false) }
     var showJumpDialog by remember { mutableStateOf(false) }
     var selectedIndexTab by remember { mutableStateOf(0) }
+    var showSearchDialog by remember { mutableStateOf(false) }
+    var showBrightnessDialog by remember { mutableStateOf(false) }
+    var showMoreDialog by remember { mutableStateOf(false) }
+    var brightness by remember { mutableStateOf(prefs.getFloat("screen_brightness", -1f)) }
+    DisposableEffect(Unit) {
+        val act = context.findActivity()
+        onDispose {
+            try {
+                act?.window?.let { w -> val lp = w.attributes; lp.screenBrightness = -1f; w.attributes = lp }
+            } catch (_: Exception) {}
+        }
+    }
+    LaunchedEffect(brightness) {
+        val act = context.findActivity()
+        try {
+            act?.window?.let { w -> val lp = w.attributes; lp.screenBrightness = brightness; w.attributes = lp }
+        } catch (_: Exception) {}
+    }
 
     var bookmarks by remember {
         mutableStateOf(
@@ -279,7 +307,7 @@ private fun MushafPdfPager() {
             )
         }
 
-        // الشريط العلوي
+        // الشريط العلوي: سورة، جزء، صفحة فقط
         androidx.compose.animation.AnimatedVisibility(
             visible = uiVisible,
             modifier = Modifier.align(Alignment.TopCenter)
@@ -291,145 +319,116 @@ private fun MushafPdfPager() {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { nightMode = !nightMode; prefs.edit().putBoolean("night_mode", nightMode).apply() }) {
-                            Icon(androidx.compose.material.icons.Icons.Default.DarkMode, "الوضع الليلي", tint = EmeraldPrimary)
-                        }
-                        IconButton(
-                            onClick = { showIndexDialog = true },
-                            modifier = Modifier.testTag("mushaf_index_btn")
-                        ) {
-                            Icon(Icons.Default.MenuBook, contentDescription = "فهرس السور والأجزاء", tint = EmeraldPrimary)
-                        }
-                        IconButton(
-                            onClick = { showBookmarksDialog = true },
-                            modifier = Modifier.testTag("mushaf_bookmarks_btn")
-                        ) {
-                            BadgedBox(badge = {
-                                if (bookmarks.isNotEmpty()) {
-                                    Badge(containerColor = GoldAccent) { Text("${bookmarks.size}", color = Color(0xFF2B1D00)) }
+                    Text(
+                        text = "سورة ${surahNameForPage(currentPage)}",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                    )
+                    Text(
+                        text = "الجزء ${juzNumberForPage(currentPage)} • صفحة $currentPage",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary),
+                        modifier = Modifier.testTag("mushaf_header_page")
+                    )
+                }
+            }
+        }
+
+        // القائمة السفلية (تظهر بلمسة على الصفحة)
+        if (uiVisible) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+                shadowElevation = 10.dp,
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().testTag("mushaf_bottom_menu")
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp).navigationBarsPadding()) {
+                    // شريط الاستماع
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = {
+                                if (!isReading) startReadingPage(currentPage)
+                                else if (readingPaused) { playerHolder[0]?.resume(); readingPaused = false }
+                                else { playerHolder[0]?.pause(); readingPaused = true }
+                            }, modifier = Modifier.testTag("mushaf_listen_btn")) {
+                                Icon(
+                                    if (isReading && !readingPaused) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = "استمع للصفحة",
+                                    tint = EmeraldPrimary
+                                )
+                            }
+                            if (isReading) {
+                                IconButton(onClick = { playerHolder[0]?.stop(); isReading = false; readingPaused = false }) {
+                                    Icon(Icons.Default.Stop, contentDescription = "إيقاف", tint = EmeraldPrimary)
                                 }
-                            }) {
-                                Icon(Icons.Default.Bookmark, contentDescription = "العلامات", tint = EmeraldPrimary)
+                                Text("آية $readingAyah/$readingTotal", fontSize = 12.sp, color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                            } else {
+                                Text("استماع", fontSize = 12.sp, color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.End,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            TextButton(onClick = { showAyahPicker = true }, modifier = Modifier.testTag("mushaf_pick_ayah_btn")) {
+                                Text("ابدأ من آية", fontSize = 12.sp, maxLines = 1)
+                            }
+                            TextButton(onClick = { showReciterDialog = true }) {
+                                Text(
+                                    text = if (readError) "تعذر التشغيل" else com.example.data.audio.AyahReciters.nameOf(ayahReciter),
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "سورة ${surahNameForPage(currentPage)}",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary)
-                        )
-                        Text(
-                            text = "الجزء ${juzNumberForPage(currentPage)} • صفحة $currentPage من $pageCount",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = { showJumpDialog = true },
-                            modifier = Modifier.testTag("mushaf_jump_btn")
-                        ) {
-                            Icon(Icons.Default.ImportContacts, contentDescription = "انتقال إلى صفحة", tint = EmeraldPrimary)
-                        }
-                        IconButton(
-                            onClick = { toggleBookmark(currentPage) },
-                            modifier = Modifier.testTag("mushaf_bookmark_toggle")
-                        ) {
-                            Icon(
-                                imageVector = if (isCurrentBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                                contentDescription = if (isCurrentBookmarked) "إزالة العلامة" else "حفظ علامة",
-                                tint = if (isCurrentBookmarked) GoldAccent else EmeraldPrimary
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // أزرار تكبير وتصغير الصفحة (محفوظة تلقائياً)
-        if (uiVisible) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                    shape = CircleShape,
-                    shadowElevation = 4.dp
-                ) {
-                    IconButton(
-                        onClick = { setBaseScale(baseScale + 0.1f) },
-                        modifier = Modifier.testTag("mushaf_zoom_in")
-                    ) {
-                        Icon(Icons.Default.ZoomIn, contentDescription = "تكبير الصفحة", tint = EmeraldPrimary)
-                    }
-                }
-                Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(
-                        text = "${(baseScale * 100).toInt()}٪",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
+                    val cells = listOf(
+                        Triple("بحث", Icons.Default.Search) { showSearchDialog = true },
+                        Triple(if (isCurrentBookmarked) "إزالة العلامة" else "حفظ علامة", if (isCurrentBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder) { toggleBookmark(currentPage) },
+                        Triple("الانتقال للعلامة", Icons.Default.Bookmarks) { showBookmarksDialog = true },
+                        Triple("السطوع", Icons.Default.BrightnessMedium) { showBrightnessDialog = true },
+                        Triple("الفهرس", Icons.Default.FormatListBulleted) { selectedIndexTab = 0; showIndexDialog = true },
+                        Triple("الأجزاء", Icons.Default.PieChart) { selectedIndexTab = 1; showIndexDialog = true },
+                        Triple("الصفحات", Icons.Default.Description) { showJumpDialog = true },
+                        Triple("مشاركة", Icons.Default.Share) {
+                            try {
+                                val ayahs = com.example.data.quran.QuranSurahTextProvider.getPage(currentPage).ayahs
+                                val body = "سورة ${surahNameForPage(currentPage)} - صفحة $currentPage\n\n" +
+                                    ayahs.joinToString(" ") { it.text } + "\n\n(من تطبيق ترتيلي)"
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, body)
+                                }
+                                context.startActivity(Intent.createChooser(send, "مشاركة الصفحة"))
+                            } catch (_: Exception) {}
+                        },
+                        Triple("المزيد", Icons.Default.MoreHoriz) { showMoreDialog = true }
                     )
-                }
-                Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                    shape = CircleShape,
-                    shadowElevation = 4.dp
-                ) {
-                    IconButton(
-                        onClick = { setBaseScale(baseScale - 0.1f) },
-                        modifier = Modifier.testTag("mushaf_zoom_out")
-                    ) {
-                        Icon(Icons.Default.ZoomOut, contentDescription = "تصغير الصفحة", tint = EmeraldPrimary)
-                    }
-                }
-            }
-        }
-
-        // قراءة الصفحة بصوت القارئ
-        if (uiVisible) {
-            Surface(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                shape = RoundedCornerShape(24.dp),
-                shadowElevation = 4.dp,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 56.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = {
-                        if (!isReading) startReadingPage(currentPage)
-                        else if (readingPaused) { playerHolder[0]?.resume(); readingPaused = false }
-                        else { playerHolder[0]?.pause(); readingPaused = true }
-                    }) {
-                        Icon(
-                            if (isReading && !readingPaused) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = "قراءة الصفحة بصوت القارئ",
-                            tint = EmeraldPrimary
-                        )
-                    }
-                    if (isReading) {
-                        IconButton(onClick = { playerHolder[0]?.stop(); isReading = false; readingPaused = false }) {
-                            Icon(Icons.Default.Stop, contentDescription = "إيقاف", tint = EmeraldPrimary)
+                    cells.chunked(3).forEach { row ->
+                        Row(Modifier.fillMaxWidth()) {
+                            row.forEach { (label, icon, action) ->
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { action() }
+                                        .padding(vertical = 8.dp)
+                                        .testTag("mushaf_menu_" + label),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Icon(icon, contentDescription = null, tint = EmeraldPrimary)
+                                    Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = EmeraldPrimary)
+                                }
+                            }
                         }
-                        Text("آية $readingAyah/$readingTotal", fontSize = 12.sp, color = EmeraldPrimary, fontWeight = FontWeight.Bold)
-                    }
-                    TextButton(onClick = { showAyahPicker = true }, modifier = Modifier.testTag("mushaf_pick_ayah_btn")) {
-                        Text("ابدأ من آية", fontSize = 12.sp)
-                    }
-                    TextButton(onClick = { showReciterDialog = true }) {
-                        Text(if (readError) "تعذر التشغيل، تأكد من النت" else com.example.data.audio.AyahReciters.nameOf(ayahReciter), fontSize = 12.sp)
                     }
                 }
             }
@@ -480,23 +479,6 @@ private fun MushafPdfPager() {
                     }
                 }
             )
-        }
-
-        // رقم الصفحة أسفل الشاشة
-        if (uiVisible) {
-            Surface(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 10.dp)
-            ) {
-                Text(
-                    text = "صفحة $currentPage من $pageCount",
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = EmeraldPrimary),
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                )
-            }
         }
     }
 
@@ -694,6 +676,120 @@ private fun MushafPdfPager() {
         }
     }
 
+    // البحث في نص القرآن
+    if (showSearchDialog) {
+        var query by remember { mutableStateOf("") }
+        var results by remember { mutableStateOf<List<com.example.data.model.Ayah>>(emptyList()) }
+        var corpus by remember { mutableStateOf<List<Pair<com.example.data.model.Ayah, String>>?>(null) }
+        LaunchedEffect(query) {
+            val q = com.example.data.assistant.KnowledgeIndex.normalize(query.trim())
+            if (q.length < 2) {
+                results = emptyList()
+            } else {
+                kotlinx.coroutines.delay(250)
+                results = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    val data = corpus ?: runCatching {
+                        (1..114).flatMap { sn ->
+                            com.example.data.quran.QuranSurahTextProvider.getAyahsForSurah(sn)
+                                .map { it to com.example.data.assistant.KnowledgeIndex.normalize(it.cleanText) }
+                        }
+                    }.getOrElse { emptyList() }
+                    corpus = data
+                    data.asSequence().filter { it.second.contains(q) }.map { it.first }.take(60).toList()
+                }
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { showSearchDialog = false },
+            confirmButton = { TextButton(onClick = { showSearchDialog = false }) { Text("إغلاق") } },
+            title = { Text("بحث في القرآن", fontWeight = FontWeight.Bold, color = EmeraldPrimary) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        label = { Text("اكتب كلمة أو آية") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("mushaf_search_field")
+                    )
+                    androidx.compose.foundation.lazy.LazyColumn(modifier = Modifier.heightIn(max = 380.dp).testTag("mushaf_search_results")) {
+                        items(results.size) { i ->
+                            val a = results[i]
+                            TextButton(
+                                onClick = { showSearchDialog = false; jumpToPage(a.page) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("${a.surahName} ${a.numberInSurah} (ص ${a.page}): ${a.text}", fontSize = 13.sp, maxLines = 2, modifier = Modifier.fillMaxWidth())
+                            }
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    // السطوع
+    if (showBrightnessDialog) {
+        AlertDialog(
+            onDismissRequest = { showBrightnessDialog = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    prefs.edit().putFloat("screen_brightness", brightness).apply()
+                    showBrightnessDialog = false
+                }) { Text("تم") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    brightness = -1f
+                    prefs.edit().putFloat("screen_brightness", -1f).apply()
+                    showBrightnessDialog = false
+                }) { Text("افتراضي") }
+            },
+            title = { Text("سطوع الشاشة", fontWeight = FontWeight.Bold, color = EmeraldPrimary) },
+            text = {
+                Slider(
+                    value = if (brightness < 0f) 0.5f else brightness,
+                    onValueChange = { brightness = it.coerceIn(0.05f, 1f) },
+                    valueRange = 0.05f..1f,
+                    modifier = Modifier.testTag("mushaf_brightness_slider")
+                )
+            }
+        )
+    }
+
+    // المزيد: الوضع الليلي وحجم الصفحة
+    if (showMoreDialog) {
+        AlertDialog(
+            onDismissRequest = { showMoreDialog = false },
+            confirmButton = { TextButton(onClick = { showMoreDialog = false }) { Text("إغلاق") } },
+            title = { Text("المزيد", fontWeight = FontWeight.Bold, color = EmeraldPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("الوضع الليلي")
+                        Switch(
+                            checked = nightMode,
+                            onCheckedChange = { nightMode = it; prefs.edit().putBoolean("night_mode", it).apply() },
+                            colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary),
+                            modifier = Modifier.testTag("mushaf_night_switch")
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("حجم الصفحة ${(baseScale * 100).toInt()}٪")
+                        Row {
+                            IconButton(onClick = { setBaseScale(baseScale - 0.1f) }, modifier = Modifier.testTag("mushaf_zoom_out")) {
+                                Icon(Icons.Default.ZoomOut, contentDescription = "تصغير الصفحة", tint = EmeraldPrimary)
+                            }
+                            IconButton(onClick = { setBaseScale(baseScale + 0.1f) }, modifier = Modifier.testTag("mushaf_zoom_in")) {
+                                Icon(Icons.Default.ZoomIn, contentDescription = "تكبير الصفحة", tint = EmeraldPrimary)
+                            }
+                        }
+                    }
+                }
+            }
+        )
+    }
+
     // الانتقال إلى صفحة
     if (showJumpDialog) {
         var jumpText by remember { mutableStateOf("") }
@@ -723,6 +819,15 @@ private fun MushafPdfPager() {
             }
         )
     }
+}
+
+private fun Context.findActivity(): android.app.Activity? {
+    var c: Context = this
+    while (c is android.content.ContextWrapper) {
+        if (c is android.app.Activity) return c
+        c = c.baseContext
+    }
+    return null
 }
 
 @Composable
