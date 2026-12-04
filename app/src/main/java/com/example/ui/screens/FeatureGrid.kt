@@ -1,8 +1,10 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -11,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -18,15 +21,19 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.viewmodel.AppNavTab
 import com.example.ui.viewmodel.TarteeliViewModel
 
+private val Emerald = Color(0xFF0C4E3B)
+private val Gold = Color(0xFFC9972C)
+
 private data class Feature(val title: String, val icon: ImageVector, val action: () -> Unit)
 
-private data class FeatureSection(val title: String, val color: Color, val features: List<Feature>)
+private data class FeatureSection(val title: String, val features: List<Feature>)
 
 @Composable
 fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
+    val context = LocalContext.current
     val sections = listOf(
         FeatureSection(
-            "القرآن", Color(0xFF0C4E3B), listOf(
+            "القرآن", listOf(
                 Feature("المصحف", Icons.Default.MenuBook) { viewModel.setTab(AppNavTab.QURAN) },
                 Feature("القراء والتلاوات", Icons.Default.Headphones) { viewModel.setTab(AppNavTab.AUDIO) },
                 Feature("كل القراء", Icons.Default.Search) { onOpen(MoreSub.RECITERS) },
@@ -37,17 +44,18 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
             )
         ),
         FeatureSection(
-            "الصلاة", Color(0xFF286BE0), listOf(
+            "الصلاة", listOf(
                 Feature("مواقيت الصلاة", Icons.Default.Schedule) { viewModel.setTab(AppNavTab.ADHAN) },
                 Feature("الأذان", Icons.Default.Campaign) { viewModel.setTab(AppNavTab.ADHAN) },
                 Feature("القبلة", Icons.Default.Explore) { viewModel.openQibla() },
+                Feature("مساجد قريبة", Icons.Default.LocationOn) { com.example.data.more.NearbyMosques.open(context) },
                 Feature("متابعة الصلاة", Icons.Default.CheckCircle) { onOpen(MoreSub.PRAYER_TRACKER) },
                 Feature("ويدجت الصلاة", Icons.Default.Widgets) { onOpen(MoreSub.WIDGET) },
                 Feature("إعدادات المواقيت", Icons.Default.Tune) { viewModel.openPrayerSettings() }
             )
         ),
         FeatureSection(
-            "الأذكار والدعاء", Color(0xFF8F3CCB), listOf(
+            "الأذكار والدعاء", listOf(
                 Feature("الأذكار", Icons.Default.Favorite) { viewModel.setTab(AppNavTab.AZKAR) },
                 Feature("السبحة", Icons.Default.RadioButtonChecked) { onOpen(MoreSub.TASBEEH) },
                 Feature("الأدعية", Icons.Default.FavoriteBorder) { onOpen(MoreSub.DUAS) },
@@ -57,7 +65,7 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
             )
         ),
         FeatureSection(
-            "العلم والمعرفة", Color(0xFFC96A00), listOf(
+            "العلم والمعرفة", listOf(
                 Feature("الحديث والسيرة", Icons.Default.AutoStories) { viewModel.setTab(AppNavTab.HADITH) },
                 Feature("كتب الحديث PDF", Icons.Default.PictureAsPdf) { onOpen(MoreSub.HADITH_PDF) },
                 Feature("المساعد", Icons.Default.Forum) { onOpen(MoreSub.ASSISTANT) },
@@ -67,66 +75,51 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
             )
         ),
         FeatureSection(
-            "أدوات", Color(0xFF008BA8), listOf(
+            "أدوات", listOf(
                 Feature("مسجل الصوت", Icons.Default.Mic) { onOpen(MoreSub.RECORDER) },
                 Feature("أدوات القارئ", Icons.Default.SettingsBackupRestore) { onOpen(MoreSub.TOOLS) }
             )
         )
     )
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
+    Column(verticalArrangement = Arrangement.spacedBy(18.dp), modifier = Modifier.fillMaxWidth()) {
         sections.forEach { section ->
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(8.dp)
-                            .background(section.color, RoundedCornerShape(4.dp))
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        section.title,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = section.color
-                    )
+                    Box(Modifier.size(6.dp).background(Gold, CircleShape))
+                    Spacer(Modifier.width(7.dp))
+                    Text(section.title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Emerald)
                     Spacer(Modifier.width(10.dp))
-                    Box(
-                        Modifier.weight(1f).height(1.dp)
-                            .background(section.color.copy(alpha = 0.22f))
-                    )
+                    Box(Modifier.weight(1f).height(1.dp).background(Gold.copy(alpha = 0.30f)))
                 }
                 section.features.chunked(3).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         row.forEach { f ->
-                            Card(
-                                onClick = f.action,
-                                shape = RoundedCornerShape(18.dp),
-                                modifier = Modifier.weight(1f).height(102.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { f.action() }
+                                    .padding(vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Column(
-                                    Modifier.fillMaxSize().padding(6.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
+                                Box(
+                                    Modifier
+                                        .size(66.dp)
+                                        .background(MaterialTheme.colorScheme.surface, CircleShape)
+                                        .border(1.6.dp, Gold.copy(alpha = 0.65f), CircleShape),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Box(
-                                        Modifier.size(42.dp)
-                                            .background(section.color.copy(alpha = 0.12f), RoundedCornerShape(13.dp)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(f.icon, null, tint = section.color, modifier = Modifier.size(24.dp))
-                                    }
-                                    Spacer(Modifier.height(7.dp))
-                                    Text(
-                                        f.title,
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        lineHeight = 15.sp,
-                                        maxLines = 2
-                                    )
+                                    Icon(f.icon, null, tint = Emerald, modifier = Modifier.size(30.dp))
                                 }
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    f.title,
+                                    textAlign = TextAlign.Center,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    lineHeight = 15.sp,
+                                    maxLines = 2
+                                )
                             }
                         }
                         repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
