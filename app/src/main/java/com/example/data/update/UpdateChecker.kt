@@ -54,19 +54,22 @@ object UpdateChecker {
         if (json.isBlank() || json.length > MAX_BYTES) return null
         return try {
             val text = json.trim()
-            val o: JSONObject? = if (text.startsWith("[")) {
+            var o: JSONObject? = null
+            var vc = 0
+            if (text.startsWith("[")) {
+                // لو فيه أكتر من سطر لنفس التطبيق، نختار الأعلى رقمًا
                 val arr = org.json.JSONArray(text)
-                var found: JSONObject? = null
                 for (i in 0 until arr.length()) {
                     val item = arr.optJSONObject(i) ?: continue
-                    if (item.optString("id", "") == APP_ID) { found = item; break }
+                    if (item.optString("id", "") != APP_ID) continue
+                    val v = effectiveVersionCode(item)
+                    if (v > vc) { o = item; vc = v }
                 }
-                found
             } else {
-                JSONObject(text)
+                o = JSONObject(text)
+                vc = effectiveVersionCode(o)
             }
             if (o == null) return null
-            val vc = o.optInt("versionCode", 0).let { if (it > 0) it else o.optString("version", "").trim().toIntOrNull() ?: 0 }
             val url = o.optString("apkUrl", "").ifBlank { o.optString("download", "") }.ifBlank { o.optString("url", "") }.trim()
             if (vc <= installedVersionCode || url.isEmpty() || !url.startsWith("https://")) return null
             UpdateInfo(
@@ -79,6 +82,13 @@ object UpdateChecker {
         } catch (_: Exception) {
             null
         }
+    }
+
+    /** رقم النسخة: versionCode، وإلا حقل version لو رقم صحيح (زي "217")، وإلا صفر. */
+    private fun effectiveVersionCode(o: JSONObject): Int {
+        val explicit = o.optInt("versionCode", 0)
+        if (explicit > 0) return explicit
+        return o.optString("version", "").trim().toIntOrNull() ?: 0
     }
 
     /** One small HTTPS GET. Silent on any failure: no network, timeout, bad payload. */
