@@ -137,6 +137,7 @@ fun QiblaCompassScreen(
                     .weight(1f),
                 contentAlignment = Alignment.Center
             ) {
+                val centerDotColor = MaterialTheme.colorScheme.primary
                 Canvas(modifier = Modifier.size(280.dp)) {
                     val radius = size.minDimension / 2 - 12.dp.toPx()
                     val center = Offset(size.width / 2, size.height / 2)
@@ -177,7 +178,7 @@ fun QiblaCompassScreen(
                         drawCircle(color = GoldAccent, radius = 10.dp.toPx(), center = Offset(center.x, center.y - radius + 24.dp.toPx()))
                     }
 
-                    drawCircle(color = MaterialTheme.colorScheme.primary, radius = 8.dp.toPx(), center = center)
+                    drawCircle(color = centerDotColor, radius = 8.dp.toPx(), center = center)
                 }
             }
 
