@@ -46,5 +46,6 @@ jobs:
         if: always()
         with:
           name: Tarteeli-demo
+          retention-days: 1
           path: |
             demo-out/**

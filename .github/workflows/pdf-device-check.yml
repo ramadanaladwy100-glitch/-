@@ -1,7 +1,6 @@
 name: PDF device check
+# فحص يدوي بس: بيشغّل محاكي أندرويد وبيستهلك دقائق كتير
 on:
-  push:
-    branches: [features-v2]
   workflow_dispatch:
 jobs:
   pdf:
@@ -43,6 +42,7 @@ jobs:
         if: always()
         with:
           name: Tarteeli-pdf-device
+          retention-days: 1
           path: |
             pdfshots/**
             app/build/reports/androidTests/**

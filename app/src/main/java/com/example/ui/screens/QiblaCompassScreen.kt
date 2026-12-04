@@ -16,7 +16,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -43,6 +46,16 @@ fun qiblaBearing(lat: Double, lng: Double): Double {
     val y = sin(kLng - ln)
     val x = cos(la) * tan(kLat) - sin(la) * cos(kLng - ln)
     return (Math.toDegrees(atan2(y, x)) + 360.0) % 360.0
+}
+
+/** المسافة بالكيلومترات بين الموقع ومكة المكرمة */
+fun distanceToKaabaKm(lat: Double, lng: Double): Double {
+    val r = 6371.0
+    val dLat = Math.toRadians(KAABA_LAT - lat)
+    val dLng = Math.toRadians(KAABA_LNG - lng)
+    val a = sin(dLat / 2) * sin(dLat / 2) +
+        cos(Math.toRadians(lat)) * cos(Math.toRadians(KAABA_LAT)) * sin(dLng / 2) * sin(dLng / 2)
+    return r * 2 * atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,6 +100,7 @@ fun QiblaCompassScreen(
     }
 
     val bearing = remember(latitude, longitude) { qiblaBearing(latitude, longitude) }
+    val distanceKm = remember(latitude, longitude) { distanceToKaabaKm(latitude, longitude) }
     val needleAngle = (((bearing - azimuth.toDouble()) + 360.0) % 360.0).toFloat()
     val diffToQibla = needleAngle
     val isAligned = diffToQibla < 6f || diffToQibla > 354f
@@ -122,6 +136,20 @@ fun QiblaCompassScreen(
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             )
 
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = GoldAccent.copy(alpha = 0.14f)
+            ) {
+                Text(
+                    text = "المسافة إلى مكة المكرمة: ${"%.0f".format(distanceKm)} كم",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = GoldAccent
+                    )
+                )
+            }
+
             if (!sensorsAvailable) {
                 Text(
                     text = "هاتفك لا يدعم مستشعر البوصلة. اتجه ${bearing.toInt()}° من الشمال الجغرافي.",
@@ -142,9 +170,31 @@ fun QiblaCompassScreen(
                     val radius = size.minDimension / 2 - 12.dp.toPx()
                     val center = Offset(size.width / 2, size.height / 2)
 
-                    drawCircle(color = EmeraldDark, radius = radius + 10.dp.toPx(), center = center)
-                    drawCircle(color = Color(0xFF12211B), radius = radius, center = center)
+                    drawCircle(color = EmeraldDark, radius = radius + 12.dp.toPx(), center = center)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0xFF1B3A2E), Color(0xFF12211B), Color(0xFF0A1512)),
+                            center = center,
+                            radius = radius
+                        ),
+                        radius = radius,
+                        center = center
+                    )
                     drawCircle(color = GoldAccent, radius = radius, center = center, style = Stroke(width = 3.dp.toPx()))
+                    drawCircle(
+                        color = GoldAccent.copy(alpha = 0.18f),
+                        radius = radius - 16.dp.toPx(),
+                        center = center,
+                        style = Stroke(width = 1.5.dp.toPx())
+                    )
+                    if (isAligned) {
+                        drawCircle(
+                            color = EmeraldPrimary.copy(alpha = 0.35f),
+                            radius = radius + 6.dp.toPx(),
+                            center = center,
+                            style = Stroke(width = 6.dp.toPx())
+                        )
+                    }
 
                     // Cardinal ticks (rotate with the phone so North points to real North)
                     rotate(degrees = -azimuth.toFloat(), pivot = center) {
@@ -167,18 +217,44 @@ fun QiblaCompassScreen(
                         }
                     }
 
-                    // Qibla needle
+                    // سهم القبلة وفي آخره رسم الكعبة (مرسوم بالكود، بدون صور)
                     rotate(degrees = needleAngle, pivot = center) {
                         drawLine(
                             color = GoldAccent,
                             start = Offset(center.x, center.y + 24.dp.toPx()),
-                            end = Offset(center.x, center.y - radius + 30.dp.toPx()),
+                            end = Offset(center.x, center.y - radius + 52.dp.toPx()),
                             strokeWidth = 6.dp.toPx()
                         )
-                        drawCircle(color = GoldAccent, radius = 10.dp.toPx(), center = Offset(center.x, center.y - radius + 24.dp.toPx()))
+                        val tipY = center.y - radius + 34.dp.toPx()
+                        val cubeW = 40.dp.toPx()
+                        val cubeH = 34.dp.toPx()
+                        val topLeft = Offset(center.x - cubeW / 2, tipY - cubeH / 2)
+                        drawRoundRect(
+                            color = Color.Black.copy(alpha = 0.35f),
+                            topLeft = Offset(topLeft.x + 1.5f, topLeft.y + 3f),
+                            size = Size(cubeW, cubeH),
+                            cornerRadius = CornerRadius(5.dp.toPx())
+                        )
+                        drawRoundRect(
+                            color = Color(0xFF141414),
+                            topLeft = topLeft,
+                            size = Size(cubeW, cubeH),
+                            cornerRadius = CornerRadius(5.dp.toPx())
+                        )
+                        drawRect(
+                            color = GoldAccent,
+                            topLeft = Offset(topLeft.x, topLeft.y + cubeH * 0.40f),
+                            size = Size(cubeW, cubeH * 0.17f)
+                        )
+                        drawRect(
+                            color = Color(0xFFD8B24A),
+                            topLeft = Offset(center.x - cubeW * 0.11f, topLeft.y + cubeH * 0.62f),
+                            size = Size(cubeW * 0.22f, cubeH * 0.36f)
+                        )
                     }
 
                     drawCircle(color = centerDotColor, radius = 8.dp.toPx(), center = center)
+                    drawCircle(color = Color.White.copy(alpha = 0.9f), radius = 3.dp.toPx(), center = center)
                 }
             }
 

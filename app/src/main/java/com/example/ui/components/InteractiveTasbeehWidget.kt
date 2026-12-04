@@ -60,7 +60,15 @@ private val TASBEEH_THEMES = listOf(
     TasbeehTheme(Color(0xFF242424), Color(0xFF6E6E6E), Color(0xFF9C9C9C), Color(0xFFFBF5E9), GoldAccent, Color(0xFF1A1A1A)),
     TasbeehTheme(Color(0xFF0E5C46), Color(0xFF4FA488), Color(0xFF8FB8AA), Color(0xFFF3F9F5), EmeraldPrimary, Color(0xFF0B3D2E)),
     TasbeehTheme(Color(0xFF6B4A2B), Color(0xFFA9805A), Color(0xFFC4AE94), Color(0xFFFAF3EA), Color(0xFF8A6D3B), Color(0xFF4A3318)),
-    TasbeehTheme(Color(0xFF3E2C5A), Color(0xFF7A639E), Color(0xFFB4A6CC), Color(0xFFF7F3FB), Color(0xFF6A5390), Color(0xFF2E2145))
+    TasbeehTheme(Color(0xFF3E2C5A), Color(0xFF7A639E), Color(0xFFB4A6CC), Color(0xFFF7F3FB), Color(0xFF6A5390), Color(0xFF2E2145)),
+    // أزرق ليلي
+    TasbeehTheme(Color(0xFF12233D), Color(0xFF3C5C86), Color(0xFF8FA9C9), Color(0xFFEFF4FB), Color(0xFF4E79B0), Color(0xFF0A1626)),
+    // وردي هادي
+    TasbeehTheme(Color(0xFF6E2A3A), Color(0xFFB06A7A), Color(0xFFD6AAB4), Color(0xFFFDF2F4), Color(0xFFB0566A), Color(0xFF4A1B26)),
+    // أخضر بحري
+    TasbeehTheme(Color(0xFF0C3B47), Color(0xFF3E8593), Color(0xFF9AC3CB), Color(0xFFF0F8FA), Color(0xFF2E7C8A), Color(0xFF08262E)),
+    // رملي فاتح
+    TasbeehTheme(Color(0xFF7A6238), Color(0xFFB99E6A), Color(0xFFDCC9A6), Color(0xFFFDF8EE), Color(0xFF8A6D3B), Color(0xFF54421F))
 )
 
 @Composable
@@ -80,6 +88,10 @@ fun InteractiveTasbeehWidget(
     var soundOn by remember { mutableStateOf(prefs.getBoolean("sound_on", true)) }
     var vibrateOn by remember { mutableStateOf(prefs.getBoolean("vibrate_on", true)) }
     var target by remember(preset.id) { mutableIntStateOf(prefs.getInt("target_" + preset.id, preset.defaultTarget)) }
+    val dayKey = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) }
+    var todayCount by remember { mutableIntStateOf(prefs.getInt("day_$dayKey", 0)) }
+    var totalCount by remember { mutableIntStateOf(prefs.getInt("total_all", 0)) }
+    var soundStyle by remember { mutableIntStateOf(prefs.getInt("sound_style", 0)) }
     var showTargetDialog by remember { mutableStateOf(false) }
 
     val theme = TASBEEH_THEMES[themeIdx]
@@ -101,9 +113,21 @@ fun InteractiveTasbeehWidget(
         }
         if (soundOn) {
             try {
-                ToneGenerator(AudioManager.STREAM_MUSIC, 55).startTone(ToneGenerator.TONE_PROP_ACK, 40)
+                val tone = when (soundStyle) {
+                    1 -> ToneGenerator.TONE_PROP_BEEP
+                    2 -> ToneGenerator.TONE_PROP_BEEP2
+                    else -> ToneGenerator.TONE_PROP_ACK
+                }
+                ToneGenerator(AudioManager.STREAM_MUSIC, 55).startTone(tone, if (soundStyle == 0) 40 else 90)
             } catch (_: Exception) {}
         }
+        // عدّاد اليوم والإجمالي
+        todayCount += 1
+        totalCount += 1
+        prefs.edit()
+            .putInt("day_$dayKey", todayCount)
+            .putInt("total_all", totalCount)
+            .apply()
     }
 
     Card(
@@ -280,6 +304,42 @@ fun InteractiveTasbeehWidget(
                 }
             }
 
+            // عدّاد النهاردة والإجمالي
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                listOf(
+                    "النهاردة" to todayCount,
+                    "الإجمالي" to totalCount,
+                    "الجولات" to rounds
+                ).forEach { (label, value) ->
+                    Card(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = theme.card)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "$value",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = theme.counter
+                            )
+                            Text(
+                                text = label,
+                                fontSize = 10.sp,
+                                color = theme.counter.copy(alpha = 0.65f),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
             // الزرار الدائري الكبير
             val pressInteraction = remember { MutableInteractionSource() }
             val isPressed by pressInteraction.collectIsPressedAsState()
@@ -336,6 +396,32 @@ fun InteractiveTasbeehWidget(
                         text = "اضغط هنا",
                         fontSize = 11.sp,
                         color = Color.White.copy(alpha = 0.8f)
+                    )
+                }
+            }
+
+            // نوع صوت النقرة
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "الصوت",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Bold
+                )
+                listOf("نقرة" to 0, "جرس" to 1, "وتري" to 2).forEach { (label, idx) ->
+                    FilterChip(
+                        selected = soundStyle == idx && soundOn,
+                        onClick = {
+                            soundStyle = idx
+                            soundOn = true
+                            prefs.edit().putInt("sound_style", idx).putBoolean("sound_on", true).apply()
+                        },
+                        label = { Text(label, fontSize = 11.sp) },
+                        modifier = Modifier.testTag("tasbeeh_sound_$idx")
                     )
                 }
             }
