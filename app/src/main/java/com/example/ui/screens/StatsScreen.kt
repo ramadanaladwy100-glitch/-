@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -41,15 +42,13 @@ fun StatsScreen(
     val userStats by viewModel.userStats.collectAsState()
     val khatmat by viewModel.khatmat.collectAsState()
 
-    var showCreateKhatmaDialog by remember { mutableStateOf(false) }
-    var selectedKhatmaForUpdate by remember { mutableStateOf<KhatmaEntity?>(null) }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        text = "الإحصائيات والختمات القرآنية",
+                        text = "الإحصائيات",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -58,7 +57,7 @@ fun StatsScreen(
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { showCreateKhatmaDialog = true },
+                onClick = { viewModel.openMore("WIRD") },
                 containerColor = EmeraldPrimary,
                 contentColor = Color.White,
                 modifier = Modifier
@@ -71,7 +70,7 @@ fun StatsScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(imageVector = Icons.Default.Add, contentDescription = null)
-                    Text("بدء ختمة جديدة", fontWeight = FontWeight.Bold)
+                    Text("الختمة", fontWeight = FontWeight.Bold)
                 }
             }
         },
@@ -160,18 +159,8 @@ fun StatsScreen(
                 }
             }
 
-            // Active Khatmat Section
+            // الختمة بقت شاشة واحدة بس: الزرار هنا بيفتحها
             item {
-                Text(
-                    text = "متابعة الختمات القرآنية (${khatmat.size}):",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                )
-            }
-
-            items(khatmat) { khatma ->
-                val progress = (khatma.currentPagesRead.toFloat() / khatma.totalPages.toFloat()).coerceIn(0f, 1f)
-                val isCompleted = khatma.isCompleted || khatma.currentPagesRead >= khatma.totalPages
-
                 Card(
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -179,256 +168,40 @@ fun StatsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(18.dp))
-                        .clickable { selectedKhatmaForUpdate = khatma }
-                        .testTag("khatma_card_${khatma.id}")
+                        .clickable { viewModel.openMore("WIRD") }
+                        .testTag("stats_open_khatma")
                 ) {
-                    Column(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = khatma.title,
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                                )
-                                Text(
-                                    text = "المدة المخططة: ${khatma.targetDays} يوماً",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            if (isCompleted) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    Text(
-                                        text = "تمت الختمة بنجاح 🌿",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
-                                        ),
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                    )
-                                }
-                            } else {
-                                Text(
-                                    text = "${(progress * 100).toInt()}%",
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                )
-                            }
-                        }
-
-                        if (!isCompleted) {
-                            val plan = com.example.data.more.KhatmaPlan.compute(khatma)
-                            val df = java.text.SimpleDateFormat("d/M/yyyy", java.util.Locale.US).format(java.util.Date(plan.finishDateMillis))
-                            Surface(color = GoldAccent.copy(alpha = 0.16f), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().testTag("khatma_plan_${khatma.id}")) {
-                                Column(Modifier.padding(10.dp)) {
-                                    Text("ورد اليوم: ${plan.pagesToday} صفحة", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                    Text(
-                                        "باقي ${plan.remaining} صفحة في ${plan.daysLeft} يوم • تنتهي $df" +
-                                            (if (plan.diffPages > 0) " • متقدم ${plan.diffPages} صفحة 👏" else if (plan.diffPages < 0) " • متأخر ${-plan.diffPages} صفحة" else " • في الميعاد"),
-                                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                        // Progress Bar
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(10.dp)
-                                .clip(CircleShape),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = EmeraldPrimary.copy(alpha = 0.15f)
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = "أنجزت ${khatma.currentPagesRead} من أصل ٦٠٤ صفحة",
-                                style = MaterialTheme.typography.bodySmall,
+                                text = "الختمة والورد",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            )
+                            val active = khatmat.firstOrNull { !it.isCompleted && it.currentPagesRead < it.totalPages }
+                            Text(
+                                text = active?.let { com.example.data.more.KhatmaPlan.summaryLine(it) }
+                                    ?: "اختار عدد الأيام، وشوف وردك اليومي، واقرأ من جوه الختمة",
+                                fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-
-                            Button(
-                                onClick = { selectedKhatmaForUpdate = khatma },
-                                shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                colors = ButtonDefaults.outlinedButtonColors()
-                            ) {
-                                Text("تحديث الإنجاز", fontSize = 11.sp)
-                            }
                         }
-                    }
-                }
-            }
-        }
-    }
-
-    // Create Khatma Dialog
-    if (showCreateKhatmaDialog) {
-        var khatmaTitle by remember { mutableStateOf("") }
-        var selectedDays by remember { mutableStateOf(30) }
-
-        Dialog(onDismissRequest = { showCreateKhatmaDialog = false }) {
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("create_khatma_dialog"),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Text(
-                        text = "بدء ختمة قرآنية مباركة",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                            contentDescription = null,
+                            tint = EmeraldPrimary
                         )
-                    )
-
-                    OutlinedTextField(
-                        value = khatmaTitle,
-                        onValueChange = { khatmaTitle = it },
-                        label = { Text("اسم أو نية الختمة (مثلاً: ختمة رمضان)") },
-                        modifier = Modifier.fillMaxWidth().testTag("khatma_title_input"),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-
-                    Text(text = "المدة المستهدفة للختمة:", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf(15, 30, 60).forEach { days ->
-                            FilterChip(
-                                selected = selectedDays == days,
-                                onClick = { selectedDays = days },
-                                label = { Text("$days يوماً") },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = { showCreateKhatmaDialog = false },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text("إلغاء")
-                        }
-
-                        Button(
-                            onClick = {
-                                val title = if (khatmaTitle.isNotBlank()) khatmaTitle.trim() else "ختمة شهر مباركة"
-                                viewModel.createKhatma(title, selectedDays)
-                                showCreateKhatmaDialog = false
-                                Toast.makeText(context, "تم إنشاء الختمة بنجاح، تقبل الله 🌿", Toast.LENGTH_SHORT).show()
-                            },
-                            modifier = Modifier.weight(1f).testTag("confirm_create_khatma_btn"),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
-                        ) {
-                            Text("بدء الختمة")
-                        }
                     }
                 }
             }
         }
     }
 
-    // Update Khatma Pages Dialog
-    if (selectedKhatmaForUpdate != null) {
-        val khatma = selectedKhatmaForUpdate!!
-        var pagesReadInput by remember { mutableStateOf("${khatma.currentPagesRead}") }
-
-        Dialog(onDismissRequest = { selectedKhatmaForUpdate = null }) {
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("update_khatma_dialog"),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Text(
-                        text = "تحديث إنجاز ${khatma.title}",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    )
-
-                    OutlinedTextField(
-                        value = pagesReadInput,
-                        onValueChange = { pagesReadInput = it },
-                        label = { Text("عدد الصفحات المقروءة حتى الآن (من ٦٠٤)") },
-                        modifier = Modifier.fillMaxWidth().testTag("pages_read_input"),
-                        shape = RoundedCornerShape(12.dp),
-                        singleLine = true
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = { selectedKhatmaForUpdate = null },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text("إلغاء")
-                        }
-
-                        Button(
-                            onClick = {
-                                val pages = pagesReadInput.toIntOrNull() ?: khatma.currentPagesRead
-                                viewModel.updateKhatmaPages(khatma, pages.coerceIn(0, 604))
-                                selectedKhatmaForUpdate = null
-                                Toast.makeText(context, "تم تحديث الإنجاز بنجاح 🌿", Toast.LENGTH_SHORT).show()
-                            },
-                            modifier = Modifier.weight(1f).testTag("save_khatma_update_btn"),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
-                        ) {
-                            Text("حفظ التحديث")
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable

@@ -472,8 +472,8 @@ fun HomeScreen(
                         onClick = { viewModel.setTab(AppNavTab.COMMUNITY) }
                     )
                     QuickShortcutItem(
-                        title = "الختمات والإحصاء",
-                        subtitle = "متابعة الورد والختمة",
+                        title = "الإحصائيات",
+                        subtitle = "تقدمك في الورد والصلاة",
                         icon = Icons.Default.Analytics,
                         color = Color(0xFF1B5E20),
                         modifier = Modifier.weight(1f),
