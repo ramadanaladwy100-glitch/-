@@ -18,6 +18,7 @@ class AdhanReceiver : BroadcastReceiver() {
         val title = intent.getStringExtra(AdhanNotificationScheduler.EXTRA_TITLE) ?: "تنبيه الصلاة"
         val body = intent.getStringExtra(AdhanNotificationScheduler.EXTRA_BODY) ?: ""
         val req = intent.getIntExtra(AdhanNotificationScheduler.EXTRA_REQ, 100)
+        if (kind == "adhan") FsDiag.record(context, "receiver", "وصل")
 
         if (kind == "adhan" && req in 100..104 && !NotificationPrefs.prayerEnabled(context, req - 100)) return
         val preTest = kind == "pre" && intent.getBooleanExtra("pre_test", false)
@@ -77,7 +78,17 @@ class AdhanReceiver : BroadcastReceiver() {
                 context, req + 1000, alertIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            try { context.startActivity(alertIntent) } catch (_: Exception) {}
+            try {
+                val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                val km = context.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+                FsDiag.record(context, "state", "شاشة شغالة=${pm.isInteractive} قفل=${km.isKeyguardLocked} إذن الشاشة الكاملة=${FullScreenAdhan.canUse(context)} فوق التطبيقات=${FsDiag.canDrawOverlays(context)}")
+            } catch (_: Exception) {}
+            try {
+                context.startActivity(alertIntent)
+                FsDiag.record(context, "direct", "اتبعت (مش معناها ظهرت لو النظام منعها)")
+            } catch (e: Exception) {
+                FsDiag.record(context, "direct", "فشل: ${e.javaClass.simpleName}")
+            }
         }
         val contentPi = PendingIntent.getActivity(
             context, req, launch,
@@ -118,7 +129,9 @@ class AdhanReceiver : BroadcastReceiver() {
         }
         try {
             NotificationManagerCompat.from(context).notify(req, notif)
+            if (kind == "adhan") FsDiag.record(context, "notify", if (fullScreenPi != null) "اتنشر مع شاشة كاملة" else "اتنشر من غير شاشة كاملة (الخيار مقفول)")
         } catch (_: SecurityException) {
+            if (kind == "adhan") FsDiag.record(context, "notify", "رفض النظام (إذن الإشعارات)")
         }
 
         // تشغيل الأذان كاملاً حتى لو قصّ النظام صوت الإشعار الطويل

@@ -230,6 +230,17 @@ object AdhanNotificationScheduler {
         )
     }
 
+    /** تجربة الأذان بعد [secondsFromNow] ثانية بنفس مسار المنبه الحقيقي، عشان تقدر تقفل الشاشة قبلها. */
+    fun testAdhanDelayed(context: Context, secondsFromNow: Int = 20) {
+        ensureChannels(context)
+        FsDiag.clear(context)
+        scheduleExact(
+            context,
+            System.currentTimeMillis() + secondsFromNow * 1000L,
+            alarmPendingIntent(context, 199, "adhan", testPrayerName(), testClockText(System.currentTimeMillis() + secondsFromNow * 1000L))
+        )
+    }
+
     fun testNow(context: Context) {
         ensureChannels(context)
         val intent = Intent(context, AdhanReceiver::class.java).apply {

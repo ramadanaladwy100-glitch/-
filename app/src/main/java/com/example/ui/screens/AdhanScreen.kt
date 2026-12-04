@@ -478,6 +478,43 @@ fun AdhanScreen(
                                 modifier = Modifier.fillMaxWidth().testTag("fullscreen_permission_btn")
                             ) { Text("اسمح بالشاشة الكاملة") }
                         }
+                        var overlayOk by remember { mutableStateOf(com.example.data.notifications.FsDiag.canDrawOverlays(context)) }
+                        if (fullScreen && !overlayOk) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                "عشان الشاشة تظهر والموبايل شغال (مش مقفول) لازم تسمح بالعرض فوق التطبيقات الأخرى.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    try {
+                                        context.startActivity(
+                                            android.content.Intent(
+                                                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                                android.net.Uri.parse("package:" + context.packageName)
+                                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                    } catch (_: Exception) {}
+                                    overlayOk = com.example.data.notifications.FsDiag.canDrawOverlays(context)
+                                },
+                                modifier = Modifier.fillMaxWidth().testTag("overlay_permission_btn")
+                            ) { Text("اسمح بالعرض فوق التطبيقات") }
+                        }
+                        var fsDiag by remember { mutableStateOf<String?>(null) }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                AdhanNotificationScheduler.testAdhanDelayed(context, 20)
+                                fsDiag = "استنى ٢٠ ثانية وإنت قافل الشاشة، وبعدين افتح هنا واضغط اعرض النتيجة."
+                            },
+                            modifier = Modifier.fillMaxWidth().testTag("adhan_test_locked_btn")
+                        ) { Text("اختبار الأذان بعد ٢٠ ثانية (اقفل الشاشة)") }
+                        TextButton(onClick = {
+                            overlayOk = com.example.data.notifications.FsDiag.canDrawOverlays(context)
+                            fsDiag = com.example.data.notifications.FsDiag.report(context)
+                        }) { Text("اعرض نتيجة الشاشة الكاملة", fontSize = 12.sp) }
+                        fsDiag?.let { Text(it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("fs_diag")) }
                         Spacer(modifier = Modifier.height(8.dp))
                         Button(
                             onClick = {

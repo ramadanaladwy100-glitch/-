@@ -1,0 +1,44 @@
+package com.example.data.notifications
+
+import android.app.KeyguardManager
+import android.app.NotificationManager
+import android.content.Context
+import android.os.PowerManager
+import android.provider.Settings
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** تشخيص شاشة الأذان الكاملة: يسجل كل شرط يمنعها ويعرضه بالعربي. */
+object FsDiag {
+    private const val PREFS = "tarteeli_fs_diag"
+    private fun p(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun now() = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
+
+    fun record(c: Context, k: String, v: String) {
+        try { p(c).edit().putString(k, "${now()} $v").apply() } catch (_: Exception) {}
+    }
+
+    fun clear(c: Context) { try { p(c).edit().clear().commit() } catch (_: Exception) {} }
+
+    fun canDrawOverlays(c: Context): Boolean = try { Settings.canDrawOverlays(c) } catch (_: Throwable) { false }
+
+    fun report(c: Context): String {
+        val d = p(c)
+        fun g(k: String) = d.getString(k, null) ?: "لم تحدث"
+        val pm = c.getSystemService(Context.POWER_SERVICE) as PowerManager
+        val km = c.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val sb = StringBuilder()
+        sb.appendLine("1) وصل التنبيه: ${g("receiver")}")
+        sb.appendLine("2) حالة الشاشة وقت التنبيه: ${g("state")}")
+        sb.appendLine("3) فتح الشاشة مباشرة: ${g("direct")}")
+        sb.appendLine("4) الإشعار بملء الشاشة: ${g("notify")}")
+        sb.appendLine("--- حالة الموبايل دلوقتي ---")
+        sb.appendLine("إذن الشاشة الكاملة: ${if (FullScreenAdhan.canUse(c)) "مسموح" else "ممنوع ⚠"}")
+        sb.appendLine("العرض فوق التطبيقات: ${if (canDrawOverlays(c)) "مسموح" else "ممنوع ⚠"}")
+        sb.appendLine("الإشعارات مسموحة: ${if (nm.areNotificationsEnabled()) "نعم" else "لا ⚠"}")
+        sb.appendLine("الشاشة شغالة: ${if (pm.isInteractive) "نعم" else "لا"} / مقفولة بقفل: ${if (km.isKeyguardLocked) "نعم" else "لا"}")
+        return sb.toString().trim()
+    }
+}
