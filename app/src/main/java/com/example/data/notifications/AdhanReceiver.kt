@@ -70,8 +70,15 @@ class AdhanReceiver : BroadcastReceiver() {
         var fullScreenPi: PendingIntent? = null
         if (kind == "adhan" && NotificationPrefs.isFullScreenAdhanEnabled(context)) {
             val alertIntent = Intent(context, com.example.ui.screens.AdhanAlertActivity::class.java).apply {
-                putExtra(com.example.ui.screens.AdhanAlertActivity.EXTRA_PRAYER_NAME, title)
-                putExtra(com.example.ui.screens.AdhanAlertActivity.EXTRA_PRAYER_TIME, body)
+                // اسم الصلاة ونص الساعة بس. مش بنبعت نص الإشعار الطويل هنا،
+                // لأنه كان بيتعرض بخط كبير على الشاشة الكاملة فيطلع ملخبط.
+                val prayerShort = intent.getStringExtra(AdhanNotificationScheduler.EXTRA_PRAYER) ?: ""
+                val clock = intent.getStringExtra(AdhanNotificationScheduler.EXTRA_CLOCK) ?: ""
+                putExtra(
+                    com.example.ui.screens.AdhanAlertActivity.EXTRA_PRAYER_NAME,
+                    prayerShort.ifBlank { title.removePrefix("حان الآن وقت صلاة ").trim() }
+                )
+                putExtra(com.example.ui.screens.AdhanAlertActivity.EXTRA_PRAYER_TIME, clock)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             fullScreenPi = PendingIntent.getActivity(

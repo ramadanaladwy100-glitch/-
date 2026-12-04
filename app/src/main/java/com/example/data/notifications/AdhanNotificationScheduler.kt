@@ -32,6 +32,10 @@ object AdhanNotificationScheduler {
     const val EXTRA_TITLE = "title"
     const val EXTRA_BODY = "body"
     const val EXTRA_REQ = "req"
+    /** نص الساعة اللي بيتعرض كبير في شاشة الأذان الكاملة، زي "5:04" */
+    const val EXTRA_CLOCK = "clock"
+    /** اسم الصلاة بس، زي "الظهر" */
+    const val EXTRA_PRAYER = "prayer"
 
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
@@ -134,13 +138,23 @@ object AdhanNotificationScheduler {
         }
     }
 
-    private fun alarmPendingIntent(context: Context, reqCode: Int, kind: String, title: String, body: String): PendingIntent {
+    private fun alarmPendingIntent(
+        context: Context,
+        reqCode: Int,
+        kind: String,
+        title: String,
+        body: String,
+        clock: String = "",
+        prayer: String = ""
+    ): PendingIntent {
         val intent = Intent(context, AdhanReceiver::class.java).apply {
             action = ACTION_ALARM
             putExtra(EXTRA_KIND, kind)
             putExtra(EXTRA_TITLE, title)
             putExtra(EXTRA_BODY, body)
             putExtra(EXTRA_REQ, reqCode)
+            putExtra(EXTRA_CLOCK, clock)
+            putExtra(EXTRA_PRAYER, prayer)
         }
         return PendingIntent.getBroadcast(
             context, reqCode, intent,
@@ -199,6 +213,11 @@ object AdhanNotificationScheduler {
         }
     }
 
+    /** نص الساعة لشاشة الأذان الكاملة: "5:04" */
+    private fun clockOf(hour24: Int, minute: Int): String =
+        java.text.SimpleDateFormat("h:mm", java.util.Locale.US)
+            .format(java.util.Date(0L).let { java.util.Calendar.getInstance().apply { set(2024, 0, 1, hour24, minute, 0) }.time })
+
     private fun testClockText(at: Long = System.currentTimeMillis()): String =
         java.text.SimpleDateFormat("h:mm", java.util.Locale.US).format(java.util.Date(at))
 
@@ -237,7 +256,12 @@ object AdhanNotificationScheduler {
         scheduleExact(
             context,
             System.currentTimeMillis() + secondsFromNow * 1000L,
-            alarmPendingIntent(context, 199, "adhan", testPrayerName(), testClockText(System.currentTimeMillis() + secondsFromNow * 1000L))
+            alarmPendingIntent(
+                context, 199, "adhan", testPrayerName(),
+                "حيّ على الصلاة، حيّ على الفلاح",
+                clock = testClockText(System.currentTimeMillis() + secondsFromNow * 1000L),
+                prayer = testPrayerName()
+            )
         )
     }
 
@@ -249,6 +273,8 @@ object AdhanNotificationScheduler {
             putExtra(EXTRA_TITLE, testPrayerName())
             putExtra(EXTRA_BODY, testClockText())
             putExtra(EXTRA_REQ, 199)
+            putExtra(EXTRA_CLOCK, testClockText())
+            putExtra(EXTRA_PRAYER, testPrayerName())
         }
         context.sendBroadcast(intent)
     }
@@ -259,7 +285,12 @@ object AdhanNotificationScheduler {
         scheduleExact(
             context,
             triggerAt,
-            alarmPendingIntent(context, 199, "adhan", testPrayerName(), testClockText(triggerAt))
+            alarmPendingIntent(
+                context, 199, "adhan", testPrayerName(),
+                "حيّ على الصلاة، حيّ على الفلاح",
+                clock = testClockText(triggerAt),
+                prayer = testPrayerName()
+            )
         )
     }
 
@@ -297,7 +328,9 @@ object AdhanNotificationScheduler {
                     alarmPendingIntent(
                         context, 100 + idx, "adhan",
                         "حان الآن وقت صلاة ${p.nameArabic}",
-                        "حيّ على الصلاة، حيّ على الفلاح. قال ﷺ: «الصلاة على وقتها» (متفق عليه)"
+                        "حيّ على الصلاة، حيّ على الفلاح. قال ﷺ: «الصلاة على وقتها» (متفق عليه)",
+                        clock = clockOf(p.hour24, p.minute),
+                        prayer = p.nameArabic
                     )
                 )
             }

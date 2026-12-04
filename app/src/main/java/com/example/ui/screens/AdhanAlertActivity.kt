@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.notifications.AdhanPlayerService
@@ -106,6 +107,12 @@ fun AdhanAlertContent(
     onOpenQuran: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    // الساعة بس هي اللي تتعرض كبيرة: نص قصير فيه أرقام. أي نص تاني (زي كلمات الأذان)
+    // مينفعش يتحط بخط 72، لأنه بيلتف على كذا سطر ويبقى ملخبط.
+    val clockText = prayerTime.trim()
+    val showClock = clockText.isNotEmpty() && clockText.length <= 8 && clockText.any { it.isDigit() }
+    val prayerLine = prayerName.trim().let { if (it.startsWith("حان")) it else "حان الآن وقت صلاة $it" }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -148,20 +155,28 @@ fun AdhanAlertContent(
                         style = Stroke(width = 1f)
                     )
                 }
-                Text(
-                    text = prayerTime,
-                    fontSize = 72.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    modifier = Modifier.testTag("alert_time")
-                )
+                if (showClock) {
+                    Text(
+                        text = clockText,
+                        fontSize = 72.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                        modifier = Modifier.testTag("alert_time")
+                    )
+                }
             }
             Text(
-                text = "حان الآن وقت صلاة $prayerName",
+                text = prayerLine,
                 fontSize = 22.sp,
+                lineHeight = 32.sp,
                 fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
                 color = Color(0xFFFFD97A),
-                modifier = Modifier.testTag("alert_prayer_name")
+                maxLines = 2,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("alert_prayer_name")
             )
 
             Spacer(modifier = Modifier.weight(1.6f))

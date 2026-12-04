@@ -80,6 +80,19 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/adhan-alert.png")
   }
+  /** نفس اللي كان بيوصل للتطبيق قبل الإصلاح: نص الإشعار الطويل كان بيتعرض بخط 72 فيطلع ملخبط */
+  @Test fun adhan_alert_old_extras_screenshot() {
+    composeTestRule.setContent { MyApplicationTheme(darkTheme = true) {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface {
+        com.example.ui.screens.AdhanAlertContent(
+          prayerName = "حان الآن وقت صلاة الظهر",
+          prayerTime = "حيّ على الصلاة، حيّ على الفلاح. قال ﷺ: «الصلاة على وقتها» (متفق عليه)",
+          onStop = {}, onPrayedNow = {}, onOpenQibla = {}, onOpenQuran = {}, onOpenSettings = {}
+        )
+      } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/adhan-alert-old-extras.png")
+  }
   @Test fun adhan_settings_screenshot() {
     val vm = TarteeliViewModel(ApplicationProvider.getApplicationContext<Application>())
     composeTestRule.setContent { MyApplicationTheme {
