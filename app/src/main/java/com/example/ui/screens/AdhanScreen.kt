@@ -465,6 +465,19 @@ fun AdhanScreen(
                                 modifier = Modifier.testTag("fullscreen_adhan_switch")
                             )
                         }
+                        val fullScreenAllowed = remember { com.example.data.notifications.FullScreenAdhan.canUse(context) }
+                        if (fullScreen && !fullScreenAllowed) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                "أندرويد مانع الشاشة الكاملة للتطبيق. اسمح بيها وشاشة الأذان هتظهر فوق القفل.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            OutlinedButton(
+                                onClick = { com.example.data.notifications.FullScreenAdhan.openSettings(context) },
+                                modifier = Modifier.fillMaxWidth().testTag("fullscreen_permission_btn")
+                            ) { Text("اسمح بالشاشة الكاملة") }
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                         Button(
                             onClick = {

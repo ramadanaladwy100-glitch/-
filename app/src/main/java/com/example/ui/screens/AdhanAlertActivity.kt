@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -130,13 +131,28 @@ fun AdhanAlertContent(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            Text(
-                text = prayerTime,
-                fontSize = 72.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                modifier = Modifier.testTag("alert_time")
-            )
+            Box(contentAlignment = Alignment.Center) {
+                Canvas(modifier = Modifier.size(260.dp)) {
+                    drawCircle(Color.White.copy(alpha = 0.05f))
+                    drawCircle(
+                        color = Color(0xFFFFD97A).copy(alpha = 0.22f),
+                        radius = size.minDimension * 0.40f,
+                        style = Stroke(width = 2f)
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.10f),
+                        radius = size.minDimension * 0.47f,
+                        style = Stroke(width = 1f)
+                    )
+                }
+                Text(
+                    text = prayerTime,
+                    fontSize = 72.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    modifier = Modifier.testTag("alert_time")
+                )
+            }
             Text(
                 text = "حان الآن وقت صلاة $prayerName",
                 fontSize = 22.sp,

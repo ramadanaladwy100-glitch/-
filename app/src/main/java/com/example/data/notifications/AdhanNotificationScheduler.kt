@@ -188,6 +188,17 @@ object AdhanNotificationScheduler {
     }
 
     /** جدولة تنبيه تجريبي بعد [secondsFromNow] ثانية حتى يتأكد المستخدم أن الأذان يعمل */
+    private fun testPrayerName(): String {
+        val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        return when {
+            h < 6 -> "الفجر"
+            h < 12 -> "الظهر"
+            h < 16 -> "العصر"
+            h < 19 -> "المغرب"
+            else -> "العشاء"
+        }
+    }
+
     private fun testClockText(at: Long = System.currentTimeMillis()): String =
         java.text.SimpleDateFormat("h:mm", java.util.Locale.US).format(java.util.Date(at))
 
@@ -224,7 +235,7 @@ object AdhanNotificationScheduler {
         val intent = Intent(context, AdhanReceiver::class.java).apply {
             action = ACTION_ALARM
             putExtra(EXTRA_KIND, "adhan")
-            putExtra(EXTRA_TITLE, "تجربة الأذان 🕌")
+            putExtra(EXTRA_TITLE, testPrayerName())
             putExtra(EXTRA_BODY, testClockText())
             putExtra(EXTRA_REQ, 199)
         }
@@ -237,7 +248,7 @@ object AdhanNotificationScheduler {
         scheduleExact(
             context,
             triggerAt,
-            alarmPendingIntent(context, 199, "adhan", "تجربة الأذان 🕌", testClockText(triggerAt))
+            alarmPendingIntent(context, 199, "adhan", testPrayerName(), testClockText(triggerAt))
         )
     }
 
