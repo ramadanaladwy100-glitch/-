@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ImportContacts
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.*
@@ -95,11 +96,12 @@ private fun juzNumberForPage(page: Int): Int {
 @Composable
 fun MushafPdfViewer(
     manager: MushafPdfManager,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSwitchToText: (() -> Unit)? = null
 ) {
     // مصحف المدينة النبوية (SVG من مجمع الملك فهد): تُنزَّل الصفحات عند الحاجة وتُحفظ
     Box(modifier = modifier.fillMaxSize()) {
-        MushafPdfPager()
+        MushafPdfPager(onSwitchToText = onSwitchToText)
     }
 }
 
@@ -176,7 +178,7 @@ private fun MushafDownloadPrompt(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MushafPdfPager() {
+private fun MushafPdfPager(onSwitchToText: (() -> Unit)? = null) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     val svgPages = remember { com.example.data.mushaf.MadinahSvgPages(context) }
@@ -195,6 +197,12 @@ private fun MushafPdfPager() {
     }
 
     var uiVisible by remember { mutableStateOf(true) }
+    LaunchedEffect(uiVisible) {
+        if (uiVisible) {
+            kotlinx.coroutines.delay(4500)
+            uiVisible = false
+        }
+    }
     var showIndexDialog by remember { mutableStateOf(false) }
     var showBookmarksDialog by remember { mutableStateOf(false) }
     var showJumpDialog by remember { mutableStateOf(false) }
@@ -783,6 +791,17 @@ private fun MushafPdfPager() {
                             IconButton(onClick = { setBaseScale(baseScale + 0.1f) }, modifier = Modifier.testTag("mushaf_zoom_in")) {
                                 Icon(Icons.Default.ZoomIn, contentDescription = "تكبير الصفحة", tint = EmeraldPrimary)
                             }
+                        }
+                    }
+                    if (onSwitchToText != null) {
+                        HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
+                        TextButton(
+                            onClick = { showMoreDialog = false; onSwitchToText() },
+                            modifier = Modifier.fillMaxWidth().testTag("mushaf_text_mode_btn")
+                        ) {
+                            Icon(Icons.Default.AutoStories, contentDescription = null, tint = EmeraldPrimary)
+                            Spacer(Modifier.width(6.dp))
+                            Text("المصحف النصي", color = EmeraldPrimary, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }

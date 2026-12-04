@@ -135,7 +135,7 @@ fun QuranScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            if (!pdfMode) TopAppBar(
                 title = {
                     if (pdfMode) {
                         Text(
@@ -237,7 +237,8 @@ fun QuranScreen(
             if (pdfMode) {
                 MushafPdfViewer(
                     manager = viewModel.mushafManager,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
+                    onSwitchToText = { pdfMode = false }
                 )
             } else {
             // Horizontal Real Page Turning Book Pager
