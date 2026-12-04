@@ -29,6 +29,13 @@ object MoreStore {
         p(c).edit().putInt("pt_$key", m).apply()
     }
 
+    /** بيعلّم الصلاة كمصلّاة (من غير ما يلغيها لو كانت متعلّمة) */
+    fun markPrayer(c: Context, key: String, index: Int) {
+        if (index < 0 || index > 4) return
+        val m = prayerMask(c, key) or (1 shl index)
+        p(c).edit().putInt("pt_$key", m).apply()
+    }
+
     fun countBits(m: Int): Int = Integer.bitCount(m and 31)
 
     /** consecutive days (ending today, or yesterday if today incomplete) with all 5 prayers */

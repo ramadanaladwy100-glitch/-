@@ -69,6 +69,7 @@ class AdhanAlertActivity : ComponentActivity() {
                     prayerTime = prayerTime,
                     onStop = { stopAdhan() },
                     onPrayedNow = {
+                        markPrayedNow()
                         stopAdhan()
                         finish()
                     },
@@ -77,6 +78,23 @@ class AdhanAlertActivity : ComponentActivity() {
                     onOpenSettings = { openMain("adhan_settings") }
                 )
             }
+        }
+    }
+
+    /** "صل الآن" بيسجّل الصلاة في متابعة الصلاة على طول */
+    private fun markPrayedNow() {
+        try {
+            val name = intent.getStringExtra(EXTRA_PRAYER_NAME) ?: return
+            val idx = com.example.data.more.MoreStore.PRAYERS.indexOfFirst { name.contains(it) }
+            if (idx >= 0) {
+                com.example.data.more.MoreStore.markPrayer(
+                    this,
+                    com.example.data.more.MoreStore.dayKey(0),
+                    idx
+                )
+                com.example.data.more.PrayerWidgetProvider.refresh(this)
+            }
+        } catch (_: Exception) {
         }
     }
 
