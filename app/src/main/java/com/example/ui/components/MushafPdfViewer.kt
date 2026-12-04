@@ -305,7 +305,12 @@ private fun MushafPdfPager(
         localPlayer[0] = null
         localPlaying = false
     }
-    fun playLocal(path: String) {
+    /**
+     * تشغيل ملف السورة المحمّل من الآية المختارة.
+     * ملف السورة كامل من غير علامات لكل آية، فبنقدّر مكان الآية بنسبة طول نصّها
+     * من إجمالي نص السورة. تقدير مش دقيق ١٠٠٪، بيقرب منه.
+     */
+    fun playLocal(path: String, surahNumber: Int, page: Int, fromIndex: Int) {
         stopLocal()
         try {
             val mp = android.media.MediaPlayer()
@@ -320,6 +325,18 @@ private fun MushafPdfPager(
             mp.setOnCompletionListener { stopLocal() }
             mp.setOnErrorListener { _, _, _ -> stopLocal(); true }
             mp.prepare()
+            if (fromIndex > 0) {
+                try {
+                    val pageAyahs = com.example.data.quran.QuranSurahTextProvider.getPage(page).ayahs
+                    val target = pageAyahs.getOrNull(fromIndex)?.numberInSurah ?: 1
+                    val all = com.example.data.quran.QuranSurahTextProvider.getAyahsForSurah(surahNumber)
+                    val idx = all.indexOfFirst { it.numberInSurah == target }.coerceAtLeast(0)
+                    val total = all.sumOf { it.text.length }.coerceAtLeast(1)
+                    val before = all.take(idx).sumOf { it.text.length }
+                    val ms = (mp.duration.toLong() * before / total).toInt()
+                    if (ms > 0) mp.seekTo(ms)
+                } catch (_: Exception) {}
+            }
             mp.start()
             localPlaying = true
         } catch (_: Exception) {
@@ -329,6 +346,9 @@ private fun MushafPdfPager(
     DisposableEffect(Unit) { onDispose { stopLocal() } }
 
     var showAyahPicker by remember { mutableStateOf(false) }
+    // الآية اللي المستخدم اختارها في الصفحة (زرار "ابدأ من آية")
+    var startAyah by remember { mutableStateOf(0) }
+    LaunchedEffect(currentPage) { startAyah = 0 }
 
     fun startReadingPage(page: Int, from: Int = 0) {
         playingPage = page
@@ -463,13 +483,16 @@ private fun MushafPdfPager(
                             when {
                                 savedPath != null -> IconButton(
                                     onClick = {
-                                        if (localPlaying) stopLocal() else { playerHolder[0]?.stop(); isReading = false; playLocal(savedPath) }
+                                        if (localPlaying) stopLocal() else {
+                                            playerHolder[0]?.stop(); isReading = false
+                                            playLocal(savedPath, surahNo, currentPage, startAyah)
+                                        }
                                     },
                                     modifier = Modifier.testTag("mushaf_play_downloaded")
                                 ) {
                                     Icon(
                                         if (localPlaying) Icons.Default.Stop else Icons.Default.PlayCircle,
-                                        contentDescription = "تشغيل السورة المحمّلة بدون نت",
+                                        contentDescription = if (startAyah > 0) "تشغيل السورة المحمّلة بدون نت من الآية المختارة" else "تشغيل السورة المحمّلة بدون نت",
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -556,6 +579,7 @@ private fun MushafPdfPager(
                             TextButton(
                                 onClick = {
                                     showAyahPicker = false
+                                    startAyah = i
                                     startReadingPage(currentPage, i)
                                 },
                                 modifier = Modifier.fillMaxWidth()
