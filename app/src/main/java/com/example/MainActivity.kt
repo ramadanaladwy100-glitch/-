@@ -256,5 +256,6 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
         MoreSub.ASSISTANT -> AssistantScreen(onBack = { viewModel.openMore(null) })
         MoreSub.HADITH_PDF -> HadithPdfScreen(onBack = { viewModel.openMore(null) })
         MoreSub.TOOLS -> ReaderToolsScreen(viewModel, onBack = { viewModel.openMore(null) })
+        MoreSub.LIBRARY -> LibraryScreen(onBack = { viewModel.openMore(null) })
     }
 }
