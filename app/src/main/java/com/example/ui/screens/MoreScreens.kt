@@ -166,6 +166,8 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
     var readerKhatma by remember { mutableStateOf<com.example.data.local.KhatmaEntity?>(null) }
     var readerPage by remember { mutableStateOf(1) }
     var readerMaxPage by remember { mutableStateOf(0) }
+    // نافذة بدء ختمة جديدة
+    var showNewKhatma by remember { mutableStateOf(false) }
     SubScaffold("الورد والختمة", onBack) {
         Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = EmeraldPrimary)) {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -190,8 +192,18 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
         ReminderRow("ذكّرني بالورد", MoreStore.K_WIRD, remindOn)
 
         Text("الختمات", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+        Button(
+            onClick = { showNewKhatma = true },
+            modifier = Modifier.fillMaxWidth().height(52.dp).testTag("khatma_new_btn"),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+        ) {
+            Icon(Icons.Default.Add, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("ابدأ ختمة جديدة", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        }
         if (khatmat.isEmpty()) {
-            Text("لسه مفيش ختمة. ابدأ ختمة جديدة وتابع تقدمك.", fontSize = 13.sp)
+            Text("لسه مفيش ختمة. دوس الزرار اللي فوق واختار عدد الأيام.", fontSize = 13.sp)
         }
         khatmat.forEach { k ->
             Card(shape = RoundedCornerShape(14.dp)) {
@@ -261,44 +273,59 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                 }
             }
         }
-        // ختمة جديدة: اختار عدد الأيام اللي عايز تختم فيها
-        var customDays by remember { mutableStateOf("") }
-        Text("ابدأ ختمة جديدة", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(1, 3, 5, 7, 10, 15, 30).forEach { d ->
-                FilterChip(
-                    selected = false,
-                    onClick = { viewModel.createKhatma("ختمة ${khatmat.size + 1}", d) },
-                    label = { Text("$d يوم", fontSize = 11.sp) },
-                    modifier = Modifier.testTag("khatma_new_$d")
-                )
-            }
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(top = 4.dp)
-        ) {
-            OutlinedTextField(
-                value = customDays,
-                onValueChange = { customDays = it.filter { ch -> ch.isDigit() }.take(3) },
-                label = { Text("عدد الأيام (١ أو أكتر)", fontSize = 11.sp) },
-                singleLine = true,
-                modifier = Modifier.width(120.dp).testTag("khatma_days_input"),
-                shape = RoundedCornerShape(12.dp)
-            )
-            Button(
-                onClick = {
-                    // أي عدد أيام من ١ وطالع، مفيش حد أدنى غير ١
-                    val d = customDays.toIntOrNull() ?: 0
-                    if (d >= 1) {
-                        viewModel.createKhatma("ختمة ${khatmat.size + 1}", d)
-                        customDays = ""
+    }
+
+    // نافذة بدء ختمة جديدة: أي عدد أيام من ١ وطالع
+    if (showNewKhatma) {
+        var newDays by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showNewKhatma = false },
+            title = { Text("ختمة جديدة", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("في كام يوم عايز تختم القرآن؟", fontSize = 13.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(1, 3, 5, 7, 10, 15, 30).forEach { d ->
+                            FilterChip(
+                                selected = newDays == "$d",
+                                onClick = { newDays = "$d" },
+                                label = { Text("$d", fontSize = 12.sp) },
+                                modifier = Modifier.testTag("khatma_new_$d")
+                            )
+                        }
                     }
-                },
-                modifier = Modifier.testTag("khatma_start_btn")
-            ) { Text("ابدأ") }
-        }
+                    OutlinedTextField(
+                        value = newDays,
+                        onValueChange = { v -> newDays = v.filter { it.isDigit() }.take(3) },
+                        label = { Text("أو اكتب عدد الأيام (١ أو أكتر)", fontSize = 11.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("khatma_days_input"),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    Text(
+                        "الورد اليومي بيتحسب لوحده، وتقدر تفتح المصحف من جوه الختمة والتقدم بيتسجل تلقائي.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val d = newDays.toIntOrNull() ?: 0
+                        if (d >= 1) {
+                            viewModel.createKhatma("ختمة ${khatmat.size + 1}", d)
+                            newDays = ""
+                            showNewKhatma = false
+                        }
+                    },
+                    modifier = Modifier.testTag("khatma_start_btn")
+                ) { Text("ابدأ الختمة") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNewKhatma = false }) { Text("إلغاء") }
+            }
+        )
     }
 
     // قارئ المصحف: بيفتح جوّه الختمة، وكل صفحة بتتحسب لوحدها في تقدم الختمة

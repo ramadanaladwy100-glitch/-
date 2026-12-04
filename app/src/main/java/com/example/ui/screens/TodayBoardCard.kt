@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -42,12 +43,22 @@ fun TodayBoardCard(viewModel: TarteeliViewModel) {
                 color = GoldAccent.copy(alpha = 0.16f), shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { viewModel.openMore("WIRD") }.testTag("board_khatma")
             ) {
-                Column(Modifier.padding(12.dp)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("📖 ختمتك", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text(
-                        if (active != null) KhatmaPlan.summaryLine(active) else "ابدأ ختمة جديدة وحدد المدة",
+                        if (active != null) KhatmaPlan.summaryLine(active) else "لسه مفيش ختمة مضافة",
                         fontSize = 14.sp, fontWeight = FontWeight.Medium
                     )
+                    if (active == null) {
+                        Button(
+                            onClick = { viewModel.openMore("WIRD") },
+                            modifier = Modifier.fillMaxWidth().height(44.dp).testTag("board_start_khatma"),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                        ) {
+                            Text("➕ ابدأ ختمة جديدة", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White)
+                        }
+                    }
                 }
             }
 
