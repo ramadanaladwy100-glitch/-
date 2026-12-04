@@ -748,34 +748,39 @@ private fun UpdateCard(
     onDownload: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = GoldAccent.copy(alpha = 0.16f)),
-        modifier = Modifier.fillMaxWidth().testTag("update_card")
-    ) {
-        Column(Modifier.padding(14.dp)) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag("update_card"),
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
             Text(
-                "تحديث جديد متاح (نسخة ${info.versionCode})",
+                "فيه نسخة جديدة",
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 15.sp
+                color = MaterialTheme.colorScheme.primary
             )
-            if (info.notes.isNotBlank()) {
+        },
+        text = {
+            Column {
                 Text(
-                    info.notes,
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp)
+                    "نسخة " + info.versionCode + " من ترتيلي نزلت" +
+                        (if (info.sizeMb > 0) " (حوالي " + info.sizeMb + " ميجا)" else ""),
+                    fontSize = 14.sp
                 )
+                if (info.notes.isNotBlank()) {
+                    Text(
+                        info.notes,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(onClick = onDismiss) { Text("لاحقًا") }
-                Spacer(Modifier.width(6.dp))
-                Button(onClick = onDownload) { Text("تحميل") }
-            }
+        },
+        confirmButton = {
+            Button(onClick = onDownload, modifier = Modifier.testTag("update_download")) { Text("تحميل") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("update_later")) { Text("لاحقًا") }
         }
-    }
+    )
 }

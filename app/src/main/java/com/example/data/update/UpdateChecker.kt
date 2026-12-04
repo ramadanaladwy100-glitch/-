@@ -20,8 +20,9 @@ data class UpdateInfo(
  */
 object UpdateChecker {
 
-    const val VERSION_URL =
-        "https://raw.githubusercontent.com/ramadanaladwy100-glitch/tarteeli-downloads/main/latest.json"
+    /** ملف واحد لكل التطبيقات على GitHub Pages؛ نقرأ منه سطر تطبيقنا فقط */
+    const val VERSION_URL = "https://ramadanaladwy100-glitch.github.io/apps/apps.json"
+    const val APP_ID = "tarteeli"
 
     private const val PREFS = "tarteeli_update"
     private const val KEY_LAST = "last_check"
@@ -52,15 +53,27 @@ object UpdateChecker {
     fun parse(json: String, installedVersionCode: Int): UpdateInfo? {
         if (json.isBlank() || json.length > MAX_BYTES) return null
         return try {
-            val o = JSONObject(json)
-            val vc = o.optInt("versionCode", 0)
-            val url = o.optString("url", "").trim()
+            val text = json.trim()
+            val o: JSONObject? = if (text.startsWith("[")) {
+                val arr = org.json.JSONArray(text)
+                var found: JSONObject? = null
+                for (i in 0 until arr.length()) {
+                    val item = arr.optJSONObject(i) ?: continue
+                    if (item.optString("id", "") == APP_ID) { found = item; break }
+                }
+                found
+            } else {
+                JSONObject(text)
+            }
+            if (o == null) return null
+            val vc = o.optInt("versionCode", 0).let { if (it > 0) it else o.optString("version", "").trim().toIntOrNull() ?: 0 }
+            val url = o.optString("apkUrl", "").ifBlank { o.optString("download", "") }.ifBlank { o.optString("url", "") }.trim()
             if (vc <= installedVersionCode || url.isEmpty() || !url.startsWith("https://")) return null
             UpdateInfo(
                 versionCode = vc,
                 versionName = o.optString("versionName", ""),
                 url = url,
-                notes = o.optString("notes", ""),
+                notes = o.optString("notes", "").ifBlank { "فيه نسخة جديدة من ترتيلي. اضغط للتحميل." },
                 sizeMb = o.optInt("sizeMb", 0)
             )
         } catch (_: Exception) {

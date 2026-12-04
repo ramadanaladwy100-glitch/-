@@ -36,4 +36,30 @@ class UpdateCheckTest {
         assertNull(UpdateChecker.parse("""{"versionCode":200,"url":"http://insecure.example/x.apk"}""", 100))
         assertNull(UpdateChecker.parse("""{"versionCode":200,"url":""}""", 100))
     }
+
+    // ملف المتجر الجديد: مصفوفة فيها سطر لكل تطبيق
+    private val feed =
+        """[{"id":"aido","versionCode":300,"apkUrl":"https://gofile.io/d/x"},{"id":"tarteeli","version":"2.0","download":"https://github.com/ramadanaladwy100-glitch/tarteeli-downloads/releases/latest/download/Tarteeli.apk"},{"id":"tarteeli","versionCode":217,"versionName":"2.0","apkUrl":"https://github.com/ramadanaladwy100-glitch/tarteeli-downloads/releases/latest/download/Tarteeli.apk"}]"""
+
+    @Test
+    fun feedArrayPicksOurLine() {
+        val info = UpdateChecker.parse(feed, 216)
+        assertEquals(217, info?.versionCode)
+        assertEquals("2.0", info?.versionName)
+        assertEquals(true, info?.url?.startsWith("https://"))
+        assertEquals("فيه نسخة جديدة من ترتيلي. اضغط للتحميل.", info?.notes)
+    }
+
+    @Test
+    fun feedArrayWithoutOurLineIsIgnored() {
+        assertNull(UpdateChecker.parse("""[{"id":"aido","versionCode":300,"apkUrl":"https://gofile.io/d/x"}]""", 100))
+    }
+
+    @Test
+    fun downloadFieldIsUsedWhenApkUrlIsMissing() {
+        val info = UpdateChecker.parse(
+            """[{"id":"tarteeli","versionCode":217,"download":"https://example.com/a.apk"}]""", 216
+        )
+        assertEquals("https://example.com/a.apk", info?.url)
+    }
 }

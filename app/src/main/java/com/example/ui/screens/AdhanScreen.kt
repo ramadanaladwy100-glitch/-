@@ -370,7 +370,7 @@ fun AdhanScreen(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
 
-                if (context.resources.getIdentifier("iqama_makkah", "raw", context.packageName) != 0) Surface(
+                if (!com.example.BuildConfig.PUBLIC_BUILD && context.resources.getIdentifier("iqama_makkah", "raw", context.packageName) != 0) Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 1.dp,
