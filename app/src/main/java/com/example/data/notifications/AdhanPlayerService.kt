@@ -13,23 +13,30 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.example.R
+import java.util.concurrent.Executors
 
 /**
  * يشغّل الأذان كاملاً في المقدمة عند دخول وقت الصلاة.
  * صوت الإشعار نفسه يحمل الأذان أيضاً، وهذه الخدمة احتياط إضافي للأجهزة
  * التي تقصّ صوت الإشعار الطويل.
+ *
+ * كل شغل المشغل بقى على ثريد خلفي: prepare() المتزامن كان بيتنفذ على المين ثريد
+ * فيجمّد واجهة التطبيق كلها (الضغط على "صل الآن" كان بيتعلق).
  */
 class AdhanPlayerService : Service() {
 
-    private var mediaPlayer: MediaPlayer? = null
+    @Volatile private var mediaPlayer: MediaPlayer? = null
+    @Volatile private var stopped = false
+    private val worker = Executors.newSingleThreadExecutor()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            stopSelf()
+            stopPlayback()
             return START_NOT_STICKY
         }
+        stopped = false
 
         val stopIntent = PendingIntent.getService(
             this, 0,
@@ -73,73 +80,140 @@ class AdhanPlayerService : Service() {
         }
         if (iqama) IqamaDiag.record(this, "fg", "ok")
 
+        // مفيش أي شغل للمشغل على المين ثريد
         try {
-            mediaPlayer?.release()
-            mediaPlayer = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
-                )
-                if (iqama) {
-                    // صوت الإقامة: ملف اختاره المستخدم من جهازه، وإلا التسجيل المدمج، وإلا صوت الأذان
-                    val customPath = NotificationPrefs.iqamaCustomPath(this@AdhanPlayerService)
-                    val customFile = if (customPath != null) java.io.File(customPath) else null
-                    if (customFile != null && customFile.exists() && customFile.length() > 1000) {
-                        setDataSource(customFile.absolutePath)
-                        IqamaDiag.record(this@AdhanPlayerService, "clip", "custom ${customFile.name} ${customFile.length() / 1024}KB")
-                    } else {
-                        val iqamaRes = this@AdhanPlayerService.resources.getIdentifier("iqama_makkah", "raw", this@AdhanPlayerService.packageName)
-                        val resId = if (iqamaRes != 0) iqamaRes else NotificationPrefs.voiceRaw(this@AdhanPlayerService)
-                        setDataSource(this@AdhanPlayerService, android.net.Uri.parse("android.resource://$packageName/$resId"))
-                        IqamaDiag.record(this@AdhanPlayerService, "clip", if (iqamaRes != 0) "built-in" else "adhan fallback")
-                    }
-                } else {
-                val selectedVoice = NotificationPrefs.voice(this@AdhanPlayerService)
-                val custom = NotificationPrefs.customVoice(this@AdhanPlayerService, selectedVoice)
-                if (custom != null) {
-                    setDataSource(custom.path)
-                } else {
-                    setDataSource(
-                        this@AdhanPlayerService,
-                        android.net.Uri.parse("android.resource://$packageName/${NotificationPrefs.voiceRaw(this@AdhanPlayerService)}")
-                    )
-                }
-                }
-                isLooping = false
-                setOnCompletionListener {
-                    try { it.release() } catch (_: Exception) {}
-                    mediaPlayer = null
-                    stopSelf()
-                }
-                setOnErrorListener { mp, _, _ ->
-                    try { mp.release() } catch (_: Exception) {}
-                    mediaPlayer = null
-                    stopSelf()
-                    true
-                }
-                prepare()
-                start()
-                if (iqama) IqamaDiag.record(this@AdhanPlayerService, "player", "playing")
-            }
+            worker.execute { prepareAndPlay(iqama) }
         } catch (e: Exception) {
-            if (iqama) IqamaDiag.record(this, "player", "فشل التشغيل: ${e.javaClass.simpleName} ${e.message}")
-            stopSelf()
+            if (iqama) IqamaDiag.record(this, "player", "فشل الطابور: ${e.javaClass.simpleName}")
+            stopPlayback()
         }
 
         return START_NOT_STICKY
     }
 
-    override fun onDestroy() {
+    private fun prepareAndPlay(iqama: Boolean) {
         try {
-            mediaPlayer?.let {
-                if (it.isPlaying) it.stop()
-                it.release()
+            if (stopped) return
+            releasePlayer()
+            val mp = MediaPlayer()
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            if (iqama) {
+                // صوت الإقامة: ملف اختاره المستخدم من جهازه، وإلا التسجيل المدمج، وإلا صوت الأذان
+                val customPath = NotificationPrefs.iqamaCustomPath(this)
+                val customFile = if (customPath != null) java.io.File(customPath) else null
+                if (customFile != null && customFile.exists() && customFile.length() > 1000) {
+                    mp.setDataSource(customFile.absolutePath)
+                    IqamaDiag.record(this, "clip", "custom ${customFile.name} ${customFile.length() / 1024}KB")
+                } else {
+                    val iqamaRes = resources.getIdentifier("iqama_makkah", "raw", packageName)
+                    val resId = if (iqamaRes != 0) iqamaRes else NotificationPrefs.voiceRaw(this)
+                    mp.setDataSource(this, android.net.Uri.parse("android.resource://$packageName/$resId"))
+                    IqamaDiag.record(this, "clip", if (iqamaRes != 0) "built-in" else "adhan fallback")
+                }
+            } else {
+                val selectedVoice = NotificationPrefs.voice(this)
+                val custom = NotificationPrefs.customVoice(this, selectedVoice)
+                if (custom != null) {
+                    mp.setDataSource(custom.path)
+                } else {
+                    mp.setDataSource(
+                        this,
+                        android.net.Uri.parse("android.resource://$packageName/${NotificationPrefs.voiceRaw(this)}")
+                    )
+                }
             }
+            mp.isLooping = false
+            mp.setOnCompletionListener { stopPlayback() }
+            mp.setOnErrorListener { _, _, _ -> stopPlayback(); true }
+            mp.setOnPreparedListener { p ->
+                if (stopped) {
+                    try { p.release() } catch (_: Exception) {}
+                } else {
+                    try {
+                        p.start()
+                        if (iqama) IqamaDiag.record(this, "player", "playing")
+                    } catch (e: Exception) {
+                        if (iqama) IqamaDiag.record(this, "player", "فشل التشغيل: ${e.javaClass.simpleName} ${e.message}")
+                        stopPlayback()
+                    }
+                }
+            }
+            mediaPlayer = mp
+            mp.prepareAsync()
+        } catch (e: Exception) {
+            if (iqama) IqamaDiag.record(this, "player", "فشل التشغيل: ${e.javaClass.simpleName} ${e.message}")
+            stopPlayback()
+        }
+    }
+
+    private fun releasePlayer() {
+        val mp = mediaPlayer
+        mediaPlayer = null
+        if (mp != null) {
+            try {
+                mp.reset()
+                mp.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /** إيقاف فوري: مفيش أي استنى على المين ثريد */
+    private fun stopPlayback() {
+        stopped = true
+        try {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         } catch (_: Exception) {
         }
+        val mp = mediaPlayer
         mediaPlayer = null
+        if (mp != null) {
+            try {
+                worker.execute {
+                    try {
+                        if (mp.isPlaying) mp.stop()
+                        mp.release()
+                    } catch (_: Exception) {
+                    }
+                }
+            } catch (_: Exception) {
+                Thread {
+                    try {
+                        if (mp.isPlaying) mp.stop()
+                        mp.release()
+                    } catch (_: Exception) {
+                    }
+                }.start()
+            }
+        }
+        try {
+            stopSelf()
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun onDestroy() {
+        stopped = true
+        val mp = mediaPlayer
+        mediaPlayer = null
+        if (mp != null) {
+            Thread {
+                try {
+                    if (mp.isPlaying) mp.stop()
+                    mp.release()
+                } catch (_: Exception) {
+                }
+            }.start()
+        }
+        try {
+            worker.shutdown()
+        } catch (_: Exception) {
+        }
         super.onDestroy()
     }
 

@@ -28,7 +28,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.os.Handler
+import android.os.Looper
+import android.view.MotionEvent
+import android.widget.Toast
 import com.example.data.notifications.AdhanPlayerService
+import com.example.data.notifications.FsDiag
 import com.example.ui.theme.MyApplicationTheme
 import kotlin.random.Random
 
@@ -44,14 +49,22 @@ class AdhanAlertActivity : ComponentActivity() {
         setTurnScreenOn(true)
         try {
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            // نسخة قديمة من علم "اتظهر فوق شاشة القفل" للأجهزة القديمة
+            @Suppress("DEPRECATION")
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+        } catch (_: Exception) {}
+        try {
+            window.decorView.isFocusableInTouchMode = true
+            window.decorView.requestFocus()
         } catch (_: Exception) {}
         try {
             val km = getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager
             km.requestDismissKeyguard(this, null)
         } catch (_: Exception) {}
 
-        val prayerName = intent.getStringExtra(EXTRA_PRAYER_NAME) ?: "الصلاة"
+        val prayerName = resolvePrayerName(intent.getStringExtra(EXTRA_PRAYER_NAME) ?: "")
         val prayerTime = intent.getStringExtra(EXTRA_PRAYER_TIME) ?: ""
+        FsDiag.record(this, "adhan_screen", "اتفتحت: $prayerName")
 
         // لو الصوت شغال من الخدمة، نشيل إشعار الأذان عشان ما يطلعش كارت فوق الشاشة الكاملة.
         // لو الصوت نفسه جاي من الإشعار، بنسيبه في حاله.
@@ -64,14 +77,36 @@ class AdhanAlertActivity : ComponentActivity() {
 
         setContent {
             MyApplicationTheme(darkTheme = true) {
+                var prayedLabel by remember { mutableStateOf<String?>(null) }
+                var prayedBusy by remember { mutableStateOf(false) }
                 AdhanAlertContent(
                     prayerName = prayerName,
                     prayerTime = prayerTime,
-                    onStop = { stopAdhan() },
-                    onPrayedNow = {
-                        markPrayedNow()
+                    prayedLabel = prayedLabel,
+                    onStop = { closeWithoutRecording() },
+                    onMute = {
+                        FsDiag.record(this, "pray", "كتم الصوت")
                         stopAdhan()
-                        finish()
+                        cancelAdhanNotifications()
+                    },
+                    onPrayedNow = {
+                        if (!prayedBusy) {
+                            prayedBusy = true
+                            // أول حاجة: أثر فوري إن الضغطة وصلت، وبعدها الشغل كله بره المين ثريد
+                            prayedLabel = "بنسجل الصلاة..."
+                            FsDiag.record(this, "pray", "ضغط صل الآن: $prayerName")
+                            Thread {
+                                val ok = markPrayer(prayerName)
+                                try { cancelAdhanNotifications() } catch (_: Exception) {}
+                                try { stopAdhan() } catch (_: Exception) {}
+                                FsDiag.record(this, "pray", "النتيجة=$ok")
+                                handler.post {
+                                    prayedLabel = if (ok) "✓ اتسجلت صلاة $prayerName" else "مقدرتش أسجل، سجلها من متابعة الصلاة"
+                                    try { Toast.makeText(this, prayedLabel, Toast.LENGTH_SHORT).show() } catch (_: Exception) {}
+                                    handler.postDelayed({ hardClose() }, 1800)
+                                }
+                            }.start()
+                        }
                     },
                     onOpenQibla = { openMain("qibla") },
                     onOpenQuran = { openMain("quran") },
@@ -81,20 +116,72 @@ class AdhanAlertActivity : ComponentActivity() {
         }
     }
 
-    /** "صل الآن" بيسجّل الصلاة في متابعة الصلاة على طول */
-    private fun markPrayedNow() {
-        try {
-            val name = intent.getStringExtra(EXTRA_PRAYER_NAME) ?: return
-            val idx = com.example.data.more.MoreStore.PRAYERS.indexOfFirst { name.contains(it) }
-            if (idx >= 0) {
-                com.example.data.more.MoreStore.markPrayer(
-                    this,
-                    com.example.data.more.MoreStore.dayKey(0),
-                    idx
-                )
-                com.example.data.more.PrayerWidgetProvider.refresh(this)
+    private val handler = Handler(Looper.getMainLooper())
+    @Volatile private var touchLogged = false
+
+    /** تشخيص: هل اللمسة وصلت للشاشة أصلاً؟ */
+    override fun dispatchTouchEvent(ev: MotionEvent?): Boolean {
+        if (ev?.action == MotionEvent.ACTION_DOWN && !touchLogged) {
+            touchLogged = true
+            FsDiag.record(this, "tap", "لمسة وصلت للشاشة")
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private fun resolvePrayerName(raw: String): String {
+        val clean = raw.replace("حان الآن وقت", "").replace("صلاة", "").trim()
+        if (clean.isBlank()) {
+            val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            return when {
+                h < 6 -> "الفجر"
+                h < 12 -> "الظهر"
+                h < 16 -> "العصر"
+                h < 19 -> "المغرب"
+                else -> "العشاء"
+            }
+        }
+        return clean
+    }
+
+    /** يسجّل الصلاة في متابعة الصلاة ويحدّث الودجت. بيرجع false لو مقدرش. */
+    private fun markPrayer(name: String): Boolean {
+        return try {
+            val clean = name.replace("صلاة", "").trim()
+            var idx = com.example.data.more.MoreStore.PRAYERS.indexOfFirst { clean.contains(it) }
+            if (idx < 0) idx = com.example.data.more.MoreStore.PRAYERS.indexOfFirst { clean.contains(it.removePrefix("ال")) }
+            if (idx < 0) {
+                false
+            } else {
+                com.example.data.more.MoreStore.markPrayer(this, com.example.data.more.MoreStore.dayKey(0), idx)
+                try { com.example.data.more.PrayerWidgetProvider.refresh(this) } catch (_: Exception) {}
+                true
             }
         } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** يشيل إشعار الأذان (ومعه الشاشة الكاملة المرتبطة به) */
+    private fun cancelAdhanNotifications() {
+        try {
+            val nm = androidx.core.app.NotificationManagerCompat.from(this)
+            for (id in 100..110) nm.cancel(id)
+        } catch (_: Exception) {}
+    }
+
+    /** إغلاق بدون تسجيل (زرار X) */
+    private fun closeWithoutRecording() {
+        FsDiag.record(this, "pray", "إغلاق بدون تسجيل")
+        stopAdhan()
+        cancelAdhanNotifications()
+        hardClose()
+    }
+
+    private fun hardClose() {
+        try {
+            finishAndRemoveTask()
+        } catch (_: Exception) {
+            finish()
         }
     }
 
@@ -133,6 +220,8 @@ fun AdhanAlertContent(
     prayerTime: String,
     onStop: () -> Unit,
     onPrayedNow: () -> Unit,
+    prayedLabel: String? = null,
+    onMute: () -> Unit = onStop,
     onOpenQibla: () -> Unit,
     onOpenQuran: () -> Unit,
     onOpenSettings: () -> Unit
@@ -164,9 +253,9 @@ fun AdhanAlertContent(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     AlertIcon(icon = { Icon(Icons.Default.Settings, null, tint = Color.White) }, tag = "alert_settings_btn") { onOpenSettings() }
-                    AlertIcon(icon = { Icon(Icons.Default.VolumeOff, null, tint = Color.White) }, tag = "alert_mute_btn") { onStop() }
+                    AlertIcon(icon = { Icon(Icons.Default.VolumeOff, null, tint = Color.White) }, tag = "alert_mute_btn") { onMute() }
                 }
-                AlertIcon(icon = { Icon(Icons.Default.Close, null, tint = Color.White) }, tag = "alert_close_btn") { onPrayedNow() }
+                AlertIcon(icon = { Icon(Icons.Default.Close, null, tint = Color.White) }, tag = "alert_close_btn") { onStop() }
             }
 
             Spacer(modifier = Modifier.weight(1f))
@@ -211,16 +300,35 @@ fun AdhanAlertContent(
 
             Spacer(modifier = Modifier.weight(1.6f))
 
-            Button(
-                onClick = onPrayedNow,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .testTag("alert_prayed_btn"),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E9E5A))
-            ) {
-                Text("صل الآن", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            if (prayedLabel != null) {
+                // تأكيد واضح إن الصلاة اتسجلت
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color(0xFF1E9E5A),
+                    modifier = Modifier.fillMaxWidth().height(56.dp).testTag("alert_prayed_confirm")
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.CheckCircle, null, tint = Color.White)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(prayedLabel, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+                    }
+                }
+            } else {
+                Button(
+                    onClick = onPrayedNow,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .testTag("alert_prayed_btn"),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E9E5A))
+                ) {
+                    Text("صل الآن", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
