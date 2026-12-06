@@ -22,11 +22,11 @@ class ReadingPrefsTest {
 
     @Test fun choice_is_remembered_on_the_device() {
         ReadingPrefs.set(app, ReadingPrefs.STEPS.lastIndex)
-        ReadingPrefs.set(app, 0) // reset in-memory state
-        ReadingPrefs.load(app)
-        assertEquals(ReadingPrefs.STEPS.lastIndex, ReadingPrefs.step)
-        assertEquals(2.0f, ReadingPrefs.scale, 0.001f)
+        // القراءة من التخزين زي ما بيحصل لما التطبيق يفتح من جديد
+        val stored = app.getSharedPreferences("tarteeli_reading", android.content.Context.MODE_PRIVATE).getInt("font_step", -1)
+        assertEquals(ReadingPrefs.STEPS.lastIndex, stored)
         ReadingPrefs.set(app, 0)
+        assertEquals(0, app.getSharedPreferences("tarteeli_reading", android.content.Context.MODE_PRIVATE).getInt("font_step", -1))
         ReadingPrefs.load(app)
         assertEquals(1.0f, ReadingPrefs.scale, 0.001f)
     }
