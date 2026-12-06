@@ -166,6 +166,11 @@ class AdhanPlayerService : Service() {
     /** إيقاف فوري: مفيش أي استنى على المين ثريد */
     private fun stopPlayback() {
         stopped = true
+        // نبلّغ شاشة الأذان إن الأذان خلص عشان تقفل وتسيب الشاشة تنطفي
+        try {
+            sendBroadcast(Intent(ACTION_ADHAN_ENDED).setPackage(packageName))
+        } catch (_: Exception) {
+        }
         try {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         } catch (_: Exception) {
@@ -219,6 +224,7 @@ class AdhanPlayerService : Service() {
 
     companion object {
         const val ACTION_STOP = "com.example.action.STOP_ADHAN_PLAYER"
+        const val ACTION_ADHAN_ENDED = "com.example.action.ADHAN_ENDED"
         const val NOTIF_ID = 9001
         const val EXTRA_IQAMA = "iqama"
 

@@ -62,6 +62,18 @@ class AdhanAlertActivity : ComponentActivity() {
             km.requestDismissKeyguard(this, null)
         } catch (_: Exception) {}
 
+        // لما الأذان يخلص: نشيل "خلّي الشاشة شغالة" ونقفل الشاشة بعد ثواني
+        try {
+            androidx.core.content.ContextCompat.registerReceiver(
+                this, endedReceiver,
+                android.content.IntentFilter(AdhanPlayerService.ACTION_ADHAN_ENDED),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            receiverRegistered = true
+        } catch (_: Exception) {}
+        // احتياطي: لو الإشعار ما وصلش، بعد ١٠ دقايق الشاشة تتحرر
+        handler.postDelayed({ releaseScreen() }, 10 * 60_000L)
+
         val prayerName = resolvePrayerName(intent.getStringExtra(EXTRA_PRAYER_NAME) ?: "")
         val prayerTime = intent.getStringExtra(EXTRA_PRAYER_TIME) ?: ""
         FsDiag.record(this, "adhan_screen", "اتفتحت: $prayerName")
@@ -117,6 +129,26 @@ class AdhanAlertActivity : ComponentActivity() {
     }
 
     private val handler = Handler(Looper.getMainLooper())
+    private var receiverRegistered = false
+    private val endedReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
+            FsDiag.record(this@AdhanAlertActivity, "pray", "الأذان خلص: تحرير الشاشة")
+            releaseScreen()
+            handler.postDelayed({ hardClose() }, 4000)
+        }
+    }
+
+    /** يشيل علم إبقاء الشاشة شغالة فتنطفي زي أي شاشة */
+    private fun releaseScreen() {
+        try { window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) } catch (_: Exception) {}
+    }
+
+    override fun onDestroy() {
+        try { if (receiverRegistered) unregisterReceiver(endedReceiver) } catch (_: Exception) {}
+        receiverRegistered = false
+        handler.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
     @Volatile private var touchLogged = false
 
     /** تشخيص: هل اللمسة وصلت للشاشة أصلاً؟ */
