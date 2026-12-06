@@ -431,4 +431,27 @@ class GreetingScreenshotTest {
     Thread.sleep(3000)
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round6-quran-pdf.png")
   }
+  @Test fun round7_salawat_medallion() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Surface { Column(Modifier.fillMaxSize().padding(12.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+          com.example.ui.components.SalawatMedallionButton()
+          Spacer(Modifier.height(14.dp))
+          com.example.ui.components.SalawatMedallionButton(diameter = 96.dp)
+        } }
+      }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round7-salawat-medallion.png")
+  }
+  @Test fun round7_feature_grid_glyph() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    val vm = TarteeliViewModel(app)
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { FeatureGrid(vm, {}) } }
+      }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round7-feature-grid.png")
+  }
 }

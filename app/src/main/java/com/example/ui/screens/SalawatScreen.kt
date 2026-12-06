@@ -31,6 +31,9 @@ fun SalawatScreen(onBack: () -> Unit) {
         Column(
             Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState()).padding(12.dp)
         ) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                com.example.ui.components.SalawatMedallionButton(modifier = Modifier.padding(vertical = 10.dp))
+            }
             com.example.ui.components.SalawatSettingsCard()
         }
     }

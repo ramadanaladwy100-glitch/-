@@ -55,6 +55,11 @@ object SalawatPrefs {
     fun setNextAt(c: Context, v: Long) = p(c).edit().putLong("next_at", v).apply()
     fun clearNextAt(c: Context) = p(c).edit().remove("next_at").apply()
 
+    /** عدد مرات الدوس على ميدالية الصلاة على النبي (للعداد تحت الزر). */
+    fun medallionTaps(c: Context) = p(c).getInt("medallion_taps", 0)
+    fun addMedallionTap(c: Context) = p(c).edit().putInt("medallion_taps", medallionTaps(c) + 1).apply()
+    fun resetMedallionTaps(c: Context) = p(c).edit().putInt("medallion_taps", 0).apply()
+
     fun soundMode(c: Context) = p(c).getInt("sound", SOUND_DEFAULT)
     fun setSoundMode(c: Context, v: Int) = p(c).edit().putInt("sound", v).apply()
 
