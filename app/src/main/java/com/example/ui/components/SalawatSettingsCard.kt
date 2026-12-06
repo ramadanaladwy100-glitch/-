@@ -143,6 +143,17 @@ fun SalawatSettingsCard() {
                 )
             }
             Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("التذكير الجاي", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                AlarmCountdownText(
+                    alarmKey = com.example.data.notifications.AlarmClock.K_SALAWAT,
+                    enabled = enabled,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12,
+                    onStale = { apply() }
+                )
+            }
+            Spacer(Modifier.height(6.dp))
         Text("التكرار", fontWeight = FontWeight.Bold, fontSize = 13.sp)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SalawatPrefs.INTERVALS.forEach { m ->

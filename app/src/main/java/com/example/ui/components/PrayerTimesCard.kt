@@ -15,15 +15,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.PrayerTimesData
+import com.example.data.notifications.AlarmClock
 import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.EmeraldLight
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
+import java.util.Calendar
 
 @Composable
 fun PrayerTimesCard(
@@ -31,6 +34,24 @@ fun PrayerTimesCard(
     modifier: Modifier = Modifier,
     onOpenSettings: (() -> Unit)? = null
 ) {
+    val ctx = LocalContext.current
+    val now = rememberNowTicker()
+    // الصلاة القادمة والعد التنازلي بيتحسبوا من المواقيت نفسها كل ثانية،
+    // مش من نص جاهز اتحسب وقت ما الشاشة اتفتحت.
+    val adhanOrder = listOf(prayerData.fajr, prayerData.dhuhr, prayerData.asr, prayerData.maghrib, prayerData.isha)
+    var nextIdx = -1
+    var nextAt = 0L
+    for (i in adhanOrder.indices) {
+        val t = todayAt(adhanOrder[i].hour24, adhanOrder[i].minute, now, false)
+        if (t > now) { nextIdx = i; nextAt = t; break }
+    }
+    if (nextIdx < 0) {
+        nextIdx = 0
+        nextAt = todayAt(adhanOrder[0].hour24, adhanOrder[0].minute, now, true)
+    }
+    val storedAdhan = AlarmClock.get(ctx, AlarmClock.adhanKey(nextIdx))
+    val adhanScheduled = storedAdhan != null && kotlin.math.abs(storedAdhan - nextAt) <= 120_000L
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -164,7 +185,7 @@ fun PrayerTimesCard(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "الصلاة القادمة: صلاة ${prayerData.nextPrayerName}",
+                                text = "الصلاة القادمة: صلاة ${adhanOrder[nextIdx].nameArabic}",
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
@@ -172,20 +193,30 @@ fun PrayerTimesCard(
                             )
                         }
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AccessTime,
-                                contentDescription = "الوقت المتبقي",
-                                tint = Color.White.copy(alpha = 0.8f),
-                                modifier = Modifier.size(14.dp)
-                            )
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AccessTime,
+                                    contentDescription = "الوقت المتبقي",
+                                    tint = Color.White.copy(alpha = 0.8f),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = formatRemaining(nextAt - now),
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                )
+                            }
                             Text(
-                                text = prayerData.timeRemainingFormatted,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    color = Color.White.copy(alpha = 0.9f)
+                                text = if (adhanScheduled) "🔔 المنبه مجدول" else "🔕 مفيش منبه متسجل",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    color = if (adhanScheduled) Color(0xFFB9F6CA) else Color(0xFFFFE082)
                                 )
                             )
                         }
@@ -240,4 +271,17 @@ fun PrayerTimesCard(
             }
         }
     }
+}
+
+/** وقت الصلاة النهارده أو بكرة بنفس اللحظة الحالية (لحساب العد التنازلي). */
+private fun todayAt(hour24: Int, minute: Int, now: Long, tomorrow: Boolean): Long {
+    val cal = Calendar.getInstance().apply {
+        timeInMillis = now
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+        set(Calendar.HOUR_OF_DAY, hour24)
+        set(Calendar.MINUTE, minute)
+        if (tomorrow) add(Calendar.DAY_OF_YEAR, 1)
+    }
+    return cal.timeInMillis
 }

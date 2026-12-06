@@ -15,6 +15,7 @@ class SalawatReceiver : BroadcastReceiver() {
         val test = intent.getBooleanExtra(SalawatScheduler.EXTRA_TEST, false)
         SalawatDiag.record(context, "receiver", if (test) "وصل (تجربة)" else "وصل (دوري)")
         if (!test && !SalawatPrefs.isEnabled(context)) return
+        if (!test) AlarmClock.markFired(context, AlarmClock.K_SALAWAT)
 
         // never notify during quiet hours (settings may have changed since scheduling)
         if (test || !SalawatScheduler.isQuiet(context, Calendar.getInstance())) {

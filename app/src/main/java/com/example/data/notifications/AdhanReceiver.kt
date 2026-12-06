@@ -21,6 +21,7 @@ class AdhanReceiver : BroadcastReceiver() {
         if (kind == "adhan") FsDiag.record(context, "receiver", "وصل")
 
         if (kind == "adhan" && req in 100..104 && !NotificationPrefs.prayerEnabled(context, req - 100)) return
+        if (kind == "adhan" && req in 100..104) AlarmClock.markFired(context, AlarmClock.adhanKey(req - 100))
         val preTest = kind == "pre" && intent.getBooleanExtra("pre_test", false)
         val preIdx = if (preTest) intent.getIntExtra("pre_idx", 1) else req - AdhanNotificationScheduler.REQ_PRE_BASE
         if (kind == "pre" && !preTest && (!NotificationPrefs.prayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE) || !NotificationPrefs.prePrayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE))) return

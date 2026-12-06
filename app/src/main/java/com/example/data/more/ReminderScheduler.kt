@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.R
+import com.example.data.notifications.AlarmClock
 import java.util.Calendar
 
 object ReminderScheduler {
@@ -61,7 +62,14 @@ object ReminderScheduler {
         ensureChannel(c)
         for (k in KINDS) {
             am.cancel(pending(c, k))
-            if (MoreStore.remEnabled(c, k)) setAlarm(c, nextAt(c, k), pending(c, k))
+            val key = AlarmClock.remKey(k)
+            if (MoreStore.remEnabled(c, k)) {
+                val at = nextAt(c, k)
+                setAlarm(c, at, pending(c, k))
+                AlarmClock.set(c, key, at)
+            } else {
+                AlarmClock.clear(c, key)
+            }
         }
     }
 
@@ -103,6 +111,7 @@ object ReminderScheduler {
 class MoreReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val kind = intent.getStringExtra(ReminderScheduler.EXTRA_KIND) ?: return
+        AlarmClock.markFired(context, AlarmClock.remKey(kind))
         if (MoreStore.remEnabled(context, kind)) {
             when (kind) {
                 MoreStore.K_WIRD -> ReminderScheduler.notify(context, 421, "وردك اليومي", "لا تنسَ وردك من القرآن اليوم، ولو صفحة واحدة.")

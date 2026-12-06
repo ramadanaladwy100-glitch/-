@@ -214,10 +214,12 @@ object SalawatScheduler {
     /** call after any settings change, on app start, after boot, and after each fire */
     fun reschedule(context: Context) {
         cancel(context)
+        AlarmClock.clear(context, AlarmClock.K_SALAWAT)
         if (!SalawatPrefs.isEnabled(context)) return
         ensureChannels(context)
         val at = nextTrigger(context)
         set(context, at, pending(context))
+        AlarmClock.set(context, AlarmClock.K_SALAWAT, at)
         SalawatDiag.record(context, "next", java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(at)))
     }
 

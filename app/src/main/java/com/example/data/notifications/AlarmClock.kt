@@ -1,0 +1,150 @@
+package com.example.data.notifications
+
+import android.content.Context
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * بيسجّل وقت كل تنبيه اتجدول فعلاً (وقت المنبه نفسه)، والوقت اللي التنبيه وصل فيه فعلاً.
+ * لما الموعد يعدّي ومفيش أثر إن التنبيه اشتغل، نعتبره فايت ونسجّله في سجل قصير محلي
+ * عشان المستخدم يشوف المشكلة بدل ما يخمّنها. كله على الموبايل: مفيش نت ولا إرسال.
+ */
+object AlarmClock {
+    private const val PREFS = "tarteeli_alarm_clock_v1"
+    private const val KEY_LOG = "miss_log"
+    private const val MAX_LOG = 8
+
+    /** مهلة بعد موعد المنبه قبل ما نعتبره فايت (النظام بيأخر التنبيه دقايق ساعات). */
+    const val GRACE_MS = 3 * 60 * 1000L
+
+    /** لو التنبيه وصل قبل معاده بأكتر من كده، مش بنحسبه تنفيذ للموعد الحالي. */
+    private const val FIRE_TOLERANCE_MS = 90 * 1000L
+
+    const val K_SALAWAT = "salawat"
+    fun remKey(kind: String) = "rem_$kind"
+    fun adhanKey(idx: Int) = "adhan_$idx"
+
+    private val LABELS = mapOf(
+        "rem_azkar_morning" to "أذكار الصباح",
+        "rem_azkar_evening" to "أذكار المساء",
+        "rem_wird" to "الورد اليومي",
+        "rem_sleep" to "أذكار النوم",
+        "rem_fasting" to "تذكير الصيام",
+        "salawat" to "الصلاة على النبي",
+        "adhan_0" to "أذان الفجر",
+        "adhan_1" to "أذان الظهر",
+        "adhan_2" to "أذان العصر",
+        "adhan_3" to "أذان المغرب",
+        "adhan_4" to "أذان العشاء"
+    )
+
+    val ALL_KEYS: List<String> = listOf(
+        "rem_azkar_morning", "rem_azkar_evening", "rem_wird", "rem_sleep", "rem_fasting", "salawat",
+        "adhan_0", "adhan_1", "adhan_2", "adhan_3", "adhan_4"
+    )
+
+    fun label(key: String) = LABELS[key] ?: key
+
+    private fun p(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** منبه اتجدول: نسجّل الموعد ونمسح أي أثر تنفيذ قديم. */
+    fun set(c: Context, key: String, at: Long) {
+        try { p(c).edit().putLong("t_$key", at).remove("f_$key").apply() } catch (_: Exception) {}
+    }
+
+    /** مفيش منبه مجدول لهذا العنصر. */
+    fun clear(c: Context, key: String) {
+        try { p(c).edit().remove("t_$key").remove("f_$key").apply() } catch (_: Exception) {}
+    }
+
+    fun get(c: Context, key: String): Long? = try {
+        val d = p(c)
+        if (d.contains("t_$key")) d.getLong("t_$key", 0L) else null
+    } catch (_: Exception) { null }
+
+    fun firedAt(c: Context, key: String): Long? = try {
+        val d = p(c)
+        if (d.contains("f_$key")) d.getLong("f_$key", 0L) else null
+    } catch (_: Exception) { null }
+
+    /** التنبيه وصل فعلاً: نسجّل الوقت ونشيل أي سجل فوات لنفس الموعد. */
+    fun markFired(c: Context, key: String) {
+        try {
+            val at = get(c, key)
+            val d = p(c)
+            val e = d.edit().putLong("f_$key", System.currentTimeMillis())
+            if (at != null) {
+                val token = missToken(key, at)
+                val kept = (d.getString(KEY_LOG, "") ?: "").split('\n')
+                    .filter { it.isNotBlank() && !it.startsWith(token) }
+                e.putString(KEY_LOG, kept.joinToString("\n"))
+            }
+            e.apply()
+        } catch (_: Exception) {}
+    }
+
+    private fun missToken(key: String, at: Long) = "$key|$at|"
+
+    fun isMissed(c: Context, key: String, now: Long = System.currentTimeMillis()): Boolean {
+        val at = get(c, key) ?: return false
+        if (now < at + GRACE_MS) return false
+        val fired = firedAt(c, key) ?: return true
+        return fired < at - FIRE_TOLERANCE_MS
+    }
+
+    /** يسجّل الفوات مرة واحدة لكل موعد، بدون تكرار. */
+    fun noteMiss(c: Context, key: String) {
+        try {
+            if (!isMissed(c, key)) return
+            val at = get(c, key) ?: return
+            val d = p(c)
+            val old = d.getString(KEY_LOG, "") ?: ""
+            val token = missToken(key, at)
+            if (old.split('\n').any { it.startsWith(token) }) return
+            val line = "$token${System.currentTimeMillis()}"
+            val lines = (listOf(line) + old.split('\n').filter { it.isNotBlank() }).take(MAX_LOG)
+            d.edit().putString(KEY_LOG, lines.joinToString("\n")).apply()
+        } catch (_: Exception) {}
+    }
+
+    data class MissLine(val key: String, val label: String, val scheduledAt: Long, val detectedAt: Long)
+
+    /** آخر الفوات، الأحدث الأول. */
+    fun misses(c: Context): List<MissLine> {
+        val raw = try { p(c).getString(KEY_LOG, "") ?: "" } catch (_: Exception) { "" }
+        return raw.split('\n').filter { it.isNotBlank() }.mapNotNull { line ->
+            val parts = line.split('|')
+            if (parts.size < 3) null else {
+                val key = parts[0]
+                val at = parts[1].toLongOrNull() ?: return@mapNotNull null
+                val det = parts[2].toLongOrNull() ?: return@mapNotNull null
+                MissLine(key, label(key), at, det)
+            }
+        }
+    }
+
+    fun clearLog(c: Context) {
+        try { p(c).edit().remove(KEY_LOG).apply() } catch (_: Exception) {}
+    }
+
+    fun stamp(ms: Long): String = SimpleDateFormat("dd/MM HH:mm", Locale.US).format(Date(ms))
+
+    /** تقرير نصي يقرأه المستخدم أو يبعته لنا. */
+    fun report(c: Context): String {
+        val sb = StringBuilder()
+        val list = misses(c)
+        if (list.isEmpty()) {
+            sb.appendLine("مفيش تنبيهات فاتت مسجلة.")
+        } else {
+            sb.appendLine("تنبيهات فاتت من غير ما تشتغل (${list.size}):")
+            list.forEach { sb.appendLine("• ${it.label}: كان المفروض يشتغل ${stamp(it.scheduledAt)} — اتكشف ${stamp(it.detectedAt)}") }
+        }
+        sb.appendLine("--- المواعيد المسجلة دلوقتي ---")
+        ALL_KEYS.forEach { k ->
+            val at = get(c, k)
+            sb.appendLine("${label(k)}: " + (at?.let { stamp(it) } ?: "مفيش منبه متسجل"))
+        }
+        return sb.toString().trim()
+    }
+}

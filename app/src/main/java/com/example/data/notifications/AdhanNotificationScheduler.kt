@@ -328,14 +328,17 @@ object AdhanNotificationScheduler {
     fun scheduleAll(context: Context, times: PrayerTimesData, adhanEnabled: Boolean, azkarEnabled: Boolean) {
         ensureChannels(context)
         cancelAll(context)
+        for (i in 0..4) AlarmClock.clear(context, AlarmClock.adhanKey(i))
 
         if (adhanEnabled) {
             val prayers = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
             prayers.forEachIndexed { idx, p ->
                 if (!NotificationPrefs.prayerEnabled(context, idx)) return@forEachIndexed
+                val at = nextOccurrence(p.hour24, p.minute)
+                AlarmClock.set(context, AlarmClock.adhanKey(idx), at)
                 scheduleExact(
                     context,
-                    nextOccurrence(p.hour24, p.minute),
+                    at,
                     alarmPendingIntent(
                         context, 100 + idx, "adhan",
                         "حان الآن وقت صلاة ${p.nameArabic}",
