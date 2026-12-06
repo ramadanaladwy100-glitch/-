@@ -3,6 +3,9 @@ package com.example
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
@@ -242,5 +245,92 @@ class GreetingScreenshotTest {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { HijriCalendarScreen({}) } }
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/calendar.png")
+  }
+  // ===== round 3: العد التنازلي وكاشف التنبيهات اللي فاتت =====
+
+  @Test fun round3_board_countdown() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    val now = System.currentTimeMillis()
+    val morning = com.example.data.notifications.AlarmClock.remKey(com.example.data.more.MoreStore.K_MORNING)
+    val evening = com.example.data.notifications.AlarmClock.remKey(com.example.data.more.MoreStore.K_EVENING)
+    com.example.data.more.MoreStore.setRemEnabled(app, com.example.data.more.MoreStore.K_MORNING, true)
+    com.example.data.notifications.AlarmClock.set(app, morning, now + (2 * 3600 + 15 * 60 + 30) * 1000L)
+    // المساء شغال بس مفيش منبه متسجل، عشان نشوف الحالة الصريحة
+    com.example.data.more.MoreStore.setRemEnabled(app, com.example.data.more.MoreStore.K_EVENING, true)
+    com.example.data.notifications.AlarmClock.clear(app, evening)
+    val vm = TarteeliViewModel(app)
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { TodayBoardCard(vm) } }
+      }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round3-board-countdown.png")
+  }
+
+  @Test fun round3_miss_card() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    val morning = com.example.data.notifications.AlarmClock.remKey(com.example.data.more.MoreStore.K_MORNING)
+    val past = java.util.Calendar.getInstance().apply {
+      set(java.util.Calendar.HOUR_OF_DAY, 5)
+      set(java.util.Calendar.MINUTE, 30)
+      set(java.util.Calendar.SECOND, 0)
+    }.timeInMillis
+    com.example.data.notifications.AlarmClock.set(app, morning, past)
+    com.example.data.notifications.AlarmClock.noteMiss(app, morning)
+    val adhan = com.example.data.notifications.AlarmClock.adhanKey(1)
+    com.example.data.notifications.AlarmClock.set(app, adhan, System.currentTimeMillis() - 90 * 60 * 1000L)
+    com.example.data.notifications.AlarmClock.noteMiss(app, adhan)
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Surface { Column(Modifier.fillMaxWidth().padding(16.dp)) { com.example.ui.components.AlarmMissCard() } }
+      }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round3-miss-card.png")
+  }
+
+  @Test fun round3_prayer_countdown() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    val now = java.util.Calendar.getInstance()
+    fun item(ar: String, en: String, offset: Int): com.example.data.model.PrayerTimeItem {
+      val c = (now.clone() as java.util.Calendar).apply { add(java.util.Calendar.MINUTE, offset) }
+      val h = c.get(java.util.Calendar.HOUR_OF_DAY)
+      val m = c.get(java.util.Calendar.MINUTE)
+      val h12 = if (h % 12 == 0) 12 else h % 12
+      return com.example.data.model.PrayerTimeItem(ar, en, "$h12:${if (m < 10) "0$m" else "$m"}", h, m, false, offset < 0, "")
+    }
+    val data = com.example.data.model.PrayerTimesData(
+      fajr = item("الفجر", "Fajr", -420),
+      sunrise = item("الشروق", "Sunrise", -300),
+      dhuhr = item("الظهر", "Dhuhr", 102),
+      asr = item("العصر", "Asr", 300),
+      maghrib = item("المغرب", "Maghrib", 420),
+      isha = item("العشاء", "Isha", 540),
+      nextPrayerName = "الظهر",
+      timeRemainingFormatted = "1:42",
+      hijriDateFormatted = "26 جمادى الآخرة 1447",
+      gregorianDateFormatted = "6 ديسمبر 2026",
+      locationName = "القاهرة، مصر"
+    )
+    val dhuhrAt = (now.clone() as java.util.Calendar).apply {
+      add(java.util.Calendar.MINUTE, 102)
+      set(java.util.Calendar.SECOND, 0)
+      set(java.util.Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    com.example.data.notifications.AlarmClock.set(app, com.example.data.notifications.AlarmClock.adhanKey(1), dhuhrAt)
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Surface { Column(Modifier.fillMaxWidth().padding(16.dp)) { com.example.ui.components.PrayerTimesCard(data) } }
+      }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round3-prayer-countdown.png")
+  }
+
+  @Test fun round3_qibla() {
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Surface { QiblaCompassScreen(30.0444, 31.2357, "القاهرة، مصر", {}) }
+      }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round3-qibla.png")
   }
 }
