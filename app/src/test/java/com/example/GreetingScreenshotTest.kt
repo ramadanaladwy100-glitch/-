@@ -388,7 +388,7 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round4-tafsir.png")
   }
-  @Test fun round5_ottoman-light() {
+  @Test fun round5_ottoman_light() {
     val app = ApplicationProvider.getApplicationContext<Application>()
     com.example.data.quran.QuranSurahTextProvider.init(app)
     val vm = TarteeliViewModel(app)
@@ -397,7 +397,7 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round5-ottoman-light.png")
   }
-  @Test fun round5_ottoman-dark() {
+  @Test fun round5_ottoman_dark() {
     val app = ApplicationProvider.getApplicationContext<Application>()
     com.example.data.quran.QuranSurahTextProvider.init(app)
     val vm = TarteeliViewModel(app)
@@ -406,7 +406,7 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round5-ottoman-dark.png")
   }
-  @Test fun round5_green-dark() {
+  @Test fun round5_green_dark() {
     val app = ApplicationProvider.getApplicationContext<Application>()
     com.example.data.quran.QuranSurahTextProvider.init(app)
     val vm = TarteeliViewModel(app)
