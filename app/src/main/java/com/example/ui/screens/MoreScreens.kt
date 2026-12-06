@@ -464,6 +464,7 @@ private val BEFORE_SLEEP = listOf(
 @Composable
 fun DuasScreen(onBack: () -> Unit) {
     val ctxD = LocalContext.current
+    val on = remember { mutableStateOf(MoreStore.remEnabled(ctxD, MoreStore.K_SLEEP)) }
     var tab by remember { mutableIntStateOf(0) }
     SubScaffold("أدعية وأذكار", onBack) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -478,6 +479,7 @@ fun DuasScreen(onBack: () -> Unit) {
                 }
             }
         }
+        if (tab == 1) ReminderRow("ذكّرني بأذكار النوم", MoreStore.K_SLEEP, on)
     }
 }
 

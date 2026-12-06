@@ -328,7 +328,7 @@ object AdhanNotificationScheduler {
     fun scheduleAll(context: Context, times: PrayerTimesData, adhanEnabled: Boolean, azkarEnabled: Boolean) {
         ensureChannels(context)
         cancelAll(context)
-        for (i in 0..4) AlarmClock.clear(context, AlarmClock.adhanKey(i))
+        for (i in 0..4) { AlarmClock.noteMiss(context, AlarmClock.adhanKey(i)); AlarmClock.clear(context, AlarmClock.adhanKey(i)) }
 
         if (adhanEnabled) {
             val prayers = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
@@ -376,6 +376,18 @@ object AdhanNotificationScheduler {
             }
         }
 
-        // تذكير الأذكار اتشال: cancelAll فوق بيلغي أي منبه قديم (١٠٥ و١٠٦) ومفيش جدولة جديدة.
+        if (azkarEnabled) {
+            // أذكار الصباح بعد الفجر بقليل، وأذكار المساء بعد العصر بقليل
+            scheduleExact(
+                context,
+                nextOccurrence(times.fajr.hour24, times.fajr.minute, 25),
+                alarmPendingIntent(context, 105, "azkar", "أذكار الصباح", MORNING_TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % MORNING_TEXTS.size])
+            )
+            scheduleExact(
+                context,
+                nextOccurrence(times.asr.hour24, times.asr.minute, 25),
+                alarmPendingIntent(context, 106, "azkar", "أذكار المساء", EVENING_TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % EVENING_TEXTS.size])
+            )
+        }
     }
 }

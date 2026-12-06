@@ -18,15 +18,9 @@ object ReminderScheduler {
     const val ACTION = "com.example.action.MORE_REMINDER"
     const val EXTRA_KIND = "kind"
     const val CHANNEL = "more_reminders_v1"
-    // تذكيرات الأذكار (الصباح والمساء والنوم) اتشالت. بس بنلغي أي منبه قديم ليها.
-    private val KINDS = listOf(MoreStore.K_WIRD, MoreStore.K_FASTING)
-    private val REMOVED = listOf(MoreStore.K_SLEEP, MoreStore.K_MORNING, MoreStore.K_EVENING)
-    private val REQS = mapOf(
-        MoreStore.K_WIRD to 410, MoreStore.K_SLEEP to 411, MoreStore.K_FASTING to 412,
-        MoreStore.K_MORNING to 413, MoreStore.K_EVENING to 414
-    )
+    private val KINDS = listOf(MoreStore.K_WIRD, MoreStore.K_SLEEP, MoreStore.K_FASTING, MoreStore.K_MORNING, MoreStore.K_EVENING)
 
-    private fun req(kind: String) = REQS.getValue(kind)
+    private fun req(kind: String) = 410 + KINDS.indexOf(kind)
 
     private fun pending(c: Context, kind: String): PendingIntent {
         val i = Intent(c, MoreReminderReceiver::class.java).apply {
@@ -66,13 +60,11 @@ object ReminderScheduler {
     fun rescheduleAll(c: Context) {
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         ensureChannel(c)
-        for (k in REMOVED) {
-            am.cancel(pending(c, k))
-            AlarmClock.clear(c, AlarmClock.remKey(k))
-        }
         for (k in KINDS) {
             am.cancel(pending(c, k))
             val key = AlarmClock.remKey(k)
+            // لو الموعد المخزّن عدّى ومشتغلش: نسجّله فايت قبل ما نكمّل للموعد التالي (مش نمسحه بصمت)
+            AlarmClock.noteMiss(c, key)
             if (MoreStore.remEnabled(c, k)) {
                 val at = nextAt(c, k)
                 setAlarm(c, at, pending(c, k))
@@ -125,6 +117,9 @@ class MoreReminderReceiver : BroadcastReceiver() {
         if (MoreStore.remEnabled(context, kind)) {
             when (kind) {
                 MoreStore.K_WIRD -> ReminderScheduler.notify(context, 421, "وردك اليومي", "لا تنسَ وردك من القرآن اليوم، ولو صفحة واحدة.")
+                MoreStore.K_MORNING -> ReminderScheduler.notify(context, 424, "أذكار الصباح", "أصبحنا وأصبح الملك لله. اقرأ أذكار الصباح الآن.", "AZKAR")
+                MoreStore.K_EVENING -> ReminderScheduler.notify(context, 425, "أذكار المساء", "أمسينا وأمسى الملك لله. اقرأ أذكار المساء الآن.", "AZKAR")
+                MoreStore.K_SLEEP -> ReminderScheduler.notify(context, 422, "أذكار النوم", "اقرأ أذكار النوم: آية الكرسي والمعوذات قبل أن تنام.")
                 MoreStore.K_FASTING -> {
                     val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
                     val why = ReminderScheduler.fastingReasonFor(tomorrow)

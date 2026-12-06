@@ -97,6 +97,16 @@ fun AzkarScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(top = 12.dp, bottom = 90.dp)
         ) {
+            item {
+                val ctxA = androidx.compose.ui.platform.LocalContext.current
+                val mOn = remember { mutableStateOf(com.example.data.more.MoreStore.remEnabled(ctxA, com.example.data.more.MoreStore.K_MORNING)) }
+                val eOn = remember { mutableStateOf(com.example.data.more.MoreStore.remEnabled(ctxA, com.example.data.more.MoreStore.K_EVENING)) }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("azkar_reminders")) {
+                    Text("تنبيهات الأذكار", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    ReminderRow("🌅 أذكار الصباح", com.example.data.more.MoreStore.K_MORNING, mOn)
+                    ReminderRow("🌇 أذكار المساء", com.example.data.more.MoreStore.K_EVENING, eOn)
+                }
+            }
             // Category Header Banner
             item {
                 Surface(

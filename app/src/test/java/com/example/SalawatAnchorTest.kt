@@ -66,4 +66,14 @@ class SalawatAnchorTest {
         SalawatScheduler.reschedule(app, force = true)
         assertEquals(0L, SalawatPrefs.nextAt(app))
     }
+
+    @Test fun azkar_past_due_is_recorded_not_silently_skipped() {
+        val key = com.example.data.notifications.AlarmClock.remKey(com.example.data.more.MoreStore.K_MORNING)
+        com.example.data.more.MoreStore.setRemEnabled(app, com.example.data.more.MoreStore.K_MORNING, true)
+        val past = System.currentTimeMillis() - 60 * 60_000L
+        com.example.data.notifications.AlarmClock.set(app, key, past)
+        com.example.data.more.ReminderScheduler.rescheduleAll(app) // what app launch does
+        assertTrue(com.example.data.notifications.AlarmClock.misses(app).any { it.key == key && it.scheduledAt == past })
+        assertTrue((com.example.data.notifications.AlarmClock.get(app, key) ?: 0L) > System.currentTimeMillis())
+    }
 }

@@ -263,6 +263,39 @@ fun AdhanScreen(
                 )
             }
 
+            // Azkar + salawat reminders
+            item {
+                Spacer(modifier = Modifier.height(6.dp))
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 1.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("تذكير أذكار الصباح والمساء", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "تنبيه يومي بعد الفجر وبعد العصر",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = azkarReminders,
+                            onCheckedChange = { viewModel.setAzkarRemindersEnabled(it) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
+                        )
+                    }
+                }
+            }
+
+
             // Instant adhan test + battery exemption
             item {
                 val powerManager = context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
