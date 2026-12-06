@@ -248,28 +248,9 @@ class GreetingScreenshotTest {
   }
   // ===== round 3: العد التنازلي وكاشف التنبيهات اللي فاتت =====
 
-  @Test fun round3_board_countdown() {
-    val app = ApplicationProvider.getApplicationContext<Application>()
-    val now = System.currentTimeMillis()
-    val morning = com.example.data.notifications.AlarmClock.remKey(com.example.data.more.MoreStore.K_MORNING)
-    val evening = com.example.data.notifications.AlarmClock.remKey(com.example.data.more.MoreStore.K_EVENING)
-    com.example.data.more.MoreStore.setRemEnabled(app, com.example.data.more.MoreStore.K_MORNING, true)
-    com.example.data.notifications.AlarmClock.set(app, morning, now + (2 * 3600 + 15 * 60 + 30) * 1000L)
-    // المساء شغال بس مفيش منبه متسجل، عشان نشوف الحالة الصريحة
-    com.example.data.more.MoreStore.setRemEnabled(app, com.example.data.more.MoreStore.K_EVENING, true)
-    com.example.data.notifications.AlarmClock.clear(app, evening)
-    val vm = TarteeliViewModel(app)
-    composeTestRule.setContent { MyApplicationTheme {
-      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { TodayBoardCard(vm) } }
-      }
-    } }
-    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round3-board-countdown.png")
-  }
-
   @Test fun round3_miss_card() {
     val app = ApplicationProvider.getApplicationContext<Application>()
-    val morning = com.example.data.notifications.AlarmClock.remKey(com.example.data.more.MoreStore.K_MORNING)
+    val morning = com.example.data.notifications.AlarmClock.K_SALAWAT
     val past = java.util.Calendar.getInstance().apply {
       set(java.util.Calendar.HOUR_OF_DAY, 5)
       set(java.util.Calendar.MINUTE, 30)

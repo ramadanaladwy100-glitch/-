@@ -69,27 +69,11 @@ fun TodayBoardCard(viewModel: TarteeliViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 BoardChip(
                     "🌅 أذكار الصباح", morningDone, Modifier.weight(1f).testTag("board_morning"),
-                    onClick = { morningDone = !morningDone; MoreStore.setAzkarDone(ctx, MoreStore.K_MORNING, morningDone) },
-                    sub = {
-                        AlarmCountdownText(
-                            alarmKey = AlarmClock.remKey(MoreStore.K_MORNING),
-                            enabled = MoreStore.remEnabled(ctx, MoreStore.K_MORNING),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            onStale = { ReminderScheduler.rescheduleAll(ctx) }
-                        )
-                    }
+                    onClick = { morningDone = !morningDone; MoreStore.setAzkarDone(ctx, MoreStore.K_MORNING, morningDone) }
                 )
                 BoardChip(
                     "🌇 أذكار المساء", eveningDone, Modifier.weight(1f).testTag("board_evening"),
-                    onClick = { eveningDone = !eveningDone; MoreStore.setAzkarDone(ctx, MoreStore.K_EVENING, eveningDone) },
-                    sub = {
-                        AlarmCountdownText(
-                            alarmKey = AlarmClock.remKey(MoreStore.K_EVENING),
-                            enabled = MoreStore.remEnabled(ctx, MoreStore.K_EVENING),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            onStale = { ReminderScheduler.rescheduleAll(ctx) }
-                        )
-                    }
+                    onClick = { eveningDone = !eveningDone; MoreStore.setAzkarDone(ctx, MoreStore.K_EVENING, eveningDone) }
                 )
             }
 

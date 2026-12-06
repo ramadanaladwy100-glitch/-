@@ -50,6 +50,11 @@ object SalawatPrefs {
     fun quietEndHour(c: Context) = p(c).getInt("quiet_end", 5)
     fun setQuietEndHour(c: Context, v: Int) = p(c).edit().putInt("quiet_end", ((v % 24) + 24) % 24).apply()
 
+    /** الموعد التالي المطلق (بالميلي ثانية). بيتخزن مرة وما بيتحسبش من "دلوقتي" تاني. */
+    fun nextAt(c: Context): Long = p(c).getLong("next_at", 0L)
+    fun setNextAt(c: Context, v: Long) = p(c).edit().putLong("next_at", v).apply()
+    fun clearNextAt(c: Context) = p(c).edit().remove("next_at").apply()
+
     fun soundMode(c: Context) = p(c).getInt("sound", SOUND_DEFAULT)
     fun setSoundMode(c: Context, v: Int) = p(c).edit().putInt("sound", v).apply()
 

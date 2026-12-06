@@ -40,7 +40,7 @@ object AlarmClock {
     )
 
     val ALL_KEYS: List<String> = listOf(
-        "rem_azkar_morning", "rem_azkar_evening", "rem_wird", "rem_sleep", "rem_fasting", "salawat",
+        "rem_wird", "rem_fasting", "salawat",
         "adhan_0", "adhan_1", "adhan_2", "adhan_3", "adhan_4"
     )
 
@@ -115,7 +115,7 @@ object AlarmClock {
         val raw = try { p(c).getString(KEY_LOG, "") ?: "" } catch (_: Exception) { "" }
         return raw.split('\n').filter { it.isNotBlank() }.mapNotNull { line ->
             val parts = line.split('|')
-            if (parts.size < 3) null else {
+            if (parts.size < 3 || parts[0] !in ALL_KEYS) null else {
                 val key = parts[0]
                 val at = parts[1].toLongOrNull() ?: return@mapNotNull null
                 val det = parts[2].toLongOrNull() ?: return@mapNotNull null

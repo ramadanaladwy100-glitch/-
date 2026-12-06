@@ -53,7 +53,6 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     DOWNLOADS("التنزيلات", "السور المحمّلة لكل القرّاء (بدون إنترنت)", Icons.Default.Download),
     RADIO("الإذاعات", "إذاعات القرآن الكريم (بث مباشر)", Icons.Default.Radio),
     SALAWAT("الصلاة على النبي", "تذكير دوري بتسجيلات صوتية", Icons.Default.Favorite),
-    ASSISTANT("المساعد", "اسأل وهجيبلك آيات وأحاديث بمصدرها", Icons.Default.Search),
     HADITH_PDF("كتب الحديث PDF", "البخاري ومسلم والأربعون النووية", Icons.Default.MenuBook),
     TOOLS("أدوات القارئ", "المؤقت والنسخ الاحتياطي وحجم الخط", Icons.Default.SettingsBackupRestore),
     LIBRARY("المكتبة", "كتب إسلامية مجانية بمصادرها وترخيصها", Icons.Default.MenuBook),
@@ -465,7 +464,6 @@ private val BEFORE_SLEEP = listOf(
 @Composable
 fun DuasScreen(onBack: () -> Unit) {
     val ctxD = LocalContext.current
-    val on = remember { mutableStateOf(MoreStore.remEnabled(ctxD, MoreStore.K_SLEEP)) }
     var tab by remember { mutableIntStateOf(0) }
     SubScaffold("أدعية وأذكار", onBack) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -480,7 +478,6 @@ fun DuasScreen(onBack: () -> Unit) {
                 }
             }
         }
-        if (tab == 1) ReminderRow("ذكّرني بأذكار النوم", MoreStore.K_SLEEP, on)
     }
 }
 

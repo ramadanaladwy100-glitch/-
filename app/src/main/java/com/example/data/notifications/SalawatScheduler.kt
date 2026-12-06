@@ -152,18 +152,27 @@ object SalawatScheduler {
         }
     }
 
-    /** next trigger: now + interval, pushed to the end of quiet hours when it falls inside them */
-    fun nextTrigger(context: Context, now: Long = System.currentTimeMillis()): Long {
-        val cal = Calendar.getInstance().apply { timeInMillis = now + SalawatPrefs.intervalMinutes(context) * 60_000L }
-        if (isQuiet(context, cal)) {
-            val end = SalawatPrefs.quietEndHour(context)
-            cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
-            cal.set(Calendar.HOUR_OF_DAY, end)
-            if (cal.timeInMillis <= now) cal.add(Calendar.DAY_OF_YEAR, 1)
-            // guard: if still quiet (odd settings), fall back to plain interval
-            if (isQuiet(context, cal)) cal.timeInMillis = now + SalawatPrefs.intervalMinutes(context) * 60_000L
-        }
-        return cal.timeInMillis
+    private fun pushOutOfQuiet(context: Context, t: Long, now: Long): Long {
+        val cal = Calendar.getInstance().apply { timeInMillis = t }
+        if (!isQuiet(context, cal)) return t
+        val end = SalawatPrefs.quietEndHour(context)
+        cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
+        cal.set(Calendar.HOUR_OF_DAY, end)
+        if (cal.timeInMillis <= now) cal.add(Calendar.DAY_OF_YEAR, 1)
+        // guard: if still quiet (odd settings), fall back to the plain time
+        return if (isQuiet(context, cal)) t else cal.timeInMillis
+    }
+
+    /** موعد جديد من "دلوقتي": بيتحسب بس لما المستخدم يغيّر الفاصل أو الصوت أو يشغّل التذكير. */
+    fun nextTrigger(context: Context, now: Long = System.currentTimeMillis()): Long =
+        pushOutOfQuiet(context, now + SalawatPrefs.intervalMinutes(context) * 60_000L, now)
+
+    /** الموعد اللي بعد الموعد المخزّن: نكمّل من الموعد نفسه بخطوات الفاصل، مش من دلوقتي. */
+    fun nextAfter(context: Context, base: Long, now: Long = System.currentTimeMillis()): Long {
+        val step = SalawatPrefs.intervalMinutes(context) * 60_000L
+        var t = base + step
+        if (t <= now) t += ((now - t) / step + 1) * step
+        return pushOutOfQuiet(context, t, now)
     }
 
     /** هل النظام سامح للمنبهات الدقيقة؟ (أندرويد ١٢+، ومن أندرويد ١٤ مرفوض افتراضيًا) */
@@ -211,16 +220,59 @@ object SalawatScheduler {
         am.cancel(pending(context))
     }
 
-    /** call after any settings change, on app start, after boot, and after each fire */
-    fun reschedule(context: Context) {
-        cancel(context)
-        AlarmClock.clear(context, AlarmClock.K_SALAWAT)
-        if (!SalawatPrefs.isEnabled(context)) return
+    /**
+     * الموعد التالي مخزّن كوقت مطلق. فتح التطبيق أو الإعدادات أو الإقلاع بيقرأ المخزّن بس.
+     * force=true بس لما المستخدم يغيّر الفاصل أو الصوت أو يشغّل/يطفّي التذكير.
+     * لو المخزّن عدّى والتنبيه ماوصلش: نسجّله فايت في سجل الفوات ونكمّل من الموعد المخزّن.
+     */
+    fun reschedule(context: Context, force: Boolean = false) {
+        if (!SalawatPrefs.isEnabled(context)) {
+            cancel(context)
+            AlarmClock.clear(context, AlarmClock.K_SALAWAT)
+            SalawatPrefs.clearNextAt(context)
+            return
+        }
         ensureChannels(context)
-        val at = nextTrigger(context)
+        val now = System.currentTimeMillis()
+        var at = SalawatPrefs.nextAt(context)
+        if (force || at <= 0L) {
+            at = nextTrigger(context, now)
+            cancel(context)
+            AlarmClock.clear(context, AlarmClock.K_SALAWAT)
+            store(context, at)
+        } else if (at <= now) {
+            // مرّ الموعد: لو وصل فعلًا الـreceiver كان خدّم الموعد التالي، فالوصول هنا معناه إنه ماوصلش
+            if (AlarmClock.get(context, AlarmClock.K_SALAWAT) != at) AlarmClock.set(context, AlarmClock.K_SALAWAT, at)
+            AlarmClock.noteMiss(context, AlarmClock.K_SALAWAT)
+            val within = now < at + AlarmClock.GRACE_MS && AlarmClock.firedAt(context, AlarmClock.K_SALAWAT)?.let { it >= at - 90_000L } != true
+            if (within) {
+                // لسه في مهلة النظام: نسيب المنبه يشتغل (موعد فات = يشتغل فورًا)
+                set(context, at, pending(context)); return
+            }
+            at = nextAfter(context, at, now)
+            cancel(context)
+            store(context, at)
+        } else {
+            if (AlarmClock.get(context, AlarmClock.K_SALAWAT) != at) AlarmClock.set(context, AlarmClock.K_SALAWAT, at)
+        }
         set(context, at, pending(context))
+    }
+
+    private fun store(context: Context, at: Long) {
+        SalawatPrefs.setNextAt(context, at)
         AlarmClock.set(context, AlarmClock.K_SALAWAT, at)
         SalawatDiag.record(context, "next", java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(at)))
+    }
+
+    /** بعد ما التنبيه يشتغل: الموعد التالي = الموعد اللي اشتغل + الفاصل (مش دلوقتي + الفاصل). */
+    fun advanceAfterFire(context: Context) {
+        if (!SalawatPrefs.isEnabled(context)) return
+        val now = System.currentTimeMillis()
+        val base = SalawatPrefs.nextAt(context).takeIf { it > 0L } ?: now
+        val at = nextAfter(context, base, now)
+        cancel(context)
+        store(context, at)
+        set(context, at, pending(context))
     }
 
     fun testNow(context: Context) {

@@ -261,7 +261,6 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
         MoreSub.DOWNLOADS -> DownloadsScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
         MoreSub.RADIO -> AudioScreen(viewModel = viewModel, radioOnly = true, onBack = { viewModel.openMore(null) })
         MoreSub.SALAWAT -> SalawatScreen(onBack = { viewModel.openMore(null) })
-        MoreSub.ASSISTANT -> AssistantScreen(onBack = { viewModel.openMore(null) })
         MoreSub.HADITH_PDF -> HadithPdfScreen(onBack = { viewModel.openMore(null) })
         MoreSub.TOOLS -> ReaderToolsScreen(viewModel, onBack = { viewModel.openMore(null) })
         MoreSub.LIBRARY -> LibraryScreen(onBack = { viewModel.openMore(null) })

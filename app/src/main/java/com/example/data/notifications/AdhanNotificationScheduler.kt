@@ -376,18 +376,6 @@ object AdhanNotificationScheduler {
             }
         }
 
-        if (azkarEnabled) {
-            // أذكار الصباح بعد الفجر بقليل، وأذكار المساء بعد العصر بقليل
-            scheduleExact(
-                context,
-                nextOccurrence(times.fajr.hour24, times.fajr.minute, 25),
-                alarmPendingIntent(context, 105, "azkar", "أذكار الصباح", MORNING_TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % MORNING_TEXTS.size])
-            )
-            scheduleExact(
-                context,
-                nextOccurrence(times.asr.hour24, times.asr.minute, 25),
-                alarmPendingIntent(context, 106, "azkar", "أذكار المساء", EVENING_TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % EVENING_TEXTS.size])
-            )
-        }
+        // تذكير الأذكار اتشال: cancelAll فوق بيلغي أي منبه قديم (١٠٥ و١٠٦) ومفيش جدولة جديدة.
     }
 }

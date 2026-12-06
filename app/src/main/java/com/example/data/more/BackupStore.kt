@@ -70,7 +70,7 @@ object BackupStore {
             check(e.commit())
         }
         com.example.data.notifications.AdhanNotificationScheduler.cancelAll(c)
-        com.example.data.notifications.SalawatScheduler.reschedule(c)
+        com.example.data.notifications.SalawatScheduler.reschedule(c, force = true)
         ReminderScheduler.rescheduleAll(c)
     }
     private fun java.io.InputStream.readBytesLimited(limit: Int): ByteArray {

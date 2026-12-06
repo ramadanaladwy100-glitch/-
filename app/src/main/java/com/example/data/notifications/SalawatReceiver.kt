@@ -87,6 +87,6 @@ class SalawatReceiver : BroadcastReceiver() {
                 SalawatDiag.record(context, "notify", "مرفوض: صلاحية الإشعارات ناقصة")
             }
         }
-        if (!test) SalawatScheduler.reschedule(context)
+        if (!test) SalawatScheduler.advanceAfterFire(context)
     }
 }

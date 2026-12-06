@@ -124,7 +124,7 @@ fun SalawatSettingsCard() {
         }
     }
 
-    fun apply() { SalawatScheduler.reschedule(ctx) }
+    fun apply(force: Boolean = false) { SalawatScheduler.reschedule(ctx, force) }
 
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp).testTag("salawat_card")) {
@@ -138,7 +138,7 @@ fun SalawatSettingsCard() {
                 }
                 Switch(
                     checked = enabled,
-                    onCheckedChange = { enabled = it; SalawatPrefs.setEnabled(ctx, it); apply(); if (it) expanded = true },
+                    onCheckedChange = { enabled = it; SalawatPrefs.setEnabled(ctx, it); apply(true); if (it) expanded = true },
                     colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
                 )
             }
@@ -159,7 +159,7 @@ fun SalawatSettingsCard() {
             SalawatPrefs.INTERVALS.forEach { m ->
                 FilterChip(
                     selected = interval == m,
-                    onClick = { interval = m; SalawatPrefs.setIntervalMinutes(ctx, m); apply() },
+                    onClick = { interval = m; SalawatPrefs.setIntervalMinutes(ctx, m); apply(true) },
                     label = { Text(when (m) { 60 -> "كل ساعة"; 120 -> "كل ساعتين"; 1 -> "كل دقيقة"; 2 -> "كل دقيقتين"; else -> "كل $m دقيقة" }) }
                 )
             }
@@ -170,7 +170,7 @@ fun SalawatSettingsCard() {
             listOf("بصوت" to SalawatPrefs.SOUND_DEFAULT, "اهتزاز فقط" to SalawatPrefs.SOUND_VIBRATE, "صامت" to SalawatPrefs.SOUND_SILENT).forEach { (label, mode) ->
                 FilterChip(
                     selected = sound == mode,
-                    onClick = { sound = mode; SalawatPrefs.setSoundMode(ctx, mode) },
+                    onClick = { sound = mode; SalawatPrefs.setSoundMode(ctx, mode); apply(true) },
                     label = { Text(label) }
                 )
             }
