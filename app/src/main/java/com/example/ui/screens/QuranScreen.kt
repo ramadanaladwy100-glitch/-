@@ -264,11 +264,11 @@ fun QuranScreen(
                 // زر ظاهر للتفسير: التفسير بيتفتح من المصحف النصي (اضغط على أي آية)
                 ExtendedFloatingActionButton(
                     onClick = { pdfMode = false },
-                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 96.dp).testTag("quran_tafsir_btn"),
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 6.dp).testTag("quran_tafsir_btn"),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
-                    Icon(Icons.Default.AutoStories, contentDescription = null)
+                    Icon(Icons.Default.AutoStories, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("التفسير", fontWeight = FontWeight.Bold)
                 }
