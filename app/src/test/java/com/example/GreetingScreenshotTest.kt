@@ -333,4 +333,23 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round3-qibla.png")
   }
+  @Test fun round3_salawat_countdown() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.notifications.SalawatPrefs.setEnabled(app, true)
+    com.example.data.notifications.SalawatPrefs.setIntervalMinutes(app, 60)
+    com.example.data.notifications.SalawatPrefs.setSoundMode(app, com.example.data.notifications.SalawatPrefs.SOUND_DEFAULT)
+    com.example.data.notifications.AlarmClock.set(
+      app,
+      com.example.data.notifications.AlarmClock.K_SALAWAT,
+      System.currentTimeMillis() + (1 * 3600 + 5 * 60 + 42) * 1000L
+    )
+    composeTestRule.setContent {
+      MyApplicationTheme {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+          Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { com.example.ui.components.SalawatSettingsCard() } }
+        }
+      }
+    }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round3-salawat-countdown.png")
+  }
 }
