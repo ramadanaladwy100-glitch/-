@@ -28,12 +28,15 @@ object UpdateChecker {
     private const val KEY_LAST = "last_check"
     private const val KEY_SNOOZE = "snooze_until"
     private const val DAY_MS = 24L * 60L * 60L * 1000L
-    private const val MAX_BYTES = 8192
+    /** الفحص التلقائي كل ٦ ساعات بدل يوم */
+    private const val CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L
+    private const val MAX_BYTES = 32768
 
-    fun shouldCheck(c: Context): Boolean {
+    fun shouldCheck(c: Context, force: Boolean = false): Boolean {
+        if (force) return true
         val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
-        if (now - p.getLong(KEY_LAST, 0L) < DAY_MS) return false
+        if (now - p.getLong(KEY_LAST, 0L) < CHECK_INTERVAL_MS) return false
         if (now < p.getLong(KEY_SNOOZE, 0L)) return false
         return true
     }
@@ -91,8 +94,18 @@ object UpdateChecker {
         return o.optString("version", "").trim().toIntOrNull() ?: 0
     }
 
-    /** One small HTTPS GET. Silent on any failure: no network, timeout, bad payload. */
-    fun fetch(installedVersionCode: Int): UpdateInfo? {
+    /** نتيجة الفحص: فشل (مفيش نت مثلاً) أو تم الفحص (وفيه تحديث أو لأ) */
+    class CheckResult(val ok: Boolean, val info: UpdateInfo?)
+
+    fun check(installedVersionCode: Int): CheckResult {
+        val text = fetchText() ?: return CheckResult(false, null)
+        return CheckResult(true, parse(text, installedVersionCode))
+    }
+
+    fun fetch(installedVersionCode: Int): UpdateInfo? = check(installedVersionCode).info
+
+    /** One small HTTPS GET. Null on any failure: no network, timeout, bad HTTP status. */
+    private fun fetchText(): String? {
         var conn: HttpURLConnection? = null
         return try {
             val c = (URL(VERSION_URL).openConnection() as HttpURLConnection).apply {
@@ -103,6 +116,7 @@ object UpdateChecker {
                 setRequestProperty("Accept", "application/json")
             }
             conn = c
+            c.useCaches = false
             if (c.responseCode !in 200..299) return null
             val text = c.inputStream.bufferedReader().use { r ->
                 val sb = StringBuilder()
@@ -114,7 +128,7 @@ object UpdateChecker {
                 }
                 sb.toString()
             }
-            parse(text, installedVersionCode)
+            text
         } catch (_: Exception) {
             null
         } finally {

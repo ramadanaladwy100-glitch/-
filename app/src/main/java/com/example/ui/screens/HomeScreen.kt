@@ -107,6 +107,20 @@ fun HomeScreen(
                 onDismiss = { viewModel.dismissUpdate() }
             )
         }
+        item {
+            val status by viewModel.updateStatus.collectAsState()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+            ) {
+                TextButton(
+                    onClick = { viewModel.checkForUpdate(force = true) },
+                    modifier = Modifier.testTag("check_update_btn")
+                ) { Text("تحقق من التحديث") }
+                if (status != null) Text(status!!, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("update_status"))
+            }
+        }
         // 5 Prayer Times Card
         item {
             PrayerTimesCard(

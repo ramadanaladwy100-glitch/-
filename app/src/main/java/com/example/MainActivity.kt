@@ -51,6 +51,12 @@ class MainActivity : ComponentActivity() {
         TarteeliViewModelFactory(application)
     }
 
+    override fun onResume() {
+        super.onResume()
+        // كل مرة التطبيق يرجع للمقدمة (الفاصل ٦ ساعات جوه shouldCheck)
+        try { viewModel.checkForUpdate() } catch (_: Exception) {}
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         com.example.data.notifications.CrashLog.install(applicationContext)
         super.onCreate(savedInstanceState)

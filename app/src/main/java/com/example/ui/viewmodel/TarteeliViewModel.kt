@@ -73,16 +73,37 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     private val _updateInfo = MutableStateFlow<com.example.data.update.UpdateInfo?>(null)
     val updateInfo: StateFlow<com.example.data.update.UpdateInfo?> = _updateInfo.asStateFlow()
 
-    fun checkForUpdate() {
-        if (!com.example.BuildConfig.PUBLIC_BUILD) return
+    private val _updateStatus = MutableStateFlow<String?>(null)
+    val updateStatus: StateFlow<String?> = _updateStatus.asStateFlow()
+    private var updateCheckRunning = false
+
+    /** force = زرار "تحقق من التحديث": يتجاهل الفاصل الزمني ويقول النتيجة */
+    fun checkForUpdate(force: Boolean = false) {
+        if (!com.example.BuildConfig.PUBLIC_BUILD) {
+            if (force) _updateStatus.value = "النسخة دي خاصة للتجربة ومفيهاش تحديث تلقائي. نزّل النسخة العامة من المتجر."
+            return
+        }
         val app = getApplication<Application>()
-        if (!com.example.data.update.UpdateChecker.shouldCheck(app)) return
+        if (!com.example.data.update.UpdateChecker.shouldCheck(app, force)) return
+        if (updateCheckRunning) return
+        updateCheckRunning = true
+        if (force) _updateStatus.value = "بنتحقق..."
         viewModelScope.launch {
-            com.example.data.update.UpdateChecker.markChecked(app)
-            val info = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                com.example.data.update.UpdateChecker.fetch(com.example.BuildConfig.VERSION_CODE)
+            try {
+                val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.example.data.update.UpdateChecker.check(com.example.BuildConfig.VERSION_CODE)
+                }
+                // الفحص بيتسجل بس لو وصلنا للسيرفر فعلًا، عشان الفشل يتعاد بدري
+                if (r.ok) com.example.data.update.UpdateChecker.markChecked(app)
+                if (r.info != null) {
+                    _updateInfo.value = r.info
+                    if (force) _updateStatus.value = "فيه نسخة جديدة (${r.info.versionCode})"
+                } else if (force) {
+                    _updateStatus.value = if (r.ok) "أنت على آخر نسخة" else "مقدرناش نوصل للإنترنت، جرّب تاني"
+                }
+            } finally {
+                updateCheckRunning = false
             }
-            if (info != null) _updateInfo.value = info
         }
     }
 
