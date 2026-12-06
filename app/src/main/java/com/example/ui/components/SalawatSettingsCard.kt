@@ -170,6 +170,42 @@ fun SalawatSettingsCard() {
             Text("إظهار إشعار مع الصوت", fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
             Switch(checked = showNotif, onCheckedChange = { showNotif = it; SalawatPrefs.setShowNotification(ctx, it) }, colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary))
         }
+        // لو إذن المنبهات الدقيقة ناقص، التذكير بيبقى مش مظبوط (ساعات بيجي وساعات لأ)
+        val exactOk = SalawatScheduler.exactAlarmsAllowed(ctx)
+        if (!exactOk) {
+            Card(
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3CD)),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("salawat_exact_warning")
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("التذكير ممكن يتأخر أو ميجيش خالص", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF7A5B00))
+                    Text(
+                        "النظام مش سامح للتطبيق بالمنبهات الدقيقة، فالتذكير بيبقى غير مظبوط. دوس الزرار واسمح بالتذكيرات والمنبهات.",
+                        fontSize = 12.sp, color = Color(0xFF7A5B00), modifier = Modifier.padding(top = 4.dp)
+                    )
+                    Button(
+                        onClick = {
+                            try {
+                                ctx.startActivity(
+                                    android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                                        .setData(android.net.Uri.parse("package:${ctx.packageName}"))
+                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            } catch (_: Exception) {
+                                try {
+                                    ctx.startActivity(
+                                        android.content.Intent(android.provider.Settings.ACTION_SETTINGS)
+                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                } catch (_: Exception) {}
+                            }
+                        },
+                        modifier = Modifier.padding(top = 8.dp).fillMaxWidth().testTag("salawat_exact_btn")
+                    ) { Text("اسمح بالمنبهات الدقيقة") }
+                }
+            }
+        }
         Spacer(Modifier.height(8.dp))
         OutlinedButton(
             onClick = {

@@ -166,6 +166,17 @@ object SalawatScheduler {
         return cal.timeInMillis
     }
 
+    /** هل النظام سامح للمنبهات الدقيقة؟ (أندرويد ١٢+، ومن أندرويد ١٤ مرفوض افتراضيًا) */
+    fun exactAlarmsAllowed(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 31) return true
+        return try {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.canScheduleExactAlarms()
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun set(context: Context, at: Long, pi: PendingIntent) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         try {
@@ -177,8 +188,16 @@ object SalawatScheduler {
             am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi)
             SalawatDiag.record(context, "api", "منبه دقيق (alarm clock)")
         } catch (e: Exception) {
-            SalawatDiag.record(context, "api", "رجع لمنبه غير دقيق: ${e.javaClass.simpleName}")
-            try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) } catch (_: Exception) {}
+            SalawatDiag.record(context, "api", "alarm clock مرفوض: ${e.javaClass.simpleName}")
+            try {
+                if (exactAlarmsAllowed(context)) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                    SalawatDiag.record(context, "api", "منبه دقيق (بديل)")
+                } else {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                    SalawatDiag.record(context, "api", "منبه غير دقيق! إذن المنبهات الدقيقة ناقص")
+                }
+            } catch (_: Exception) {}
         }
     }
 

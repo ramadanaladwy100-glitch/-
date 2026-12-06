@@ -10,7 +10,13 @@ import kotlinx.coroutines.runBlocking
 class BootReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        // بعد كل تحديث للتطبيق النظام بيلغي المنبهات، وكذلك بعد تغيير الوقت أو التوقيت
+        val action = intent.action
+        if (action != Intent.ACTION_BOOT_COMPLETED &&
+            action != Intent.ACTION_MY_PACKAGE_REPLACED &&
+            action != Intent.ACTION_TIME_CHANGED &&
+            action != Intent.ACTION_TIMEZONE_CHANGED
+        ) return
         try { SalawatScheduler.reschedule(context) } catch (_: Exception) {}
         try { com.example.data.more.ReminderScheduler.rescheduleAll(context) } catch (_: Exception) {}
         val pendingResult = goAsync()

@@ -46,31 +46,44 @@ class SalawatReceiver : BroadcastReceiver() {
                 SalawatPrefs.SOUND_SILENT -> SalawatScheduler.CH_SILENT
                 else -> SalawatScheduler.CH_CUSTOM
             }
-            val b = NotificationCompat.Builder(context, channelId)
+            // أندرويد ١٢+ بيمنع تشغيل خدمة من الخلفية، ولو الخدمة ماشتغلتش مفيش صوت خالص.
+            // فلو الخدمة فشلت، الإشعار نفسه بيرن من قناة التسجيل (القناة دي فيها الصوت).
+            var started = false
+            if (playAudio) {
+                started = try {
+                    if (customClip != null) SalawatPlayerService.start(context, phrase, path = customClip.path)
+                    else SalawatPlayerService.start(context, phrase, res = SalawatScheduler.CLIP_RES[clip])
+                } catch (_: Exception) {
+                    false
+                }
+                SalawatDiag.record(context, "service_start", if (started) "تم الطلب" else "فشل: النظام منع تشغيل الخدمة")
+            } else {
+                SalawatDiag.record(context, "service_start", "لم يُطلب (وضع بدون صوت)")
+            }
+            val ringFromNotification = playAudio && !started
+            val notifChannel = if (ringFromNotification) SalawatScheduler.clipChannel(clip) else channelId
+            val b = NotificationCompat.Builder(context, notifChannel)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(phrase)
                 .setContentText(rich)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(rich))
                 .setAutoCancel(true)
                 .setContentIntent(contentPi)
-            when (mode) {
-                SalawatPrefs.SOUND_VIBRATE -> b.setPriority(NotificationCompat.PRIORITY_LOW)
+            when {
+                mode == SalawatPrefs.SOUND_VIBRATE -> b.setPriority(NotificationCompat.PRIORITY_LOW)
                     .setVibrate(longArrayOf(0, 250, 150, 250)).setSilent(false)
+                ringFromNotification -> b.setPriority(NotificationCompat.PRIORITY_HIGH).setSilent(false)
                 else -> b.setPriority(NotificationCompat.PRIORITY_LOW).setSilent(true)
             }
-            val showIt = mode != SalawatPrefs.SOUND_DEFAULT || SalawatPrefs.showNotification(context)
+            val showIt = ringFromNotification || mode != SalawatPrefs.SOUND_DEFAULT || SalawatPrefs.showNotification(context)
+            // رقم جديد كل مرة: لو استخدمنا نفس الرقم والإشعار لسه في اللوحة، النظام بيحدّثه
+            // من غير صوت ولا اهتزاز، فالتذكير يبان كأنه مجاش.
+            val notifId = 301 + ((System.currentTimeMillis() / 1000L) % 90000L).toInt()
             try {
-                if (showIt) NotificationManagerCompat.from(context).notify(301, b.build())
+                if (showIt) NotificationManagerCompat.from(context).notify(notifId, b.build())
                 SalawatDiag.record(context, "notify", "تم")
             } catch (_: SecurityException) {
                 SalawatDiag.record(context, "notify", "مرفوض: صلاحية الإشعارات ناقصة")
-            }
-            if (playAudio) {
-                val started = if (customClip != null) SalawatPlayerService.start(context, phrase, path = customClip.path)
-                else SalawatPlayerService.start(context, phrase, res = SalawatScheduler.CLIP_RES[clip])
-                SalawatDiag.record(context, "service_start", if (started) "تم الطلب" else "فشل: النظام منع تشغيل الخدمة")
-            } else {
-                SalawatDiag.record(context, "service_start", "لم يُطلب (وضع بدون صوت)")
             }
         }
         if (!test) SalawatScheduler.reschedule(context)

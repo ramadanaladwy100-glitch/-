@@ -302,6 +302,9 @@ fun AdhanScreen(
                 var batteryIgnored by remember {
                     mutableStateOf(powerManager.isIgnoringBatteryOptimizations(context.packageName))
                 }
+                var exactAlarmsOk by remember {
+                    mutableStateOf(com.example.data.notifications.AdhanNotificationScheduler.exactAlarmsAllowed(context))
+                }
 
                 Surface(
                     shape = RoundedCornerShape(16.dp),
@@ -548,6 +551,28 @@ fun AdhanScreen(
                             Text("اختبار الأذان الآن", color = Color.White)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
+                        if (!exactAlarmsOk) {
+                            OutlinedButton(
+                                onClick = {
+                                    try {
+                                        context.startActivity(
+                                            android.content.Intent(
+                                                android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                                android.net.Uri.parse("package:${context.packageName}")
+                                            )
+                                        )
+                                    } catch (_: Exception) {
+                                    }
+                                    exactAlarmsOk = com.example.data.notifications.AdhanNotificationScheduler.exactAlarmsAllowed(context)
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("exact_alarm_btn")
+                            ) {
+                                Text("اسمح بالمنبهات الدقيقة (مهم جدًا لوقت الأذان)", color = MaterialTheme.colorScheme.primary)
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
                         if (!batteryIgnored) {
                             OutlinedButton(
                                 onClick = {
