@@ -36,6 +36,7 @@ object QuranSurahTextProvider {
         val arr = JSONObject(raw).getJSONArray("a")
         val startGlobal = QuranDataProvider.surahList.filter { it.number < surahNumber }.sumOf { it.versesCount }
         val list = ArrayList<Ayah>(arr.length())
+        val mokh: JSONArray? = try { readAsset("quran_mokhtasar/$surahNumber.json")?.let { JSONObject(it).getJSONArray("a") } } catch (_: Exception) { null }
         for (i in 0 until arr.length()) {
             val row = arr.getJSONArray(i)
             val text = row.getString(0)
@@ -50,7 +51,8 @@ object QuranSurahTextProvider {
                     page = row.getInt(1),
                     juz = row.getInt(2),
                     hizb = (row.getInt(3) + 3) / 4,
-                    tafsir = row.getString(4)
+                    tafsir = row.getString(4),
+                    tafsir2 = if (mokh != null && i < mokh.length()) mokh.optString(i, "") else ""
                 )
             )
         }

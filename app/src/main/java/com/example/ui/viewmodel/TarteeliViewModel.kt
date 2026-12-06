@@ -189,6 +189,13 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     )
     val appDarkMode: StateFlow<Boolean?> = _appDarkMode.asStateFlow()
 
+    private val _appTheme = MutableStateFlow(appPrefs.getString("app_theme", "emerald") ?: "emerald")
+    val appTheme: StateFlow<String> = _appTheme.asStateFlow()
+    fun setAppTheme(id: String) {
+        _appTheme.value = id
+        appPrefs.edit().putString("app_theme", id).apply()
+    }
+
     private val _quranReadingMode = MutableStateFlow(QuranReadingMode.LIGHT)
     val quranReadingMode: StateFlow<QuranReadingMode> = _quranReadingMode.asStateFlow()
 

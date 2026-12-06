@@ -352,4 +352,40 @@ class GreetingScreenshotTest {
     }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round3-salawat-countdown.png")
   }
+  @Test fun round4_lectures_ottoman() {
+    composeTestRule.setContent { MyApplicationTheme(themeId = "ottoman") {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { LecturesScreen({}) } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round4-lectures-ottoman.png")
+  }
+  @Test fun round4_home_ottoman() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.quran.QuranSurahTextProvider.init(app)
+    val vm = TarteeliViewModel(app)
+    vm.setAppTheme("ottoman")
+    composeTestRule.setContent { MyApplicationTheme(themeId = "ottoman") {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { HomeScreen(vm) } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round4-home-ottoman.png")
+  }
+  @Test fun round4_home_green() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.quran.QuranSurahTextProvider.init(app)
+    val vm = TarteeliViewModel(app)
+    composeTestRule.setContent { MyApplicationTheme(themeId = "green") {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { HomeScreen(vm) } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round4-home-green.png")
+  }
+  @Test fun round4_tafsir_sheet() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.quran.QuranSurahTextProvider.init(app)
+    val ayah = com.example.data.quran.QuranSurahTextProvider.getAyahsForSurah(2)[254]
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        com.example.ui.components.TafsirBottomSheet(ayah, {}, {}, {})
+      }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round4-tafsir.png")
+  }
 }

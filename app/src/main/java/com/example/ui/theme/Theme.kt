@@ -54,15 +54,97 @@ enum class QuranReadingMode {
     LIGHT, SEPIA, DARK
 }
 
+/** سجل الثيمات: كل ثيم له id واسم ونسخة فاتحة ونسخة داكنة. ثيم جديد = سطر واحد هنا. */
+data class AppThemeSpec(
+    val id: String,
+    val title: String,
+    val light: androidx.compose.material3.ColorScheme,
+    val dark: androidx.compose.material3.ColorScheme,
+    val ornate: Boolean = false
+)
+
+val GreenLightScheme = lightColorScheme(
+    primary = Color(0xFF1B8A3A), onPrimary = Color.White,
+    primaryContainer = Color(0xFFC8F0CF), onPrimaryContainer = Color(0xFF00210B),
+    secondary = Color(0xFF7CB342), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE3F3CC), onSecondaryContainer = Color(0xFF1A2A00),
+    tertiary = Color(0xFF2E7D32), onTertiary = Color.White,
+    background = Color(0xFFF1FAF1), onBackground = Color(0xFF14231A),
+    surface = Color(0xFFFAFFFA), onSurface = Color(0xFF14231A),
+    surfaceVariant = Color(0xFFDDEFDD), onSurfaceVariant = Color(0xFF3E5646),
+    outline = Color(0xFFB5D2B8), outlineVariant = Color(0xFFCFE3D1)
+)
+val GreenDarkScheme = darkColorScheme(
+    primary = Color(0xFF6FDC8C), onPrimary = Color(0xFF003914),
+    primaryContainer = Color(0xFF0F5326), onPrimaryContainer = Color(0xFFC8F0CF),
+    secondary = Color(0xFFB2D97F), onSecondary = Color(0xFF233600),
+    secondaryContainer = Color(0xFF38501A), onSecondaryContainer = Color(0xFFD9F2B0),
+    tertiary = Color(0xFF8BD79A), onTertiary = Color(0xFF00391B),
+    background = Color(0xFF0C1710), onBackground = Color(0xFFE2EFE5),
+    surface = Color(0xFF13211A), onSurface = Color(0xFFE2EFE5),
+    surfaceVariant = Color(0xFF1D3025), onSurfaceVariant = Color(0xFFA9C4B0),
+    outline = Color(0xFF2D4A39), outlineVariant = Color(0xFF3A5A47)
+)
+
+// عثماني: عنابي وفيروزي وذهبي
+val OttomanLightScheme = lightColorScheme(
+    primary = Color(0xFF7A1F2B), onPrimary = Color.White,
+    primaryContainer = Color(0xFFF6D9DC), onPrimaryContainer = Color(0xFF3A0A12),
+    secondary = Color(0xFFB8860B), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFBEFC8), onSecondaryContainer = Color(0xFF3A2900),
+    tertiary = Color(0xFF127C86), onTertiary = Color.White,
+    background = Color(0xFFFBF5EA), onBackground = Color(0xFF2A1A1D),
+    surface = Color(0xFFFFFAF2), onSurface = Color(0xFF2A1A1D),
+    surfaceVariant = Color(0xFFF0E2CC), onSurfaceVariant = Color(0xFF5B4440),
+    outline = Color(0xFFD9BE8A), outlineVariant = Color(0xFFE6D3AE)
+)
+val OttomanDarkScheme = darkColorScheme(
+    primary = Color(0xFFE08A97), onPrimary = Color(0xFF4A0F1A),
+    primaryContainer = Color(0xFF6A1826), onPrimaryContainer = Color(0xFFF6D9DC),
+    secondary = Color(0xFFE7C15A), onSecondary = Color(0xFF3A2900),
+    secondaryContainer = Color(0xFF5C4300), onSecondaryContainer = Color(0xFFFFE08B),
+    tertiary = Color(0xFF5CC8D0), onTertiary = Color(0xFF00363A),
+    background = Color(0xFF1B0E11), onBackground = Color(0xFFF1E3E0),
+    surface = Color(0xFF26151A), onSurface = Color(0xFFF1E3E0),
+    surfaceVariant = Color(0xFF3A2429), onSurfaceVariant = Color(0xFFD1B9B3),
+    outline = Color(0xFF5A3B40), outlineVariant = Color(0xFF6E4A50)
+)
+
+const val THEME_EMERALD = "emerald"
+const val THEME_GREEN = "green"
+const val THEME_OTTOMAN = "ottoman"
+
+val AppThemes: List<AppThemeSpec> = listOf(
+    AppThemeSpec(THEME_EMERALD, "الزمردي (الحالي)", LightIslamicColorScheme, DarkIslamicColorScheme),
+    AppThemeSpec(THEME_GREEN, "أخضر إسلامي", GreenLightScheme, GreenDarkScheme),
+    AppThemeSpec(THEME_OTTOMAN, "عثماني", OttomanLightScheme, OttomanDarkScheme, ornate = true)
+)
+
+fun themeSpec(id: String?): AppThemeSpec = AppThemes.firstOrNull { it.id == id } ?: AppThemes.first()
+
+val LocalAppTheme = androidx.compose.runtime.compositionLocalOf { AppThemes.first() }
+
+private val OttomanTypography = Typography.copy(
+    headlineLarge = Typography.headlineLarge.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
+    headlineMedium = Typography.headlineMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
+    titleLarge = Typography.titleLarge.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
+    titleMedium = Typography.titleMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+    titleSmall = Typography.titleSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+)
+
 @Composable
 fun MyApplicationTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    themeId: String = THEME_EMERALD,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkIslamicColorScheme else LightIslamicColorScheme
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    val spec = themeSpec(themeId)
+    val colorScheme = if (darkTheme) spec.dark else spec.light
+    androidx.compose.runtime.CompositionLocalProvider(LocalAppTheme provides spec) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = if (spec.ornate) OttomanTypography else Typography,
+            content = content
+        )
+    }
 }

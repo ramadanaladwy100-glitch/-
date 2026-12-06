@@ -20,7 +20,8 @@ data class Ayah(
     val page: Int,
     val juz: Int,
     val hizb: Int,
-    val tafsir: String
+    val tafsir: String,
+    val tafsir2: String = ""
 )
 
 data class QuranPage(

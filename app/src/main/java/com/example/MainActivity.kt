@@ -69,7 +69,8 @@ class MainActivity : ComponentActivity() {
         requestNotificationPermissionIfNeeded()
         setContent {
             val appDark by viewModel.appDarkMode.collectAsState()
-            MyApplicationTheme(darkTheme = appDark ?: androidx.compose.foundation.isSystemInDarkTheme()) {
+            val appThemeId by viewModel.appTheme.collectAsState()
+            MyApplicationTheme(darkTheme = appDark ?: androidx.compose.foundation.isSystemInDarkTheme(), themeId = appThemeId) {
                 // Ensure natural RTL layout direction for Arabic Quran App
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     TarteeliMainApp(viewModel = viewModel)
@@ -264,5 +265,6 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
         MoreSub.HADITH_PDF -> HadithPdfScreen(onBack = { viewModel.openMore(null) })
         MoreSub.TOOLS -> ReaderToolsScreen(viewModel, onBack = { viewModel.openMore(null) })
         MoreSub.LIBRARY -> LibraryScreen(onBack = { viewModel.openMore(null) })
+        MoreSub.LECTURES -> LecturesScreen(onBack = { viewModel.openMore(null) })
     }
 }

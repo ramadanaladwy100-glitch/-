@@ -142,6 +142,21 @@ fun TafsirBottomSheet(
                 )
             )
 
+            if (ayah.tafsir2.isNotBlank()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(GoldAccent))
+                    Text(
+                        text = "المختصر في التفسير:",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = GoldAccent)
+                    )
+                }
+                Text(
+                    text = ayah.tafsir2,
+                    modifier = Modifier.testTag("tafsir_mokhtasar_text"),
+                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp, textAlign = TextAlign.Start, color = MaterialTheme.colorScheme.onSurface)
+                )
+            }
+
             HorizontalDivider(color = ParchmentBorder)
 
             // Action Buttons (Copy, Bookmark, Share)
@@ -154,7 +169,7 @@ fun TafsirBottomSheet(
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         val clip = ClipData.newPlainText(
                             "آية وتفسير",
-                            "﴿ ${ayah.text} ﴾ [سورة ${ayah.surahName}: ${ayah.numberInSurah}]\nالتفسير الميسر: ${ayah.tafsir}\n- عبر تطبيق ترتيلي"
+                            "﴿ ${ayah.text} ﴾ [سورة ${ayah.surahName}: ${ayah.numberInSurah}]\nالتفسير الميسر: ${ayah.tafsir}${if (ayah.tafsir2.isNotBlank()) "\nالمختصر في التفسير: ${ayah.tafsir2}" else ""}\n- عبر تطبيق ترتيلي"
                         )
                         clipboard.setPrimaryClip(clip)
                         Toast.makeText(context, "تم نسخ الآية والتفسير بنجاح", Toast.LENGTH_SHORT).show()
