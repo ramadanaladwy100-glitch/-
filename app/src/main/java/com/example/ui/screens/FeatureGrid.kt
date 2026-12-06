@@ -25,7 +25,7 @@ import com.example.ui.viewmodel.TarteeliViewModel
 private val Emerald: Color get() = com.example.ui.theme.Brand.primary
 private val Gold = Color(0xFFC9972C)
 
-private data class Feature(val title: String, val icon: ImageVector, val action: () -> Unit, val glyph: String? = null)
+private data class Feature(val title: String, val icon: ImageVector, val glyph: String? = null, val action: () -> Unit)
 
 private data class FeatureSection(val title: String, val features: List<Feature>)
 
@@ -60,7 +60,7 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
                 Feature("الأذكار", Icons.Default.Favorite) { viewModel.setTab(AppNavTab.AZKAR) },
                 Feature("السبحة", Icons.Default.RadioButtonChecked) { onOpen(MoreSub.TASBEEH) },
                 Feature("الأدعية", Icons.Default.FavoriteBorder) { onOpen(MoreSub.DUAS) },
-                Feature("الصلاة على النبي", Icons.Default.AutoAwesome, { onOpen(MoreSub.SALAWAT) }, glyph = "\uFDFA"),
+                Feature("الصلاة على النبي", Icons.Default.AutoAwesome, glyph = "\uFDFA") { onOpen(MoreSub.SALAWAT) },
                 Feature("أسماء الله الحسنى", Icons.Default.Star) { viewModel.openAsma() },
                 Feature("الصيام", Icons.Default.NightsStay) { onOpen(MoreSub.FASTING) }
             )

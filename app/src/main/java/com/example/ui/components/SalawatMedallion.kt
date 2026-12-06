@@ -19,7 +19,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,7 +60,7 @@ fun SalawatMedallionButton(
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val rotation = remember { Animatable(0f) }
-    var taps by remember { androidx.compose.runtime.mutableIntStateOf(SalawatPrefs.medallionTaps(ctx)) }
+    var taps by remember { mutableIntStateOf(SalawatPrefs.medallionTaps(ctx)) }
     val step = 360f / beadCount
     val ringSize = diameter + 34.dp
 
