@@ -272,6 +272,7 @@ private fun HadithBooksView(
         contentPadding = PaddingValues(top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item { ReadingSizeBar() }
         // الصحيحان كاملان (دون إنترنت)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

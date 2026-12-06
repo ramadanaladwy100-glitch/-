@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.sahih.SahihLibrary
+import com.example.ui.components.ReadingSizeBar
 import com.example.ui.components.rsp
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
@@ -138,6 +139,8 @@ fun SahihBookScreen(
                         .testTag("sahih_search_field"),
                     shape = RoundedCornerShape(14.dp)
                 )
+
+                ReadingSizeBar(modifier = Modifier.padding(horizontal = 14.dp))
 
                 when {
                     book == null && loadError == null -> {
