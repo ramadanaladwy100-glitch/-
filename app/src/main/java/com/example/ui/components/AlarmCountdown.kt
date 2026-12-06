@@ -74,6 +74,14 @@ fun formatRemaining(ms: Long): String {
     }
 }
 
+/** "آخر مرة" / "آخر مرتين" / "آخر 3 مرات" / "آخر 11 مرة" */
+fun missCountLabel(n: Int): String = when {
+    n == 1 -> "آخر مرة"
+    n == 2 -> "آخر مرتين"
+    n in 3..10 -> "آخر $n مرات"
+    else -> "آخر $n مرة"
+}
+
 /** الساعة بصيغة ١٢ ساعة عربي: "٥:٣٠ ص" -> "5:30 ص" */
 fun formatClockTime(ms: Long): String {
     val cal = Calendar.getInstance().apply { timeInMillis = ms }
@@ -152,7 +160,7 @@ fun AlarmMissCard(modifier: Modifier = Modifier) {
                 fontSize = 14.sp,
                 color = Color(0xFF8D4E00)
             )
-            Text("دي آخر ${misses.size} مرة. سجّلها التطبيق محليًا على الموبايل، مفيش حاجة اتبعتت لأي حد.", fontSize = 11.sp, color = Color(0xFF8D4E00))
+            Text("دي ${missCountLabel(misses.size)}. سجّلها التطبيق محليًا على الموبايل، ومفيش تنبيه اشتغل فيهم.", fontSize = 11.sp, color = Color(0xFF8D4E00))
             misses.take(5).forEach { m ->
                 Text(
                     "• ${m.label}: كان المفروض ${AlarmClock.stamp(m.scheduledAt)}",
