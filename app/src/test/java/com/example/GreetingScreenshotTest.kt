@@ -437,7 +437,6 @@ class GreetingScreenshotTest {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Surface { Column(Modifier.fillMaxSize().padding(12.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
           com.example.ui.components.SalawatMedallionButton()
-          Spacer(Modifier.height(14.dp))
           com.example.ui.components.SalawatMedallionButton(diameter = 96.dp)
         } }
       }
