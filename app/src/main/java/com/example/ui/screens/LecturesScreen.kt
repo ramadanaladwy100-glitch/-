@@ -15,6 +15,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.ReadingSizeBar
+import com.example.ui.components.rsp
 import com.example.ui.theme.TughraDivider
 import com.example.ui.theme.arabesqueCorners
 
@@ -54,14 +56,15 @@ fun LecturesScreen(onBack: () -> Unit) {
         )
         LazyColumn(
             modifier = Modifier.testTag("lectures_screen"),
-            contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 90.dp),
+            contentPadding = PaddingValues(6.dp, 4.dp, 6.dp, 90.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
                 Text(
                     "الصوتيات دي ملك أصحابها، وبتفتح من المصدر الرسمي لكل شيخ. ترتيلي مبيحمّلش ولا بيعيد نشر أي محاضرة.",
-                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    fontSize = rsp(13f), lineHeight = rsp(20f), color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                ReadingSizeBar()
                 TughraDivider()
             }
             SHEIKHS.forEach { s ->
@@ -72,9 +75,9 @@ fun LecturesScreen(onBack: () -> Unit) {
                         elevation = CardDefaults.cardElevation(2.dp),
                         modifier = Modifier.fillMaxWidth().arabesqueCorners()
                     ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(s.name, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
-                            Text(s.about, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(s.name, fontWeight = FontWeight.Bold, fontSize = rsp(19f), color = MaterialTheme.colorScheme.primary)
+                            Text(s.about, fontSize = rsp(13f), lineHeight = rsp(20f), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             s.links.forEach { (label, url) ->
                                 Button(
                                     onClick = {

@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.sahih.SahihLibrary
+import com.example.ui.components.rsp
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
 import kotlinx.coroutines.Dispatchers
@@ -291,7 +292,7 @@ private fun SahihHadithCard(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 hadith.text,
-                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 26.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = rsp(16f), lineHeight = rsp(28f)),
                 color = MaterialTheme.colorScheme.onSurface
             )
         }

@@ -28,6 +28,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.Ayah
+import com.example.ui.components.ReadingSizeBar
+import com.example.ui.components.rsp
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.ParchmentBorder
@@ -55,8 +57,8 @@ fun TafsirBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp),
+                .padding(horizontal = 8.dp)
+                .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Header: Surah & Ayah number
@@ -92,6 +94,8 @@ fun TafsirBottomSheet(
                 }
             }
 
+            ReadingSizeBar()
+
             // Ayah Quranic Text Box
             Surface(
                 modifier = Modifier
@@ -104,11 +108,12 @@ fun TafsirBottomSheet(
                     text = "﴿ ${ayah.text} ﴾",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
-                        lineHeight = 36.sp,
+                        fontSize = rsp(24f),
+                        lineHeight = rsp(40f),
                         textAlign = TextAlign.Center,
                         color = Color(0xFF143026)
                     ),
-                    modifier = Modifier.padding(18.dp)
+                    modifier = Modifier.padding(12.dp)
                 )
             }
 
@@ -153,7 +158,7 @@ fun TafsirBottomSheet(
                 Text(
                     text = ayah.tafsir2,
                     modifier = Modifier.testTag("tafsir_mokhtasar_text"),
-                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp, textAlign = TextAlign.Start, color = MaterialTheme.colorScheme.onSurface)
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = rsp(16f), lineHeight = rsp(28f), textAlign = TextAlign.Start, color = MaterialTheme.colorScheme.onSurface)
                 )
             }
 

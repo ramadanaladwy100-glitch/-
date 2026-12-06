@@ -36,6 +36,8 @@ import androidx.compose.ui.window.Dialog
 import com.example.data.model.HadithItem
 import com.example.data.model.SeerahEra
 import com.example.data.model.SeerahItem
+import com.example.ui.components.ReadingSizeBar
+import com.example.ui.components.rsp
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.TarteeliViewModel
 
@@ -486,8 +488,8 @@ fun HadithCardItem(
                     text = hadith.matn,
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        lineHeight = 28.sp,
+                        fontSize = rsp(18f),
+                        lineHeight = rsp(30f),
                         textAlign = TextAlign.Start
                     ),
                     color = MaterialTheme.colorScheme.onSurface
@@ -671,9 +673,10 @@ private fun SeerahTimelineView(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 14.dp),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 120.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item { ReadingSizeBar() }
         // Era Filter Chips
         item {
             LazyRow(
@@ -863,8 +866,8 @@ private fun SeerahDetailDialog(
                         Text(
                             text = seerah.storyContent,
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                lineHeight = 26.sp,
-                                fontSize = 15.sp
+                                lineHeight = rsp(28f),
+                                fontSize = rsp(16f)
                             ),
                             color = MaterialTheme.colorScheme.onSurface
                         )

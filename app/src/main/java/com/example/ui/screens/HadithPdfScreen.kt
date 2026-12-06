@@ -5,6 +5,8 @@ import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,12 +20,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.hadithpdf.HadithPdfBuilder
 import com.example.data.sahih.SahihLibrary
+import com.example.data.more.ReadingPrefs
+import com.example.ui.components.ReadingSizeBar
 import com.example.ui.theme.EmeraldPrimary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -119,6 +125,9 @@ fun HadithPdfScreen(onBack: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HadithPdfReader(file: File, title: String, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    LaunchedEffect(Unit) { ReadingPrefs.load(ctx) }
+    val zoom = ReadingPrefs.scale
     val mutex = remember { Mutex() }
     val holder = remember(file) {
         val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
@@ -126,24 +135,36 @@ fun HadithPdfReader(file: File, title: String, onClose: () -> Unit) {
     }
     DisposableEffect(file) { onDispose { try { holder.first.close(); holder.second.close() } catch (_: Exception) {} } }
     val count = holder.first.pageCount
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val density = LocalDensity.current
+    // عرض الصفحة بيتبع حجم القراءة المختار، والنص بيكبر معاه
+    val pageWidthDp = (screenWidthDp * zoom).dp
+    val renderPx = with(density) { pageWidthDp.toPx() }.toInt().coerceAtMost(2200)
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(title, fontSize = 14.sp, maxLines = 1) },
-                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, contentDescription = "رجوع") } }
+                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, contentDescription = "رجوع") } },
+                actions = {
+                    IconButton(onClick = { ReadingPrefs.smaller(ctx) }, enabled = ReadingPrefs.canSmaller, modifier = Modifier.testTag("reading_size_down")) { Text("أ−", fontSize = 13.sp) }
+                    IconButton(onClick = { ReadingPrefs.bigger(ctx) }, enabled = ReadingPrefs.canBigger, modifier = Modifier.testTag("reading_size_up")) { Text("أ+", fontSize = 16.sp) }
+                }
             )
         },
         modifier = Modifier.testTag("hadith_pdf_reader")
     ) { pad ->
-        LazyColumn(Modifier.padding(pad).fillMaxSize().background(Color(0xFFE9F2EA)), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(8.dp)) {
+        LazyColumn(
+            Modifier.padding(pad).fillMaxSize().background(Color(0xFFE9F2EA)),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            contentPadding = PaddingValues(0.dp)
+        ) {
             items(count) { idx ->
-                val bmp by produceState<Bitmap?>(null, idx) {
+                val bmp by produceState<Bitmap?>(null, idx, renderPx) {
                     value = withContext(Dispatchers.IO) {
                         mutex.withLock {
                             try {
                                 val p = holder.first.openPage(idx)
-                                val w = 1000
-                                val b = Bitmap.createBitmap(w, (p.height.toFloat() / p.width * w).toInt(), Bitmap.Config.ARGB_8888)
+                                val b = Bitmap.createBitmap(renderPx, (p.height.toFloat() / p.width * renderPx).toInt(), Bitmap.Config.ARGB_8888)
                                 b.eraseColor(android.graphics.Color.WHITE)
                                 p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                                 p.close(); b
@@ -152,8 +173,16 @@ fun HadithPdfReader(file: File, title: String, onClose: () -> Unit) {
                     }
                 }
                 val b = bmp
-                if (b != null) Image(b.asImageBitmap(), contentDescription = "صفحة ${idx + 1}", modifier = Modifier.fillMaxWidth(), contentScale = androidx.compose.ui.layout.ContentScale.FillWidth)
-                else Box(Modifier.fillMaxWidth().height(400.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                if (b != null) {
+                    Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                        Image(
+                            b.asImageBitmap(),
+                            contentDescription = "صفحة ${idx + 1}",
+                            modifier = Modifier.width(pageWidthDp),
+                            contentScale = androidx.compose.ui.layout.ContentScale.FillWidth
+                        )
+                    }
+                } else Box(Modifier.fillMaxWidth().height(400.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             }
         }
     }

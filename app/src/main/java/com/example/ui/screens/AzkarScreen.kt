@@ -27,6 +27,8 @@ import com.example.ui.components.InteractiveTasbeehWidget
 import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
+import com.example.ui.components.ReadingSizeBar
+import com.example.ui.components.rsp
 import com.example.ui.viewmodel.TarteeliViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,14 +89,16 @@ fun AzkarScreen(
             }
         }
 
+        ReadingSizeBar(modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp))
+
         // Active Category Content
         val currentCategory = azkarCategories.getOrNull(activeCategoryIndex) ?: azkarCategories.first()
 
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(horizontal = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(top = 12.dp, bottom = 90.dp)
         ) {
             item {
@@ -221,15 +225,16 @@ private fun AzkarCardItem(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // Zikr Text
             Text(
                 text = "« ${item.zikr} »",
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = FontWeight.Bold,
-                    lineHeight = 28.sp,
+                    fontSize = rsp(17f),
+                    lineHeight = rsp(30f),
                     textAlign = TextAlign.Start,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -244,7 +249,7 @@ private fun AzkarCardItem(
                 Column(modifier = Modifier.padding(10.dp)) {
                     Text(
                         text = "الفضل: ${item.reward}",
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium, color = EmeraldDark)
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = rsp(12f), lineHeight = rsp(18f), fontWeight = FontWeight.Medium, color = EmeraldDark)
                     )
                     Text(
                         text = "[${item.reference}]",
