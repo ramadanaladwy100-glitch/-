@@ -415,4 +415,20 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round5-green-dark.png")
   }
+  @Test fun round6_quran_pdf_tafsir_button() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.quran.QuranSurahTextProvider.init(app)
+    try {
+      java.io.File(app.filesDir, "madinah_svg").mkdirs()
+      java.io.File("/tmp/madinah/050.svg").copyTo(java.io.File(app.filesDir, "madinah_svg/050.svg"), overwrite = true)
+    } catch (_: Throwable) {}
+    app.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE).edit().putInt("last_page", 50).apply()
+    val vm = TarteeliViewModel(app)
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { com.example.ui.screens.QuranScreen(vm) } }
+    } }
+    composeTestRule.waitForIdle()
+    Thread.sleep(3000)
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round6-quran-pdf.png")
+  }
 }

@@ -258,8 +258,20 @@ fun QuranScreen(
                         val id = viewModel.reciterIdForAyahFolder(folder)
                         (dlStates[id + "_" + surah] as? com.example.data.download.SurahDownloadStatus.Downloading)?.progress
                     },
-                    jumpToPage = jumpPage
+                    jumpToPage = jumpPage,
+                    onPageChange = { viewModel.goToPage(it) }
                 )
+                // زر ظاهر للتفسير: التفسير بيتفتح من المصحف النصي (اضغط على أي آية)
+                ExtendedFloatingActionButton(
+                    onClick = { pdfMode = false },
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 96.dp).testTag("quran_tafsir_btn"),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(Icons.Default.AutoStories, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("التفسير", fontWeight = FontWeight.Bold)
+                }
             } else {
             // Horizontal Real Page Turning Book Pager
             HorizontalPager(
