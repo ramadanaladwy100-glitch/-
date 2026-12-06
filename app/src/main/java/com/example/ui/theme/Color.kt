@@ -1,11 +1,13 @@
 package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 // Islamic Emerald & Gold Palette
-val EmeraldPrimary = Color(0xFF0C4E3B)
-val EmeraldLight = Color(0xFF156D53)
-val EmeraldDark = Color(0xFF083327)
+val EmeraldPrimaryBase = Color(0xFF0C4E3B)
+val EmeraldLightBase = Color(0xFF156D53)
+val EmeraldDarkBase = Color(0xFF083327)
 val EmeraldContainer = Color(0xFFD4ECD5)
 val OnEmeraldContainer = Color(0xFF03261C)
 
@@ -36,3 +38,18 @@ val NightTextSecondary = Color(0xFFA8BBB2)
 val SepiaBg = Color(0xFFF5ECE0)
 val SepiaSurface = Color(0xFFEBDDCB)
 val SepiaText = Color(0xFF382A1D)
+
+// Brand colours that follow the chosen theme (default emerald = the Base values, unchanged)
+object Brand {
+    var primary by androidx.compose.runtime.mutableStateOf(EmeraldPrimaryBase)
+    var light by androidx.compose.runtime.mutableStateOf(EmeraldLightBase)
+    var dark by androidx.compose.runtime.mutableStateOf(EmeraldDarkBase)
+    fun set(p: Color, l: Color, d: Color) {
+        if (primary != p) primary = p
+        if (light != l) light = l
+        if (dark != d) dark = d
+    }
+}
+val EmeraldPrimary: Color get() = Brand.primary
+val EmeraldLight: Color get() = Brand.light
+val EmeraldDark: Color get() = Brand.dark

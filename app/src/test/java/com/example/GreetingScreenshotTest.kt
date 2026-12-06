@@ -388,4 +388,31 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round4-tafsir.png")
   }
+  @Test fun round5_ottoman-light() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.quran.QuranSurahTextProvider.init(app)
+    val vm = TarteeliViewModel(app)
+    composeTestRule.setContent { MyApplicationTheme(darkTheme = false, themeId = "ottoman") {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { HomeScreen(vm) } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round5-ottoman-light.png")
+  }
+  @Test fun round5_ottoman-dark() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.quran.QuranSurahTextProvider.init(app)
+    val vm = TarteeliViewModel(app)
+    composeTestRule.setContent { MyApplicationTheme(darkTheme = true, themeId = "ottoman") {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { HomeScreen(vm) } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round5-ottoman-dark.png")
+  }
+  @Test fun round5_green-dark() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.quran.QuranSurahTextProvider.init(app)
+    val vm = TarteeliViewModel(app)
+    composeTestRule.setContent { MyApplicationTheme(darkTheme = true, themeId = "green") {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { HomeScreen(vm) } }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round5-green-dark.png")
+  }
 }

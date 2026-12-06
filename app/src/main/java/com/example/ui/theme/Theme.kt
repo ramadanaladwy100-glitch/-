@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 val LightIslamicColorScheme = lightColorScheme(
-    primary = EmeraldPrimary,
+    primary = EmeraldPrimaryBase,
     onPrimary = Color.White,
     primaryContainer = EmeraldContainer,
     onPrimaryContainer = OnEmeraldContainer,
@@ -17,7 +17,7 @@ val LightIslamicColorScheme = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = GoldContainer,
     onSecondaryContainer = OnGoldContainer,
-    tertiary = EmeraldLight,
+    tertiary = EmeraldLightBase,
     onTertiary = Color.White,
     background = Color(0xFFF4FCFA),
     onBackground = TextPrimaryDark,
@@ -140,6 +140,13 @@ fun MyApplicationTheme(
 ) {
     val spec = themeSpec(themeId)
     val colorScheme = if (darkTheme) spec.dark else spec.light
+    when (spec.id) {
+        THEME_OTTOMAN -> if (darkTheme) Brand.set(Color(0xFF9B2F3E), Color(0xFFB4455A), Color(0xFF5A1420))
+                         else Brand.set(Color(0xFF7A1F2B), Color(0xFF9B2F3E), Color(0xFF4A0F1A))
+        THEME_GREEN -> if (darkTheme) Brand.set(Color(0xFF1B8A3A), Color(0xFF2FA24F), Color(0xFF0F5326))
+                       else Brand.set(Color(0xFF1B8A3A), Color(0xFF2FA24F), Color(0xFF0F5326))
+        else -> Brand.set(EmeraldPrimaryBase, EmeraldLightBase, EmeraldDarkBase)
+    }
     androidx.compose.runtime.CompositionLocalProvider(LocalAppTheme provides spec) {
         MaterialTheme(
             colorScheme = colorScheme,

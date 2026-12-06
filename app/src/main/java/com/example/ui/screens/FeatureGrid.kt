@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.viewmodel.AppNavTab
 import com.example.ui.viewmodel.TarteeliViewModel
 
-private val Emerald = Color(0xFF0C4E3B)
+private val Emerald: Color get() = com.example.ui.theme.Brand.primary
 private val Gold = Color(0xFFC9972C)
 
 private data class Feature(val title: String, val icon: ImageVector, val action: () -> Unit)
