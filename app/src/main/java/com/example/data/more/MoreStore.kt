@@ -67,6 +67,8 @@ object MoreStore {
     }
     fun saveKhatmaSummary(c: Context, s: String) = p(c).edit().putString("w_khatma", s).apply()
     fun khatmaSummary(c: Context): String = p(c).getString("w_khatma", "") ?: ""
+    fun saveKhatmaPercent(c: Context, v: Int) = p(c).edit().putInt("w_khatma_pct", v).apply()
+    fun khatmaPercent(c: Context): Int = p(c).getInt("w_khatma_pct", 0)
 
     fun remEnabled(c: Context, k: String) = p(c).getBoolean("rem_${k}_on", false)
     fun setRemEnabled(c: Context, k: String, v: Boolean) = p(c).edit().putBoolean("rem_${k}_on", v).apply()

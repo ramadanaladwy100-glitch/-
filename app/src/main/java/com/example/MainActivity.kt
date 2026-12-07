@@ -116,6 +116,13 @@ fun TarteeliMainApp(
         try {
             val active = khatmatList.firstOrNull { !it.isCompleted && it.currentPagesRead < it.totalPages }
             com.example.data.more.MoreStore.saveKhatmaSummary(appCtx, active?.let { com.example.data.more.KhatmaPlan.summaryLine(it) } ?: "")
+            com.example.data.more.MoreStore.saveKhatmaPercent(
+                appCtx,
+                if (active != null && active.totalPages > 0) (active.currentPagesRead * 100 / active.totalPages) else 0
+            )
+            com.example.data.more.KhatmaWidgetProvider.refresh(appCtx)
+            com.example.data.more.AyahWidgetProvider.refresh(appCtx)
+            com.example.data.more.SalawatWidgetProvider.refresh(appCtx)
             com.example.data.more.MoreStore.saveLocation(appCtx, prayerSettings.latitude, prayerSettings.longitude)
             com.example.data.more.PrayerWidgetProvider.refresh(appCtx)
         } catch (_: Exception) {}

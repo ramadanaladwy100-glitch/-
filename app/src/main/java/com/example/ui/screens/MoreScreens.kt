@@ -4,6 +4,7 @@ package com.example.ui.screens
 
 import android.app.TimePickerDialog
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -854,11 +856,132 @@ fun HifzScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
 }
 
 // ---------------- Widget info ----------------
+private data class WidgetEntry(
+    val title: String,
+    val desc: String,
+    val provider: Class<*>,
+    val preview: @Composable () -> Unit
+)
+
+@Composable
+private fun WidgetPreviewBox(bg: Color = Color(0xFF0A5C4A), content: @Composable () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().height(96.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(bg)
+            .padding(10.dp),
+        contentAlignment = Alignment.Center
+    ) { content() }
+}
+
+@Composable
+private fun PinButton(ctx: android.content.Context, cls: Class<*>) {
+    Button(
+        onClick = {
+            val msg = try {
+                val mgr = android.appwidget.AppWidgetManager.getInstance(ctx)
+                if (android.os.Build.VERSION.SDK_INT >= 26 && mgr.isRequestPinAppWidgetSupported) {
+                    val ok = mgr.requestPinAppWidget(android.content.ComponentName(ctx, cls), null, null)
+                    if (ok) "تمام، وافق على الإضافة في الشاشة اللي جاية" else null
+                } else null
+            } catch (_: Exception) { null }
+            if (msg == null) {
+                android.widget.Toast.makeText(
+                    ctx,
+                    "الشاشة دي مش بتدعم الإضافة التلقائية: اضغط مطولًا على الشاشة الرئيسية ← الويدجت ← ترتيلي ← اختار الويدجت",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            } else {
+                android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_SHORT).show()
+            }
+        },
+        shape = RoundedCornerShape(12.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+    ) { Text("أضف للشاشة الرئيسية", color = Color.White, fontSize = 13.sp) }
+}
+
 @Composable
 fun WidgetInfoScreen(onBack: () -> Unit) {
-    SubScaffold("ويدجت مواقيت الصلاة", onBack) {
-        Text("لإضافة الويدجت:", fontWeight = FontWeight.Bold)
-        Text("1. اضغط مطولًا على مكان فاضي في الشاشة الرئيسية للموبايل.\n2. اختر \"الويدجت\" أو \"Widgets\".\n3. ابحث عن \"ترتيلي\" واختر \"مواقيت الصلاة\".\n4. اسحبه لمكان يعجبك.", lineHeight = 28.sp)
-        Text("الويدجت بيعرض الصلاة الجاية ووقتها، وبيتحدّث لما تفتح التطبيق ودوريًا. افتح التطبيق مرة بعد التثبيت عشان يخزن المواقيت.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val ctx = LocalContext.current
+    val entries = listOf(
+        WidgetEntry(
+            "الصلاة على النبي",
+            "ميدالية وعدّاد. كل دوسة تزوّد العداد من غير ما تفتح التطبيق.",
+            com.example.data.more.SalawatWidgetProvider::class.java
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(
+                    painter = painterResource(com.example.R.drawable.medallion),
+                    contentDescription = null,
+                    modifier = Modifier.size(52.dp)
+                )
+                Text("٧", color = Color(0xFFF6EBC8), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+        },
+        WidgetEntry(
+            "آية اليوم",
+            "آية من المصحف بتتغير كل يوم، بدون إنترنت.",
+            com.example.data.more.AyahWidgetProvider::class.java
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("﴿ إِنَّ مَعَ الْعُسْرِ يُسْرًا ﴾", color = Color(0xFFF6EBC8), fontSize = 13.sp, textAlign = TextAlign.Center)
+                Text("الشرح: 6", color = Color(0xFFE8B93C), fontSize = 10.sp)
+            }
+        },
+        WidgetEntry(
+            "الورد والختمة",
+            "وردك النهاردة ونسبة تقدمك في الختمة.",
+            com.example.data.more.KhatmaWidgetProvider::class.java
+        ) {
+            Column(Modifier.fillMaxWidth()) {
+                Text("وردك النهاردة: ٤ صفحات", color = Color(0xFFF6EBC8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                LinearProgressIndicator(progress = { 0.35f }, modifier = Modifier.fillMaxWidth())
+                Text("٣٥٪ من الختمة", color = Color(0xFFE8B93C), fontSize = 10.sp)
+            }
+        },
+        WidgetEntry(
+            "مواقيت الصلاة",
+            "الصلاة الجاية ووقتها وعدّاد تنازلي.",
+            com.example.data.more.PrayerWidgetProvider::class.java
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("الصلاة الجاية", color = Color(0xFFF6EBC8), fontSize = 11.sp)
+                Text("العصر ٣:٤٥ م", color = Color(0xFFE8B93C), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+        },
+        WidgetEntry(
+            "الساعة الإسلامية",
+            "ساعة كبيرة + التاريخ الهجري + الصلاة القادمة.",
+            com.example.data.more.ClockWidgetProvider::class.java
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("٣:١٢", color = Color(0xFFF6EBC8), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("١٤ محرم", color = Color(0xFFE8B93C), fontSize = 11.sp)
+            }
+        }
+    )
+
+    SubScaffold("الويدجت", onBack) {
+        Text(
+            "اختار الويدجت واضغط الزر، أو أضفه من الشاشة الرئيسية: اضغط مطولًا ← الويدجت ← ترتيلي.",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        entries.forEach { e ->
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(2.dp),
+                modifier = Modifier.fillMaxWidth().testTag("widget_card_" + e.title)
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WidgetPreviewBox { e.preview() }
+                    Text(e.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(e.desc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    PinButton(ctx, e.provider)
+                }
+            }
+        }
     }
 }

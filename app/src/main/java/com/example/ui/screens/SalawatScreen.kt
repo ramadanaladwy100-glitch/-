@@ -23,11 +23,6 @@ import androidx.compose.ui.unit.sp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SalawatScreen(onBack: () -> Unit) {
-    var minshawi by remember { mutableStateOf(false) }
-    if (minshawi) {
-        MinshawiSalawatScreen(onBack = { minshawi = false })
-        return
-    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -45,29 +40,9 @@ fun SalawatScreen(onBack: () -> Unit) {
         Column(
             Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState()).padding(12.dp)
         ) {
-            com.example.ui.components.SalawatSettingsCard()
+            MinshawiSalawatBlock()
             Spacer(Modifier.height(10.dp))
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(1.dp),
-                modifier = Modifier.fillMaxWidth().clickable { minshawi = true }.testTag("minshawi_entry")
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("الصلاة على النبي بصوت المنشاوي", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        Text(
-                            "٥ مقاطع بصوت الشيخ محمد صديق المنشاوي",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Text("استماع ←", color = MaterialTheme.colorScheme.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
-            }
+            com.example.ui.components.SalawatSettingsCard()
         }
     }
 }

@@ -51,7 +51,7 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
                 Feature("القبلة", Icons.Default.Explore) { viewModel.openQibla() },
                 Feature("مساجد قريبة", Icons.Default.LocationOn) { com.example.data.more.NearbyMosques.open(context) },
                 Feature("متابعة الصلاة", Icons.Default.CheckCircle) { onOpen(MoreSub.PRAYER_TRACKER) },
-                Feature("ويدجت الصلاة", Icons.Default.Widgets) { onOpen(MoreSub.WIDGET) },
+                Feature("الويدجت", Icons.Default.Widgets) { onOpen(MoreSub.WIDGET) },
                 Feature("إعدادات المواقيت", Icons.Default.Tune) { viewModel.openPrayerSettings() }
             )
         ),

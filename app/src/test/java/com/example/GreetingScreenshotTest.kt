@@ -456,10 +456,22 @@ class GreetingScreenshotTest {
   @Test fun round8_minshawi_salawat() {
     composeTestRule.setContent { MyApplicationTheme {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Surface { com.example.ui.screens.MinshawiSalawatScreen({}) }
+        Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
+          com.example.ui.screens.MinshawiSalawatBlock()
+        } }
       }
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round8-minshawi.png")
+  }
+  @Test fun round9_widgets_screen() {
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+          com.example.ui.screens.WidgetInfoScreen({})
+        } }
+      }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round9-widgets.png")
   }
   @Test fun round8_tasbih_medallion() {
     composeTestRule.setContent { MyApplicationTheme {
