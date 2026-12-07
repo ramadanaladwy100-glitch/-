@@ -453,4 +453,27 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round7-feature-grid.png")
   }
+  @Test fun round8_minshawi_salawat() {
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Surface { com.example.ui.screens.MinshawiSalawatScreen({}) }
+      }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round8-minshawi.png")
+  }
+  @Test fun round8_tasbih_medallion() {
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+          com.example.ui.components.InteractiveTasbeehWidget(
+            currentCount = 7,
+            preset = com.example.data.model.TasbeehPreset("s1", "سبحان الله وبحمده", "من أذكار الصباح والمساء"),
+            onTap = {},
+            onReset = {}
+          )
+        } }
+      }
+    } }
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round8-tasbih.png")
+  }
 }

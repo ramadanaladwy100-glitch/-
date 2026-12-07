@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
  */
 class AmiriMushafManager(private val context: Context) {
 
-    private val pdfUrl = "http://mc.dlib.nyu.edu/files/books/princeton_aco000786/princeton_aco000786_lo.pdf"
+    private val pdfUrl = "https://mc.dlib.nyu.edu/files/books/princeton_aco000786/princeton_aco000786_lo.pdf"
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
