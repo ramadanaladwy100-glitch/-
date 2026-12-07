@@ -464,9 +464,7 @@ class GreetingScreenshotTest {
   @Test fun round9_widgets_screen() {
     composeTestRule.setContent { MyApplicationTheme {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-          com.example.ui.screens.WidgetInfoScreen({})
-        } }
+        Surface { com.example.ui.screens.WidgetInfoScreen({}) }
       }
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round9-widgets.png")
