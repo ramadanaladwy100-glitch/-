@@ -453,15 +453,13 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round7-feature-grid.png")
   }
-  @Test fun round8_minshawi_salawat() {
+  @Test fun round8_salawat_screen() {
     composeTestRule.setContent { MyApplicationTheme {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-          com.example.ui.screens.MinshawiSalawatBlock()
-        } }
+        Surface { com.example.ui.screens.SalawatScreen({}) }
       }
     } }
-    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round8-minshawi.png")
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/round8-salawat.png")
   }
   @Test fun round9_widgets_screen() {
     composeTestRule.setContent { MyApplicationTheme {
