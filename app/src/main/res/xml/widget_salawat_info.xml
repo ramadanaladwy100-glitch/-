@@ -5,7 +5,7 @@
     android:minWidth="110dp"
     android:minHeight="140dp"
     android:previewLayout="@layout/widget_salawat"
-    android:resizeMode="x|y"
+    android:resizeMode="horizontal|vertical"
     android:targetCellWidth="2"
     android:targetCellHeight="2"
     android:widgetCategory="home_screen" />
