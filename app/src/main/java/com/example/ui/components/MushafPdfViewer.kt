@@ -974,27 +974,6 @@ private fun MushafPdfPager(
             title = { Text("المزيد", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("الوضع الليلي")
-                        Switch(
-                            checked = nightMode,
-                            onCheckedChange = { nightMode = it; prefs.edit().putBoolean("night_mode", it).apply() },
-                            colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary),
-                            modifier = Modifier.testTag("mushaf_night_switch")
-                        )
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("حجم الصفحة ${(baseScale * 100).toInt()}٪")
-                        Row {
-                            IconButton(onClick = { setBaseScale(baseScale - 0.1f) }, modifier = Modifier.testTag("mushaf_zoom_out")) {
-                                Icon(Icons.Default.ZoomOut, contentDescription = "تصغير الصفحة", tint = MaterialTheme.colorScheme.primary)
-                            }
-                            IconButton(onClick = { setBaseScale(baseScale + 0.1f) }, modifier = Modifier.testTag("mushaf_zoom_in")) {
-                                Icon(Icons.Default.ZoomIn, contentDescription = "تكبير الصفحة", tint = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                    }
-                    HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
                     when (val st = pdfState) {
                         is com.example.data.mushaf.MushafState.NotDownloaded -> TextButton(
                             onClick = { pdfManager.download() },
@@ -1052,6 +1031,27 @@ private fun MushafPdfPager(
                             onClick = { pdfManager.download() },
                             modifier = Modifier.fillMaxWidth().testTag("mushaf_pdf_retry")
                         ) { Text("تعذر التنزيل: ${st.message} — جرّب تاني", color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+                    }
+                    HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("الوضع الليلي")
+                        Switch(
+                            checked = nightMode,
+                            onCheckedChange = { nightMode = it; prefs.edit().putBoolean("night_mode", it).apply() },
+                            colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary),
+                            modifier = Modifier.testTag("mushaf_night_switch")
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("حجم الصفحة ${(baseScale * 100).toInt()}٪")
+                        Row {
+                            IconButton(onClick = { setBaseScale(baseScale - 0.1f) }, modifier = Modifier.testTag("mushaf_zoom_out")) {
+                                Icon(Icons.Default.ZoomOut, contentDescription = "تصغير الصفحة", tint = MaterialTheme.colorScheme.primary)
+                            }
+                            IconButton(onClick = { setBaseScale(baseScale + 0.1f) }, modifier = Modifier.testTag("mushaf_zoom_in")) {
+                                Icon(Icons.Default.ZoomIn, contentDescription = "تكبير الصفحة", tint = MaterialTheme.colorScheme.primary)
+                            }
+                        }
                     }
                     if (onSwitchToText != null) {
                         HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
