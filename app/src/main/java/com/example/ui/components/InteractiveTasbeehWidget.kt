@@ -340,64 +340,17 @@ fun InteractiveTasbeehWidget(
                 }
             }
 
-            // الزرار الدائري الكبير
-            val pressInteraction = remember { MutableInteractionSource() }
-            val isPressed by pressInteraction.collectIsPressedAsState()
-            val btnScale by animateFloatAsState(
-                targetValue = if (isPressed) 0.93f else 1f,
-                label = "tasbeehBtnScale"
-            )
-            Box(
-                modifier = Modifier
-                    .size(190.dp)
-                    .graphicsLayer {
-                        scaleX = btnScale
-                        scaleY = btnScale
-                    }
-                    .shadow(14.dp, CircleShape)
-                    .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(theme.beadSheen, theme.bead, theme.string)))
-                    .clickable(
-                        interactionSource = pressInteraction,
-                        indication = null
-                    ) {
-                        tick()
-                        onTap()
-                    }
-                    .testTag("tasbeeh_counter_btn"),
-                contentAlignment = Alignment.Center
+            // زرار الميدالية (نفس شكل الصلاة على النبي) حواليها سبحة بتلف مع كل دوسة
+            MedallionTapButton(
+                diameter = 190.dp,
+                beadCount = 33,
+                centreText = "\u2066$currentCount\u2069",
+                centreSubText = "سبّح",
+                progress = lcdFrac,
+                modifier = Modifier.testTag("tasbeeh_counter_btn")
             ) {
-                Canvas(modifier = Modifier.fillMaxSize().padding(9.dp)) {
-                    drawArc(
-                        color = Color.White.copy(alpha = 0.16f),
-                        startAngle = -90f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        style = Stroke(width = 9.dp.toPx())
-                    )
-                    if (lcdFrac > 0f) {
-                        drawArc(
-                            color = GoldAccent,
-                            startAngle = -90f,
-                            sweepAngle = 360f * lcdFrac.coerceIn(0f, 1f),
-                            useCenter = false,
-                            style = Stroke(width = 9.dp.toPx())
-                        )
-                    }
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = "سبّح",
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White
-                    )
-                    Text(
-                        text = "اضغط هنا",
-                        fontSize = 11.sp,
-                        color = Color.White.copy(alpha = 0.8f)
-                    )
-                }
+                tick()
+                onTap()
             }
 
             // نوع صوت النقرة

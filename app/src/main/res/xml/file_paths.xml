@@ -2,4 +2,5 @@
 <paths>
     <files-path name="recordings" path="recordings/" />
     <cache-path name="rec_preview" path="rec_preview/" />
+    <files-path name="app_files" path="." />
 </paths>

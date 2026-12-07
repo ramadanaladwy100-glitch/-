@@ -1,6 +1,12 @@
 package com.example.data.mushaf
 
+import android.content.ContentValues
 import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import androidx.core.content.FileProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +50,39 @@ class MushafPdfManager(private val context: Context) {
     fun cancelDownload() {
         cancelRequested = true
     }
+
+    /** ينسخ ملف المصحف لمجلد التنزيلات في الموبايل ويرجع المسار اللي يظهر للمستخدم. */
+    fun saveToDownloads(): String {
+        val src = pdfFile()
+        if (!src.exists() || src.length() < 1_000_000) throw java.io.IOException("الملف مش موجود")
+        val name = "Tarteeli-Mushaf-Madinah.pdf"
+        if (Build.VERSION.SDK_INT >= 29) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Tarteeli")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw java.io.IOException("مقدرتش أعمل الملف")
+            resolver.openOutputStream(uri)?.use { out -> src.inputStream().use { it.copyTo(out) } }
+                ?: throw java.io.IOException("مقدرتش أكتب الملف")
+            values.clear()
+            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+            return "Download/Tarteeli/$name"
+        }
+        @Suppress("DEPRECATION")
+        val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        val out = File(dir, name)
+        src.inputStream().use { i -> out.outputStream().use { o -> i.copyTo(o) } }
+        return out.absolutePath
+    }
+
+    /** مشاركة الملف نفسه مع أي تطبيق تاني (واتساب، درايف، قارئ PDF). */
+    fun shareUri(): Uri =
+        FileProvider.getUriForFile(context, context.packageName + ".fileprovider", pdfFile())
 
     fun deleteDownload() {
         cancelRequested = true

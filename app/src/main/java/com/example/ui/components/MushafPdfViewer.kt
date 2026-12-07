@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.runtime.*
@@ -123,6 +124,7 @@ fun MushafPdfViewer(
     // مصحف المدينة النبوية (SVG من مجمع الملك فهد): تُنزَّل الصفحات عند الحاجة وتُحفظ
     Box(modifier = modifier.fillMaxSize()) {
         MushafPdfPager(
+            pdfManager = manager,
             onSwitchToText = onSwitchToText,
             onDownloadSurah = onDownloadSurah,
             localSurahPath = localSurahPath,
@@ -207,6 +209,7 @@ private fun MushafDownloadPrompt(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MushafPdfPager(
+    pdfManager: com.example.data.mushaf.MushafPdfManager,
     onSwitchToText: (() -> Unit)? = null,
     onDownloadSurah: ((String, Int) -> Unit)? = null,
     localSurahPath: ((String, Int) -> String?)? = null,
@@ -215,6 +218,8 @@ private fun MushafPdfPager(
     onPageChange: ((Int) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val pdfState by pdfManager.state.collectAsState()
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     val svgPages = remember { com.example.data.mushaf.MadinahSvgPages(context) }
     val pageCount = com.example.data.mushaf.MadinahSvgPages.PAGES
@@ -977,6 +982,65 @@ private fun MushafPdfPager(
                                 Icon(Icons.Default.ZoomIn, contentDescription = "تكبير الصفحة", tint = MaterialTheme.colorScheme.primary)
                             }
                         }
+                    }
+                    HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
+                    when (val st = pdfState) {
+                        is com.example.data.mushaf.MushafState.NotDownloaded -> TextButton(
+                            onClick = { pdfManager.download() },
+                            modifier = Modifier.fillMaxWidth().testTag("mushaf_pdf_download")
+                        ) {
+                            Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(6.dp))
+                            Text("تنزيل المصحف كامل PDF (٦٣ ميجا)", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                        }
+                        is com.example.data.mushaf.MushafState.Downloading -> Column(Modifier.fillMaxWidth()) {
+                            Text("جارٍ تنزيل المصحف PDF… ${(st.progress * 100).toInt()}%", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            LinearProgressIndicator(progress = { st.progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
+                            TextButton(onClick = { pdfManager.cancelDownload() }) { Text("إيقاف مؤقت", color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+                        }
+                        is com.example.data.mushaf.MushafState.Ready -> Column(Modifier.fillMaxWidth()) {
+                            Text("نسخة PDF جاهزة على الجهاز (٦٣ ميجا)", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            TextButton(
+                                onClick = {
+                                    scope.launch {
+                                        val msg = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                            try { "اتحفظ في " + pdfManager.saveToDownloads() }
+                                            catch (e: Exception) { "مقدرتش أحفظ الملف: ${e.message}" }
+                                        }
+                                        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().testTag("mushaf_pdf_save")
+                            ) {
+                                Icon(Icons.Default.Download, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(6.dp))
+                                Text("حفظ نسخة PDF في التنزيلات", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                            }
+                            TextButton(
+                                onClick = {
+                                    try {
+                                        val uri = pdfManager.shareUri()
+                                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                            type = "application/pdf"
+                                            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        context.startActivity(android.content.Intent.createChooser(send, "مشاركة المصحف"))
+                                    } catch (e: Exception) {
+                                        android.widget.Toast.makeText(context, "مقدرتش أشارك الملف", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().testTag("mushaf_pdf_share")
+                            ) {
+                                Icon(Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(6.dp))
+                                Text("مشاركة ملف المصحف", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        is com.example.data.mushaf.MushafState.Failed -> TextButton(
+                            onClick = { pdfManager.download() },
+                            modifier = Modifier.fillMaxWidth().testTag("mushaf_pdf_retry")
+                        ) { Text("تعذر التنزيل: ${st.message} — جرّب تاني", color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                     }
                     if (onSwitchToText != null) {
                         HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
