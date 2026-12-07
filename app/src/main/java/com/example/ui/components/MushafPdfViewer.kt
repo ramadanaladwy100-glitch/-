@@ -219,6 +219,17 @@ private fun MushafPdfPager(
 ) {
     val context = LocalContext.current
     val pdfState by pdfManager.state.collectAsState()
+    // نسخة المصحف: المدينة (افتراضي) أو الأميري المصري
+    val amiri = remember { com.example.data.mushaf.AmiriMushafManager(context) }
+    var edition by remember { mutableStateOf(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("mushaf_edition", "madinah") ?: "madinah") }
+    fun setEdition(e: String) {
+        edition = e
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("mushaf_edition", e).apply()
+    }
+    if (edition == "amiri") {
+        AmiriMushafView(manager = amiri, onSwitchToMadinah = { setEdition("madinah") })
+        return
+    }
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     val svgPages = remember { com.example.data.mushaf.MadinahSvgPages(context) }
     val pageCount = com.example.data.mushaf.MadinahSvgPages.PAGES
@@ -606,6 +617,7 @@ private fun MushafPdfPager(
                                 context.startActivity(Intent.createChooser(send, "مشاركة الصفحة"))
                             } catch (_: Exception) {}
                         },
+                        Triple("الأميري", Icons.Default.MenuBook) { setEdition("amiri") },
                         Triple("المزيد", Icons.Default.MoreHoriz) { showMoreDialog = true }
                     )
                     cells.chunked(3).forEach { row ->
