@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import com.example.data.notifications.SalawatPrefs
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -44,7 +45,27 @@ class SalawatClipManager(private val context: Context) {
     val statuses: StateFlow<Map<String, SalawatDownloadStatus>> = _statuses.asStateFlow()
 
     init {
+        purgeRemovedRecordings()
         registerOrphanDownloads()
+    }
+
+    /**
+     * تسجيلات اتشالت من الكتالوج نهائيًا (النقشبندي الكامل وابتهال صلوا على النبي):
+     * بنمسح الملف المنزّل من مساحة التطبيق ونشيل اختياره من القائمة، ولو كان هو صوت التذكير
+     * المختار بنرجّعه لعشوائي بدل ما يفضل معلّق على مقطع مش موجود.
+     */
+    private fun purgeRemovedRecordings() {
+        val removed = SalawatProvider.REMOVED_IDS.map { clipIdFor(it) }.toSet()
+        for (itemId in SalawatProvider.REMOVED_IDS) {
+            for (f in listOf(localFile(itemId), File(dir(), "dl_$itemId.mp3.part"))) {
+                try { if (f.exists()) f.delete() } catch (_: Exception) {}
+            }
+            _statuses.value = _statuses.value - itemId
+        }
+        val kept = _clips.value.filterNot { it.id in removed }
+        if (kept.size != _clips.value.size) saveClips(kept)
+        val sel = SalawatPrefs.clipId(context)
+        if (sel in removed) SalawatPrefs.setClipId(context, SalawatPrefs.CLIP_RANDOM)
     }
 
     private fun dir(): File = File(context.filesDir, "salawat_clips").apply { mkdirs() }
