@@ -5,6 +5,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,6 +53,7 @@ fun SalawatSettingsCard() {
     var phrases by remember { mutableStateOf(SalawatPrefs.selectedPhrases(ctx)) }
     var clipSel by remember { mutableStateOf(SalawatPrefs.clipId(ctx)) }
     var expanded by remember { mutableStateOf(false) }
+    var pickerOpen by remember { mutableStateOf(false) }
     var diagText by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -91,6 +94,13 @@ fun SalawatSettingsCard() {
 
     fun previewBuiltin(index: Int) = playPreview("builtin:$index") { mp ->
         val afd = ctx.resources.openRawResourceFd(SalawatScheduler.CLIP_RES[index])
+        mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+        afd.close()
+        mp.prepare()
+    }
+
+    fun previewRes(id: String, resId: Int) = playPreview(id) { mp ->
+        val afd = ctx.resources.openRawResourceFd(resId)
         mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
         afd.close()
         mp.prepare()
@@ -174,6 +184,85 @@ fun SalawatSettingsCard() {
                     label = { Text(label) }
                 )
             }
+        }
+
+        // صوت التذكير نفسه: تسجيل مدمج، أو مقطع منشاوي، أو تسجيل من الموبايل
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("صوت التذكير", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(
+                    SalawatScheduler.titleForSelection(clipSel),
+                    fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            TextButton(
+                onClick = { pickerOpen = true },
+                modifier = Modifier.testTag("salawat_sound_pick")
+            ) { Text("اختار التسجيل", color = MaterialTheme.colorScheme.primary) }
+        }
+        if (pickerOpen) {
+            AlertDialog(
+                onDismissRequest = { pickerOpen = false; stopPreview() },
+                confirmButton = {
+                    TextButton(onClick = { pickerOpen = false; stopPreview() }) { Text("تم") }
+                },
+                title = { Text("صوت تذكير الصلاة على النبي", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) },
+                text = {
+                    Column(
+                        Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        SalawatClipRow(
+                            title = "عشوائي — تسجيل مختلف كل مرة",
+                            subtitle = null,
+                            selected = clipSel == SalawatPrefs.CLIP_RANDOM,
+                            isPlaying = false,
+                            onSelect = { clipSel = SalawatPrefs.CLIP_RANDOM; SalawatPrefs.setClipId(ctx, SalawatPrefs.CLIP_RANDOM); apply(true); pickerOpen = false },
+                            onPreview = null,
+                            onDelete = null,
+                            tag = "salawat_sound_random"
+                        )
+                        SalawatScheduler.CLIP_NAMES.forEachIndexed { idx, name ->
+                            val id = "builtin:$idx"
+                            SalawatClipRow(
+                                title = name,
+                                subtitle = "تسجيل مدمج",
+                                selected = clipSel == id,
+                                isPlaying = playingId == id,
+                                onSelect = { clipSel = id; SalawatPrefs.setClipId(ctx, id); apply(true); pickerOpen = false },
+                                onPreview = { if (playingId == id) stopPreview() else previewRes(id, SalawatScheduler.CLIP_RES[idx]) },
+                                onDelete = null,
+                                tag = "salawat_sound_builtin_$idx"
+                            )
+                        }
+                        SalawatScheduler.MINSHAWI_NAMES.forEachIndexed { idx, name ->
+                            val id = "minshawi:$idx"
+                            SalawatClipRow(
+                                title = name,
+                                subtitle = "بصوت الشيخ محمد صديق المنشاوي",
+                                selected = clipSel == id,
+                                isPlaying = playingId == id,
+                                onSelect = { clipSel = id; SalawatPrefs.setClipId(ctx, id); apply(true); pickerOpen = false },
+                                onPreview = { if (playingId == id) stopPreview() else previewRes(id, SalawatScheduler.MINSHAWI_RES[idx]) },
+                                onDelete = null,
+                                tag = "salawat_sound_minshawi_$idx"
+                            )
+                        }
+                        customClips.forEach { clip ->
+                            SalawatClipRow(
+                                title = clip.title,
+                                subtitle = "من الموبايل",
+                                selected = clipSel == clip.id,
+                                isPlaying = playingId == clip.id,
+                                onSelect = { clipSel = clip.id; SalawatPrefs.setClipId(ctx, clip.id); apply(true); pickerOpen = false },
+                                onPreview = { if (playingId == clip.id) stopPreview() else previewFile(clip.id, clip.path) },
+                                onDelete = null,
+                                tag = "salawat_sound_file_" + clip.id
+                            )
+                        }
+                    }
+                }
+            )
         }
 
         var showNotif by remember { mutableStateOf(SalawatPrefs.showNotification(ctx)) }
@@ -294,6 +383,19 @@ fun SalawatSettingsCard() {
                         onPreview = { if (playingId == id) stopPreview() else previewBuiltin(idx) },
                         onDelete = null,
                         tag = "salawat_clip_builtin_$idx"
+                    )
+                }
+                SalawatScheduler.MINSHAWI_NAMES.forEachIndexed { idx, name ->
+                    val id = "minshawi:$idx"
+                    SalawatClipRow(
+                        title = name,
+                        subtitle = "تسجيل مدمج — المنشاوي",
+                        selected = clipSel == id,
+                        isPlaying = playingId == id,
+                        onSelect = { clipSel = id; SalawatPrefs.setClipId(ctx, id); apply() },
+                        onPreview = { if (playingId == id) stopPreview() else previewRes(id, SalawatScheduler.MINSHAWI_RES[idx]) },
+                        onDelete = null,
+                        tag = "salawat_clip_minshawi_$idx"
                     )
                 }
                 customClips.forEach { clip ->

@@ -60,9 +60,46 @@ object SalawatScheduler {
     )
     const val CH_CUSTOM = "salawat_custom_v1"
     const val CH_FG = "salawat_fg_v1"
-    fun clipChannel(i: Int) = "salawat_clip${CLIP_RAW[i]}_v3"
-    fun clipUri(context: Context, i: Int): android.net.Uri =
-        android.net.Uri.parse("android.resource://${context.packageName}/raw/salawat_${CLIP_RAW[i]}")
+    // مقاطع المنشاوي المضمّنة — بتظهر في اختيار صوت التذكير زي الباقي
+    val MINSHAWI_RES = listOf(
+        com.example.R.raw.minshawi_salawat_1,
+        com.example.R.raw.minshawi_salawat_2,
+        com.example.R.raw.minshawi_salawat_3,
+        com.example.R.raw.minshawi_salawat_4,
+        com.example.R.raw.minshawi_salawat_5
+    )
+    val MINSHAWI_NAMES = listOf(
+        "المنشاوي — مقطع ١ (٣٢ ثانية)",
+        "المنشاوي — مقطع ٢ (١٢ ثانية)",
+        "المنشاوي — مقطع ٣ (١١ ثانية)",
+        "المنشاوي — مقطع ٤ (١٠ ثواني)",
+        "المنشاوي — مقطع ٥ (١٣ ثانية)"
+    )
+
+    /** رقم المورد للتسجيل المختار: "builtin:<i>" أو "minshawi:<i>"، أو null لو ملف/عشوائي */
+    fun resForSelection(selection: String): Int? = when {
+        selection.startsWith("builtin:") -> selection.removePrefix("builtin:").toIntOrNull()?.let { CLIP_RES.getOrNull(it) }
+        selection.startsWith("minshawi:") -> selection.removePrefix("minshawi:").toIntOrNull()?.let { MINSHAWI_RES.getOrNull(it) }
+        else -> null
+    }
+
+    /** عنوان التسجيل المختار للعرض */
+    fun titleForSelection(selection: String): String = when {
+        selection.startsWith("builtin:") -> selection.removePrefix("builtin:").toIntOrNull()?.let { CLIP_NAMES.getOrNull(it) } ?: "تسجيل مدمج"
+        selection.startsWith("minshawi:") -> selection.removePrefix("minshawi:").toIntOrNull()?.let { MINSHAWI_NAMES.getOrNull(it) } ?: "المنشاوي"
+        selection == SalawatPrefs.CLIP_RANDOM -> "عشوائي — تسجيل مختلف كل مرة"
+        else -> "تسجيل من الموبايل"
+    }
+
+    /**
+     * قناة إشعار مستقلة لكل تسجيل مختار: قنوات أندرويد ٨+ بتجمّد الصوت بعد أول إنشاء،
+     * فأي تغيير في الصوت لازم قناة برقم جديد وإلا الاختيار بيتجاهل بصمت.
+     */
+    fun soundChannel(selection: String) = "salawat_snd_" + selection.replace(':', '_').replace('.', '_') + "_v1"
+
+    /** رابط المورد بالرقم مش بالاسم: الأسماء بتتغيّر وقت ضغط الموارد فالرابط الاسمي مابيتحلّش */
+    fun clipUri(context: Context, resId: Int): android.net.Uri =
+        android.net.Uri.parse("android.resource://${context.packageName}/$resId")
 
     fun channelFor(mode: Int) = when (mode) {
         SalawatPrefs.SOUND_VIBRATE -> CH_VIBRATE
@@ -75,16 +112,19 @@ object SalawatScheduler {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.deleteNotificationChannel(CH_DEFAULT)
         for (n in 1..8) nm.deleteNotificationChannel("salawat_clip${n}_v2")
+        for (raw in CLIP_RAW) nm.deleteNotificationChannel("salawat_clip${raw}_v3")
         val attrs = android.media.AudioAttributes.Builder()
             .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
             .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
-        for (i in CLIP_RES.indices) {
-            if (nm.getNotificationChannel(clipChannel(i)) == null) {
+        val sounds = CLIP_RES.indices.map { "builtin:$it" to CLIP_RES[it] } +
+            MINSHAWI_RES.indices.map { "minshawi:$it" to MINSHAWI_RES[it] }
+        for ((sel, resId) in sounds) {
+            if (nm.getNotificationChannel(soundChannel(sel)) == null) {
                 nm.createNotificationChannel(
-                    NotificationChannel(clipChannel(i), "الصلاة على النبي (بصوت ${i + 1})", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    NotificationChannel(soundChannel(sel), "الصلاة على النبي — " + titleForSelection(sel), NotificationManager.IMPORTANCE_DEFAULT).apply {
                         description = "تذكير دوري بالصلاة على النبي ﷺ مع تسجيل صوتي"
-                        setSound(clipUri(context, i), attrs)
+                        setSound(clipUri(context, resId), attrs)
                     }
                 )
             }

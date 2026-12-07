@@ -34,13 +34,14 @@ class SalawatReceiver : BroadcastReceiver() {
             val customClip = if (selection.startsWith("file:")) {
                 SalawatClipManager.loadClips(context).firstOrNull { it.id == selection }
             } else null
-            val clip = when {
-                selection.startsWith("builtin:") ->
-                    selection.removePrefix("builtin:").toIntOrNull()?.takeIf { it in SalawatScheduler.CLIP_RES.indices } ?: (0 until SalawatScheduler.CLIP_RES.size).random()
-                else -> (0 until SalawatScheduler.CLIP_RES.size).random()
-            }
+            // كل التسجيلات المدمجة القابلة للاختيار: القديمة + مقاطع المنشاوي
+            val allBundled = SalawatScheduler.CLIP_RES.indices.map { "builtin:$it" } +
+                SalawatScheduler.MINSHAWI_RES.indices.map { "minshawi:$it" }
+            val chosenRes = SalawatScheduler.resForSelection(selection)
+            val effectiveSelection = if (chosenRes != null) selection else allBundled.random()
+            val clipRes = SalawatScheduler.resForSelection(effectiveSelection) ?: SalawatScheduler.CLIP_RES[0]
             val playAudio = mode == SalawatPrefs.SOUND_DEFAULT
-            SalawatDiag.record(context, "clip", "المختار=$selection، " + (if (customClip != null) "ملف: ${customClip.path} (${java.io.File(customClip.path).length()} بايت)" else "مدمج رقم $clip"))
+            SalawatDiag.record(context, "clip", "المختار=$selection، " + (if (customClip != null) "ملف: ${customClip.path} (${java.io.File(customClip.path).length()} بايت)" else "مدمج: $effectiveSelection"))
             // الصوت دايماً من خدمة مقدمة على قناة المنبه؛ الإشعار نفسه صامت حتى لا يتكرر الصوت
             val channelId = when (mode) {
                 SalawatPrefs.SOUND_VIBRATE -> SalawatScheduler.CH_VIBRATE
@@ -53,7 +54,7 @@ class SalawatReceiver : BroadcastReceiver() {
             if (playAudio) {
                 started = try {
                     if (customClip != null) SalawatPlayerService.start(context, phrase, path = customClip.path)
-                    else SalawatPlayerService.start(context, phrase, res = SalawatScheduler.CLIP_RES[clip])
+                    else SalawatPlayerService.start(context, phrase, res = clipRes)
                 } catch (_: Exception) {
                     false
                 }
@@ -62,7 +63,7 @@ class SalawatReceiver : BroadcastReceiver() {
                 SalawatDiag.record(context, "service_start", "لم يُطلب (وضع بدون صوت)")
             }
             val ringFromNotification = playAudio && !started
-            val notifChannel = if (ringFromNotification) SalawatScheduler.clipChannel(clip) else channelId
+            val notifChannel = if (ringFromNotification) SalawatScheduler.soundChannel(effectiveSelection) else channelId
             val b = NotificationCompat.Builder(context, notifChannel)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(phrase)
