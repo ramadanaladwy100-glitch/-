@@ -218,7 +218,6 @@ private fun MushafPdfPager(
     onPageChange: ((Int) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val pdfState by pdfManager.state.collectAsState()
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     val svgPages = remember { com.example.data.mushaf.MadinahSvgPages(context) }
