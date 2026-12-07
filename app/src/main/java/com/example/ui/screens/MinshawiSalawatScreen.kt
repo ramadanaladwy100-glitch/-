@@ -26,16 +26,14 @@ import kotlinx.coroutines.delay
 
 private data class Clip(val res: Int, val title: String, val seconds: Int)
 
-// مقاطع المنشاوي موقوفة مؤقتًا لحد ما ملكية التسجيل تتأكد (حقوق تسجيلات ما قبل ١٩٧٢ في أمريكا).
-// لما تتأكد: رجّع الملفات لـ app/src/main/res/raw/minshawi_salawat_1..5.mp3 وفك التعليق عن القايمة دي.
-// private val CLIPS = listOf(
-//     Clip(R.raw.minshawi_salawat_1, "الصلاة على النبي — ١", 32),
-//     Clip(R.raw.minshawi_salawat_2, "الصلاة على النبي — ٢", 12),
-//     Clip(R.raw.minshawi_salawat_3, "الصلاة على النبي — ٣", 11),
-//     Clip(R.raw.minshawi_salawat_4, "الصلاة على النبي — ٤", 10),
-//     Clip(R.raw.minshawi_salawat_5, "الصلاة على النبي — ٥", 13)
-// )
-private val CLIPS: List<Clip> = emptyList()
+// تسجيلات المنشاوي المضمّنة. لو وصل طلب من صاحب حق، الملفات دي بتتشال والبلوك بيرجع فاضي تلقائيًا.
+private val CLIPS = listOf(
+    Clip(R.raw.minshawi_salawat_1, "الصلاة على النبي — ١", 32),
+    Clip(R.raw.minshawi_salawat_2, "الصلاة على النبي — ٢", 12),
+    Clip(R.raw.minshawi_salawat_3, "الصلاة على النبي — ٣", 11),
+    Clip(R.raw.minshawi_salawat_4, "الصلاة على النبي — ٤", 10),
+    Clip(R.raw.minshawi_salawat_5, "الصلاة على النبي — ٥", 13)
+)
 
 /**
  * مقاطع الصلاة على النبي بصوت الشيخ محمد صديق المنشاوي (تسجيلات الخمسينيات والستينيات).
