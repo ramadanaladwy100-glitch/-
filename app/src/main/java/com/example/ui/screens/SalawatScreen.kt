@@ -40,6 +40,10 @@ fun SalawatScreen(onBack: () -> Unit) {
         Column(
             Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState()).padding(12.dp)
         ) {
+            com.example.ui.components.SalawatMedallionButton(
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+            Spacer(Modifier.height(14.dp))
             MinshawiSalawatBlock()
             Spacer(Modifier.height(10.dp))
             com.example.ui.components.SalawatSettingsCard()
