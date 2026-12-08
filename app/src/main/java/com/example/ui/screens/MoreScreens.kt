@@ -161,7 +161,8 @@ fun PrayerTrackerScreen(onBack: () -> Unit) {
 fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
     val khatmat by viewModel.khatmat.collectAsState()
     val ctx = LocalContext.current
-    val active = khatmat.firstOrNull { !it.isCompleted }
+    // الختمة اللي بتتعرض: الشغّالة، أو آخر ختمة خلصت (عشان شاشة النهاية تفضل ظاهرة لحد ما يختار)
+    val active = khatmat.firstOrNull { !it.isCompleted } ?: khatmat.firstOrNull()
     var refresh by remember { mutableIntStateOf(0) }
     val doneDays = remember(active?.id, refresh, active?.isCompleted) {
         active?.let { k ->

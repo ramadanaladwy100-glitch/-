@@ -12,6 +12,7 @@ import com.example.ui.screens.WirdScreen
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.TarteeliViewModel
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -59,7 +60,13 @@ class KhatmaShotsTest {
     }
 
     @Test fun khatma_start() {
-        com.example.data.quran.QuranSurahTextProvider.init(app())
+        val a = app()
+        com.example.data.quran.QuranSurahTextProvider.init(a)
+        // شاشة البداية لازم تكون من غير أي ختمة محفوظة
+        runBlocking {
+            val dao = com.example.data.local.TarteeliDatabase.getDatabase(a).tarteeliDao()
+            dao.getAllKhatmat().first().forEach { dao.deleteKhatma(it) }
+        }
         render()
         shoot("khatma-start.png")
     }
