@@ -7,12 +7,12 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,11 +29,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -46,6 +44,8 @@ import com.example.data.model.TasbeehPreset
 import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
+import kotlin.math.ceil
+import kotlin.math.sin
 
 private data class TasbeehTheme(
     val bead: Color,
@@ -60,15 +60,7 @@ private val TASBEEH_THEMES = listOf(
     TasbeehTheme(Color(0xFF242424), Color(0xFF6E6E6E), Color(0xFF9C9C9C), Color(0xFFFBF5E9), GoldAccent, Color(0xFF1A1A1A)),
     TasbeehTheme(Color(0xFF0E5C46), Color(0xFF4FA488), Color(0xFF8FB8AA), Color(0xFFF3F9F5), EmeraldPrimary, Color(0xFF0B3D2E)),
     TasbeehTheme(Color(0xFF6B4A2B), Color(0xFFA9805A), Color(0xFFC4AE94), Color(0xFFFAF3EA), Color(0xFF8A6D3B), Color(0xFF4A3318)),
-    TasbeehTheme(Color(0xFF3E2C5A), Color(0xFF7A639E), Color(0xFFB4A6CC), Color(0xFFF7F3FB), Color(0xFF6A5390), Color(0xFF2E2145)),
-    // أزرق ليلي
-    TasbeehTheme(Color(0xFF12233D), Color(0xFF3C5C86), Color(0xFF8FA9C9), Color(0xFFEFF4FB), Color(0xFF4E79B0), Color(0xFF0A1626)),
-    // وردي هادي
-    TasbeehTheme(Color(0xFF6E2A3A), Color(0xFFB06A7A), Color(0xFFD6AAB4), Color(0xFFFDF2F4), Color(0xFFB0566A), Color(0xFF4A1B26)),
-    // أخضر بحري
-    TasbeehTheme(Color(0xFF0C3B47), Color(0xFF3E8593), Color(0xFF9AC3CB), Color(0xFFF0F8FA), Color(0xFF2E7C8A), Color(0xFF08262E)),
-    // رملي فاتح
-    TasbeehTheme(Color(0xFF7A6238), Color(0xFFB99E6A), Color(0xFFDCC9A6), Color(0xFFFDF8EE), Color(0xFF8A6D3B), Color(0xFF54421F))
+    TasbeehTheme(Color(0xFF3E2C5A), Color(0xFF7A639E), Color(0xFFB4A6CC), Color(0xFFF7F3FB), Color(0xFF6A5390), Color(0xFF2E2145))
 )
 
 @Composable
@@ -88,15 +80,18 @@ fun InteractiveTasbeehWidget(
     var soundOn by remember { mutableStateOf(prefs.getBoolean("sound_on", true)) }
     var vibrateOn by remember { mutableStateOf(prefs.getBoolean("vibrate_on", true)) }
     var target by remember(preset.id) { mutableIntStateOf(prefs.getInt("target_" + preset.id, preset.defaultTarget)) }
-    val dayKey = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) }
-    var todayCount by remember { mutableIntStateOf(prefs.getInt("day_$dayKey", 0)) }
-    var totalCount by remember { mutableIntStateOf(prefs.getInt("total_all", 0)) }
-    var soundStyle by remember { mutableIntStateOf(prefs.getInt("sound_style", 0)) }
     var showTargetDialog by remember { mutableStateOf(false) }
 
     val theme = TASBEEH_THEMES[themeIdx]
     val rounds = if (target > 0) currentCount / target + 1 else 1
     val presetIndex = presets.indexOfFirst { it.id == preset.id }.let { if (it < 0) 0 else it }
+
+    // Beads slide one bead per tap
+    val beadPhase by animateFloatAsState(
+        targetValue = currentCount.toFloat(),
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 300f),
+        label = "beadPhase"
+    )
 
     fun tick() {
         if (vibrateOn) {
@@ -113,21 +108,9 @@ fun InteractiveTasbeehWidget(
         }
         if (soundOn) {
             try {
-                val tone = when (soundStyle) {
-                    1 -> ToneGenerator.TONE_PROP_BEEP
-                    2 -> ToneGenerator.TONE_PROP_BEEP2
-                    else -> ToneGenerator.TONE_PROP_ACK
-                }
-                ToneGenerator(AudioManager.STREAM_MUSIC, 55).startTone(tone, if (soundStyle == 0) 40 else 90)
+                ToneGenerator(AudioManager.STREAM_MUSIC, 55).startTone(ToneGenerator.TONE_PROP_ACK, 40)
             } catch (_: Exception) {}
         }
-        // عدّاد اليوم والإجمالي
-        todayCount += 1
-        totalCount += 1
-        prefs.edit()
-            .putInt("day_$dayKey", todayCount)
-            .putInt("total_all", totalCount)
-            .apply()
     }
 
     Card(
@@ -240,158 +223,89 @@ fun InteractiveTasbeehWidget(
                 )
             }
 
-            // شاشة LCD زي السبحات الإلكترونية
-            val lcdFrac = if (target > 0) (currentCount % target).toFloat() / target else 0f
-            Box(
+            // Big counter  count / target  + rounds
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "\u2066$currentCount / $target\u2069",
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        color = theme.counter
+                    ),
+                    modifier = Modifier.testTag("tasbeeh_counter_text")
+                )
+                Text(
+                    text = "الجولات: $rounds",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
+
+            // Sliding bead string — tap anywhere on it to count
+            Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF07130E))
-                    .border(2.dp, theme.cardBorder, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                    .height(92.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        tick()
+                        onTap()
+                    }
+                    .testTag("tasbeeh_counter_btn")
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "العداد",
-                        fontSize = 10.sp,
-                        letterSpacing = 3.sp,
-                        color = Color(0xFF2F7A57),
-                        fontWeight = FontWeight.Bold
-                    )
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = "\u2066$currentCount\u2069",
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 48.sp,
-                            letterSpacing = 3.sp,
-                            color = Color(0xFF5CF2A0),
-                            modifier = Modifier.testTag("tasbeeh_counter_text")
-                        )
-                        Text(
-                            text = " / $target",
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            color = Color(0xFF2F9A6B),
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        )
-                    }
-                    TextButton(
-                        onClick = onReset,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        modifier = Modifier.height(26.dp).testTag("tasbih_reset_label")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(13.dp),
-                            tint = Color(0xFF5CF2A0)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text("تصفير العدّاد", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF5CF2A0))
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(Color(0xFF123326))
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(lcdFrac.coerceIn(0f, 1f))
-                                .fillMaxHeight()
-                                .background(Color(0xFF3FD98A))
-                        )
-                    }
-                    Text(
-                        text = "الجولات: $rounds",
-                        fontSize = 11.sp,
-                        color = Color(0xFF2F9A6B),
-                        fontWeight = FontWeight.Bold
-                    )
+                val spacing = 30.dp.toPx()
+                val beadR = 13.dp.toPx()
+                val centerY = size.height / 2f
+                val amp = 10.dp.toPx()
+                val count = ceil(size.width / spacing).toInt() + 4
+                val span = count * spacing
+                val shift = (beadPhase * spacing) % span
+
+                // String
+                val path = Path()
+                var x = -spacing
+                path.moveTo(x, centerY + sin(x / 60f) * amp)
+                while (x <= size.width + spacing) {
+                    path.lineTo(x, centerY + sin(x / 60f) * amp)
+                    x += 8f
+                }
+                drawPath(path, color = theme.string, style = Stroke(width = 2.dp.toPx()))
+
+                // Beads sliding along the string
+                for (i in 0 until count) {
+                    val bx = ((i * spacing - shift) % span + span) % span - spacing
+                    val by = centerY + sin(bx / 60f) * amp
+                    drawCircle(color = theme.bead, radius = beadR, center = Offset(bx, by))
+                    drawCircle(color = theme.beadSheen, radius = beadR * 0.35f, center = Offset(bx - beadR * 0.3f, by - beadR * 0.35f))
                 }
             }
 
-            // عدّاد النهاردة والإجمالي
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            TextButton(
+                onClick = onReset,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                modifier = Modifier.height(28.dp).testTag("tasbih_reset_label")
             ) {
-                listOf(
-                    "النهاردة" to todayCount,
-                    "الإجمالي" to totalCount,
-                    "الجولات" to rounds
-                ).forEach { (label, value) ->
-                    Card(
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = theme.card)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "$value",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = theme.counter
-                            )
-                            Text(
-                                text = label,
-                                fontSize = 10.sp,
-                                color = theme.counter.copy(alpha = 0.65f),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            }
-
-            // زرار الميدالية (نفس شكل الصلاة على النبي) حواليها سبحة بتلف مع كل دوسة
-            MedallionTapButton(
-                diameter = 190.dp,
-                beadCount = 33,
-                centreText = "\u2066$currentCount\u2069",
-                centreSubText = "سبّح",
-                progress = lcdFrac,
-                modifier = Modifier.testTag("tasbeeh_counter_btn")
-            ) {
-                tick()
-                onTap()
-            }
-
-            // نوع صوت النقرة
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "الصوت",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = theme.counter
                 )
-                listOf("نقرة" to 0, "جرس" to 1, "وتري" to 2).forEach { (label, idx) ->
-                    FilterChip(
-                        selected = soundStyle == idx && soundOn,
-                        onClick = {
-                            soundStyle = idx
-                            soundOn = true
-                            prefs.edit().putInt("sound_style", idx).putBoolean("sound_on", true).apply()
-                        },
-                        label = { Text(label, fontSize = 11.sp) },
-                        modifier = Modifier.testTag("tasbeeh_sound_$idx")
-                    )
-                }
+                Spacer(Modifier.width(4.dp))
+                Text("تصفير العدّاد", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = theme.counter)
             }
+
+            Text(
+                text = "انقر على حبات المسبحة للتسبيح",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    fontSize = 10.sp
+                )
+            )
 
             // Bottom row: edit target (pencil) + theme (palette)
             Row(
