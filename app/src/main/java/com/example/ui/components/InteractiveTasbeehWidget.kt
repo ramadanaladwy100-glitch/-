@@ -1,8 +1,6 @@
 package com.example.ui.components
 
 import android.content.Context
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -90,8 +88,13 @@ fun InteractiveTasbeehWidget(
     var themeIdx by remember { mutableIntStateOf(prefs.getInt("theme_idx", 0).coerceIn(0, TASBEEH_THEMES.size - 1)) }
     var soundOn by remember { mutableStateOf(prefs.getBoolean("sound_on", true)) }
     var vibrateOn by remember { mutableStateOf(prefs.getBoolean("vibrate_on", true)) }
+    var soundStyle by remember { mutableIntStateOf(prefs.getInt("sound_style", 0)) }
     var target by remember(preset.id) { mutableIntStateOf(prefs.getInt("target_" + preset.id, preset.defaultTarget)) }
     var showTargetDialog by remember { mutableStateOf(false) }
+
+    DisposableEffect(Unit) {
+        onDispose { TasbeehSound.release() }
+    }
 
     val theme = TASBEEH_THEMES[themeIdx]
     val rounds = if (target > 0) currentCount / target + 1 else 1
@@ -111,9 +114,8 @@ fun InteractiveTasbeehWidget(
             } catch (_: Exception) {}
         }
         if (soundOn) {
-            try {
-                ToneGenerator(AudioManager.STREAM_MUSIC, 55).startTone(ToneGenerator.TONE_PROP_ACK, 40)
-            } catch (_: Exception) {}
+            // نغمة متولّدة بمستوى عالي بدل نغمات النظام الواطية
+            TasbeehSound.play(context, soundStyle)
         }
     }
 
@@ -396,6 +398,32 @@ fun InteractiveTasbeehWidget(
                     fontWeight = FontWeight.Bold,
                     color = theme.counter
                 )
+            }
+
+            // نوع صوت النقرة
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "الصوت",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Bold
+                )
+                listOf("نقرة" to 0, "جرس" to 1, "وتري" to 2).forEach { (label, idx) ->
+                    FilterChip(
+                        selected = soundStyle == idx && soundOn,
+                        onClick = {
+                            soundStyle = idx
+                            soundOn = true
+                            prefs.edit().putInt("sound_style", idx).putBoolean("sound_on", true).apply()
+                        },
+                        label = { Text(label, fontSize = 11.sp) },
+                        modifier = Modifier.testTag("tasbeeh_sound_$idx")
+                    )
+                }
             }
 
             // Bottom row: edit target (pencil) + theme (palette)
