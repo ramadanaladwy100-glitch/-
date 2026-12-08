@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,6 +47,8 @@ import com.example.data.model.TasbeehPreset
 import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
+import kotlin.math.cos
+import kotlin.math.sin
 
 private data class TasbeehTheme(
     val bead: Color,
@@ -88,10 +91,6 @@ fun InteractiveTasbeehWidget(
     var soundOn by remember { mutableStateOf(prefs.getBoolean("sound_on", true)) }
     var vibrateOn by remember { mutableStateOf(prefs.getBoolean("vibrate_on", true)) }
     var target by remember(preset.id) { mutableIntStateOf(prefs.getInt("target_" + preset.id, preset.defaultTarget)) }
-    val dayKey = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) }
-    var todayCount by remember { mutableIntStateOf(prefs.getInt("day_$dayKey", 0)) }
-    var totalCount by remember { mutableIntStateOf(prefs.getInt("total_all", 0)) }
-    var soundStyle by remember { mutableIntStateOf(prefs.getInt("sound_style", 0)) }
     var showTargetDialog by remember { mutableStateOf(false) }
 
     val theme = TASBEEH_THEMES[themeIdx]
@@ -113,21 +112,9 @@ fun InteractiveTasbeehWidget(
         }
         if (soundOn) {
             try {
-                val tone = when (soundStyle) {
-                    1 -> ToneGenerator.TONE_PROP_BEEP
-                    2 -> ToneGenerator.TONE_PROP_BEEP2
-                    else -> ToneGenerator.TONE_PROP_ACK
-                }
-                ToneGenerator(AudioManager.STREAM_MUSIC, 55).startTone(tone, if (soundStyle == 0) 40 else 90)
+                ToneGenerator(AudioManager.STREAM_MUSIC, 55).startTone(ToneGenerator.TONE_PROP_ACK, 40)
             } catch (_: Exception) {}
         }
-        // عدّاد اليوم والإجمالي
-        todayCount += 1
-        totalCount += 1
-        prefs.edit()
-            .putInt("day_$dayKey", todayCount)
-            .putInt("total_all", totalCount)
-            .apply()
     }
 
     Card(
@@ -171,14 +158,6 @@ fun InteractiveTasbeehWidget(
                             imageVector = Icons.Default.Vibration,
                             contentDescription = "الاهتزاز",
                             tint = if (vibrateOn) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    IconButton(onClick = onReset, modifier = Modifier.size(36.dp).testTag("tasbeeh_reset_btn")) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "إعادة ضبط العداد",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -281,20 +260,6 @@ fun InteractiveTasbeehWidget(
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
                     }
-                    TextButton(
-                        onClick = onReset,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        modifier = Modifier.height(26.dp).testTag("tasbih_reset_label")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(13.dp),
-                            tint = Color(0xFF5CF2A0)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text("تصفير العدّاد", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF5CF2A0))
-                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -318,79 +283,119 @@ fun InteractiveTasbeehWidget(
                 }
             }
 
-            // عدّاد النهاردة والإجمالي
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            // الزرار الدائري الكبير
+            val pressInteraction = remember { MutableInteractionSource() }
+            val isPressed by pressInteraction.collectIsPressedAsState()
+            val btnScale by animateFloatAsState(
+                targetValue = if (isPressed) 0.93f else 1f,
+                label = "tasbeehBtnScale"
+            )
+            // السبحة حوالين الزرار الدائري: ٣٣ حبة بتلف مع كل دوسة
+            val beadPhase by animateFloatAsState(
+                targetValue = if (target > 0) (currentCount % target).toFloat() / target
+                else (currentCount % 33).toFloat() / 33f,
+                animationSpec = tween(320),
+                label = "tasbeehBeadPhase"
+            )
+            Box(
+                modifier = Modifier
+                    .size(232.dp)
+                    .testTag("tasbeeh_bead_ring"),
+                contentAlignment = Alignment.Center
             ) {
-                listOf(
-                    "النهاردة" to todayCount,
-                    "الإجمالي" to totalCount,
-                    "الجولات" to rounds
-                ).forEach { (label, value) ->
-                    Card(
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = theme.card)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val beads = 33
+                    val ringR = size.minDimension / 2f - 7.dp.toPx()
+                    val beadR = 6.dp.toPx()
+                    val start = -90f + beadPhase * (360f / beads)
+                    for (i in 0 until beads) {
+                        val a = Math.toRadians((start + i * 360f / beads).toDouble())
+                        val c = Offset(
+                            center.x + ringR * cos(a).toFloat(),
+                            center.y + ringR * sin(a).toFloat()
+                        )
+                        drawCircle(color = theme.string.copy(alpha = 0.30f), radius = beadR + 1.4.dp.toPx(), center = c)
+                        drawCircle(color = theme.bead, radius = beadR, center = c)
+                        drawCircle(
+                            color = theme.beadSheen,
+                            radius = beadR * 0.34f,
+                            center = Offset(c.x - beadR * 0.3f, c.y - beadR * 0.35f)
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .size(190.dp)
+                        .graphicsLayer {
+                            scaleX = btnScale
+                            scaleY = btnScale
+                        }
+                        .shadow(14.dp, CircleShape)
+                        .clip(CircleShape)
+                        .background(Brush.radialGradient(listOf(theme.beadSheen, theme.bead, theme.string)))
+                        .clickable(
+                            interactionSource = pressInteraction,
+                            indication = null
                         ) {
-                            Text(
-                                text = "$value",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = theme.counter
-                            )
-                            Text(
-                                text = label,
-                                fontSize = 10.sp,
-                                color = theme.counter.copy(alpha = 0.65f),
-                                fontWeight = FontWeight.Bold
+                            tick()
+                            onTap()
+                        }
+                        .testTag("tasbeeh_counter_btn"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize().padding(9.dp)) {
+                        drawArc(
+                            color = Color.White.copy(alpha = 0.16f),
+                            startAngle = -90f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            style = Stroke(width = 9.dp.toPx())
+                        )
+                        if (lcdFrac > 0f) {
+                            drawArc(
+                                color = GoldAccent,
+                                startAngle = -90f,
+                                sweepAngle = 360f * lcdFrac.coerceIn(0f, 1f),
+                                useCenter = false,
+                                style = Stroke(width = 9.dp.toPx())
                             )
                         }
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "سبّح",
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White
+                        )
+                        Text(
+                            text = "اضغط هنا",
+                            fontSize = 11.sp,
+                            color = Color.White.copy(alpha = 0.8f)
+                        )
                     }
                 }
             }
 
-            // زرار الميدالية (نفس شكل الصلاة على النبي) حواليها سبحة بتلف مع كل دوسة
-            MedallionTapButton(
-                diameter = 190.dp,
-                beadCount = 33,
-                centreText = "\u2066$currentCount\u2069",
-                centreSubText = "سبّح",
-                progress = lcdFrac,
-                modifier = Modifier.testTag("tasbeeh_counter_btn")
+            // تصفير العدّاد: تحت الزرار، بعيد عن شاشة LCD
+            TextButton(
+                onClick = onReset,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                modifier = Modifier.height(34.dp).testTag("tasbih_reset_label")
             ) {
-                tick()
-                onTap()
-            }
-
-            // نوع صوت النقرة
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "الصوت",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp),
+                    tint = theme.counter
                 )
-                listOf("نقرة" to 0, "جرس" to 1, "وتري" to 2).forEach { (label, idx) ->
-                    FilterChip(
-                        selected = soundStyle == idx && soundOn,
-                        onClick = {
-                            soundStyle = idx
-                            soundOn = true
-                            prefs.edit().putInt("sound_style", idx).putBoolean("sound_on", true).apply()
-                        },
-                        label = { Text(label, fontSize = 11.sp) },
-                        modifier = Modifier.testTag("tasbeeh_sound_$idx")
-                    )
-                }
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "تصفير العدّاد",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = theme.counter
+                )
             }
 
             // Bottom row: edit target (pencil) + theme (palette)
