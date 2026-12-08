@@ -281,6 +281,20 @@ fun InteractiveTasbeehWidget(
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
                     }
+                    TextButton(
+                        onClick = onReset,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        modifier = Modifier.height(26.dp).testTag("tasbeeh_reset_label")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(13.dp),
+                            tint = Color(0xFF5CF2A0)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("تصفير العدّاد", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF5CF2A0))
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
