@@ -88,4 +88,28 @@ class KhatmaShotsTest {
         render()
         shoot("khatma-done.png")
     }
+
+    @Test fun tasbih_shape() {
+        val preset = com.example.data.model.TasbeehPreset(
+            id = "subhan",
+            text = "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+            virtue = "",
+            defaultTarget = 33
+        )
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Surface {
+                        com.example.ui.components.InteractiveTasbeehWidget(
+                            currentCount = 47,
+                            preset = preset,
+                            onTap = {},
+                            onReset = {}
+                        )
+                    }
+                }
+            }
+        }
+        shoot("tasbih-shape.png")
+    }
 }
