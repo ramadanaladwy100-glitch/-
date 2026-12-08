@@ -239,7 +239,7 @@ fun InteractiveTasbeehWidget(
                     val beadR = (size.minDimension * 0.032f).coerceAtLeast(3.dp.toPx())
                     val stepA = 360f / beadCount
                     rotate(beadPhase * stepA, pivot = Offset(cx, cy)) {
-                        for (i in 0 until beadCount) {
+                        for (i in 1 until beadCount) {
                             val a = Math.toRadians((i * stepA).toDouble())
                             val x = cx + r * cos(a).toFloat()
                             val y = cy + r * sin(a).toFloat()
@@ -277,7 +277,7 @@ fun InteractiveTasbeehWidget(
                             modifier = Modifier.testTag("tasbeeh_counter_text")
                         )
                         Text(
-                            text = "/ $target",
+                            text = "الهدف: $target",
                             style = MaterialTheme.typography.titleSmall.copy(
                                 color = theme.counter.copy(alpha = 0.7f),
                                 fontWeight = FontWeight.Bold
