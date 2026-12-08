@@ -75,4 +75,40 @@ class TasbihCompareShotsTest {
         }
         shoot("tasbih-c3eac89-purple.png")
     }
+
+    @Test fun tasbih_3df9733_default() {
+        ApplicationProvider.getApplicationContext<Application>()
+            .getSharedPreferences("tarteeli_tasbeeh", android.content.Context.MODE_PRIVATE)
+            .edit().putInt("theme_idx", 0).apply()
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Surface {
+                        com.example.legacy.c.Tasbih3df9733(
+                            currentCount = 47, preset = preset, onTap = {}, onReset = {}
+                        )
+                    }
+                }
+            }
+        }
+        shoot("tasbih-3df9733-default.png")
+    }
+
+    @Test fun tasbih_9b0d028_default() {
+        ApplicationProvider.getApplicationContext<Application>()
+            .getSharedPreferences("tarteeli_tasbeeh", android.content.Context.MODE_PRIVATE)
+            .edit().putInt("theme_idx", 0).apply()
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Surface {
+                        com.example.legacy.d.Tasbih9b0d028(
+                            currentCount = 47, preset = preset, onTap = {}, onReset = {}
+                        )
+                    }
+                }
+            }
+        }
+        shoot("tasbih-9b0d028-default.png")
+    }
 }
