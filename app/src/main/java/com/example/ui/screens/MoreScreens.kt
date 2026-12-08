@@ -419,12 +419,17 @@ private fun NewKhatmaCard(onStart: (Int) -> Unit) {
             if (d >= 1) {
                 val first = KhatmaPlan.dayPages(d, 0)
                 val last = KhatmaPlan.dayPages(d, d - 1)
-                Text(
-                    "الصفحات: ${first.first}–${last.last} على $d يوم · ${KhatmaPlan.pagesPerDay(d)} صفحة كل يوم تقريبًا",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.testTag("khatma_preview")
-                )
+                val low = first.last - first.first + 1
+                val high = last.last - last.first + 1
+                val per = if (low == high) "$low صفحة كل يوم" else "$low أو $high صفحة كل يوم"
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.testTag("khatma_preview")) {
+                    Text("604 صفحة على $d يوم · $per", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "أول يوم من صفحة ${first.first} إلى ${first.last} · آخر يوم من صفحة ${last.first} إلى ${last.last}",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             Button(
                 onClick = { if (d >= 1) onStart(d) },
