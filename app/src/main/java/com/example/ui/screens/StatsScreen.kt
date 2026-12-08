@@ -185,7 +185,7 @@ fun StatsScreen(
                             )
                             val active = khatmat.firstOrNull { !it.isCompleted && it.currentPagesRead < it.totalPages }
                             Text(
-                                text = active?.let { com.example.data.more.KhatmaPlan.summaryLine(it) }
+                                text = active?.let { com.example.data.more.KhatmaPlan.daySummary(it, com.example.data.more.MoreStore.khatmaDoneDays(context, it.id).size) }
                                     ?: "اختار عدد الأيام، وشوف وردك اليومي، واقرأ من جوه الختمة",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -115,10 +115,14 @@ fun TarteeliMainApp(
     androidx.compose.runtime.LaunchedEffect(khatmatList, prayerSettings) {
         try {
             val active = khatmatList.firstOrNull { !it.isCompleted && it.currentPagesRead < it.totalPages }
-            com.example.data.more.MoreStore.saveKhatmaSummary(appCtx, active?.let { com.example.data.more.KhatmaPlan.summaryLine(it) } ?: "")
+            val doneDays = active?.let { com.example.data.more.MoreStore.khatmaDoneDays(appCtx, it.id).size } ?: 0
+            com.example.data.more.MoreStore.saveKhatmaSummary(
+                appCtx,
+                active?.let { com.example.data.more.KhatmaPlan.daySummary(it, doneDays) } ?: ""
+            )
             com.example.data.more.MoreStore.saveKhatmaPercent(
                 appCtx,
-                if (active != null && active.totalPages > 0) (active.currentPagesRead * 100 / active.totalPages) else 0
+                if (active != null && active.targetDays > 0) (doneDays * 100 / active.targetDays) else 0
             )
             com.example.data.more.KhatmaWidgetProvider.refresh(appCtx)
             com.example.data.more.AyahWidgetProvider.refresh(appCtx)

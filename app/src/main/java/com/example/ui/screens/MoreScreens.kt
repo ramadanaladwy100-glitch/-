@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.more.KhatmaPlan
 import com.example.data.more.MoreStore
 import com.example.data.more.ReminderScheduler
 import com.example.ui.theme.EmeraldPrimary
@@ -155,186 +156,140 @@ fun PrayerTrackerScreen(onBack: () -> Unit) {
 }
 
 // ---------------- Wird & khatma ----------------
+/** شاشة الختمة: ختمة واحدة شغّالة، ورد اليوم بس، وزرار «خلصت». */
 @Composable
 fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
-    val stats by viewModel.userStats.collectAsState()
     val khatmat by viewModel.khatmat.collectAsState()
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val target = stats?.dailyWirdTargetPages ?: 10
-    val today = stats?.todayWirdPagesRead ?: 0
+    val active = khatmat.firstOrNull { !it.isCompleted }
+    var refresh by remember { mutableIntStateOf(0) }
+    val doneDays = remember(active?.id, refresh, active?.isCompleted) {
+        active?.let { MoreStore.khatmaDoneDays(ctx, it.id) } ?: emptySet<Int>()
+    }
+    var showNew by remember { mutableStateOf(false) }
+    var readerPage by remember { mutableIntStateOf(0) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val remindOn = remember { mutableStateOf(MoreStore.remEnabled(ctx, MoreStore.K_WIRD)) }
-    // قارئ المصحف جوّه الختمة نفسها
-    var readerKhatma by remember { mutableStateOf<com.example.data.local.KhatmaEntity?>(null) }
-    var readerPage by remember { mutableStateOf(1) }
-    var readerMaxPage by remember { mutableStateOf(0) }
-    // نافذة بدء ختمة جديدة
-    var showNewKhatma by remember { mutableStateOf(false) }
-    SubScaffold("الورد والختمة", onBack) {
-        Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = EmeraldPrimary)) {
-            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("ورد اليوم", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
-                Text("$today / $target صفحة", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                LinearProgressIndicator(progress = { (today / target.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), color = GoldAccent, trackColor = Color.White.copy(alpha = 0.25f))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = { scope.launch { viewModel.quranRepo.incrementWirdPage(-1) } }) { Text("-1") }
-                    Button(onClick = { scope.launch { viewModel.quranRepo.incrementWirdPage(1) } }, colors = ButtonDefaults.buttonColors(containerColor = GoldAccent)) { Text("قرأت صفحة") }
-                    FilledTonalButton(onClick = { scope.launch { viewModel.quranRepo.incrementWirdPage(5) } }) { Text("+5") }
+
+    SubScaffold("الختمة", onBack) {
+        val k = active
+        when {
+            k == null || showNew -> NewKhatmaCard { days ->
+                viewModel.createKhatma("ختمة ${khatmat.size + 1}", days)
+                showNew = false
+            }
+
+            doneDays.size >= k.targetDays || k.isCompleted -> {
+                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = EmeraldPrimary)) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("تمت الختمة 🌿", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text("خلصت ${k.targetDays} يوم وقرأت المصحف كله. تقبّل الله.", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, textAlign = TextAlign.Center)
+                    }
                 }
+                Button(
+                    onClick = { viewModel.deleteKhatma(k); showNew = true },
+                    modifier = Modifier.fillMaxWidth().height(54.dp).testTag("khatma_again_btn"),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                ) { Text("ابدأ ختمة جديدة", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+                OutlinedButton(
+                    onClick = { confirmDelete = true },
+                    modifier = Modifier.fillMaxWidth().height(50.dp).testTag("khatma_delete_btn"),
+                    shape = RoundedCornerShape(16.dp)
+                ) { Text("احذف الختمة", fontWeight = FontWeight.Bold, fontSize = 15.sp) }
             }
-        }
-        Text("عدد الصفحات يوميًا", fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(2, 4, 5, 10, 20).forEach { n ->
-                FilterChip(selected = target == n, onClick = { scope.launch { viewModel.quranRepo.setDailyWirdTarget(n) } }, label = { Text("$n") })
-            }
-        }
-        val days = (604 + target - 1) / target.coerceAtLeast(1)
-        Text("بهذا الورد تختم القرآن في حوالي $days يومًا.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        ReminderRow("ذكّرني بالورد", MoreStore.K_WIRD, remindOn)
 
-        Text("الختمات", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-        Button(
-            onClick = { showNewKhatma = true },
-            modifier = Modifier.fillMaxWidth().height(52.dp).testTag("khatma_new_btn"),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
-        ) {
-            Icon(Icons.Default.Add, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("ابدأ ختمة جديدة", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        }
-        if (khatmat.isEmpty()) {
-            Text("لسه مفيش ختمة. دوس الزرار اللي فوق واختار عدد الأيام.", fontSize = 13.sp)
-        }
-        khatmat.forEach { k ->
-            Card(shape = RoundedCornerShape(14.dp)) {
-                Column(Modifier.padding(14.dp)) {
-                    Text(k.title, fontWeight = FontWeight.Bold)
-                    LinearProgressIndicator(progress = { (k.currentPagesRead / k.totalPages.toFloat()).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), color = MaterialTheme.colorScheme.primary)
-                    Text("${k.currentPagesRead} من ${k.totalPages} صفحة، الهدف ${k.targetDays} يوم", fontSize = 12.sp)
-                    if (!k.isCompleted) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                            OutlinedButton(onClick = { viewModel.updateKhatmaPages(k, (k.currentPagesRead + 1).coerceAtMost(k.totalPages)) }) { Text("+1 صفحة") }
-                            OutlinedButton(onClick = { viewModel.updateKhatmaPages(k, (k.currentPagesRead + 5).coerceAtMost(k.totalPages)) }) { Text("+5") }
-                            OutlinedButton(onClick = { viewModel.updateKhatmaPages(k, (k.currentPagesRead - 1).coerceAtLeast(0)) }) { Text("-1") }
-                        }
-
-                        // خطة يوم بيوم: كل يوم وورده، والضغط عليه يفتح المصحف على أول صفحة فيه
-                        val perDay = ((k.totalPages + k.targetDays - 1) / k.targetDays.coerceAtLeast(1)).coerceAtLeast(1)
+            else -> {
+                val todayIdx = KhatmaPlan.todayIndex(k)
+                val dayIdx = (0 until k.targetDays).firstOrNull { it !in doneDays } ?: k.targetDays
+                val wird = remember(k.id, dayIdx, k.targetDays) { KhatmaPlan.wird(k, dayIdx) }
+                val label = when {
+                    dayIdx == todayIdx -> "ورد اليوم"
+                    dayIdx == todayIdx + 1 -> "ورد بكره"
+                    dayIdx > todayIdx -> "ورد يوم ${dayIdx + 1}"
+                    else -> "ورد يوم ${dayIdx + 1} — لسه مخلصتوش"
+                }
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = EmeraldPrimary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable { readerPage = wird?.startPage ?: 1 }
+                        .testTag("khatma_today_card")
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
                         Text(
-                            "ورد كل يوم: $perDay صفحة",
-                            fontSize = 12.sp,
+                            text = wird?.let { KhatmaPlan.wirdText(it) } ?: "…",
+                            color = Color.White,
+                            fontSize = 19.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(top = 10.dp)
+                            textAlign = TextAlign.Center
                         )
-                        val fmt = java.text.SimpleDateFormat("d MMM", java.util.Locale("ar"))
-                        (1..k.targetDays).forEach { d ->
-                            val startPage = ((d - 1) * perDay + 1).coerceIn(1, k.totalPages)
-                            val endPage = (d * perDay).coerceIn(startPage, k.totalPages)
-                            val done = k.currentPagesRead >= endPage
-                            val isToday = !done && k.currentPagesRead >= startPage - 1
-                            val date = fmt.format(java.util.Date(k.startDate + (d - 1) * 86_400_000L))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable {
-                                        readerKhatma = k
-                                        readerPage = startPage
-                                        readerMaxPage = k.currentPagesRead
-                                    }
-                                    .padding(vertical = 5.dp, horizontal = 4.dp)
-                                    .testTag("khatma_day_${k.id}_$d"),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = if (done) "✓" else if (isToday) "●" else "○",
-                                    color = if (done) EmeraldPrimary else if (isToday) GoldAccent else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = " اليوم $d · $date",
-                                    fontSize = 12.sp,
-                                    modifier = Modifier.weight(1f),
-                                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
-                                )
-                                Text(
-                                    text = "صفحة $startPage–$endPage",
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                if (!done) TextButton(onClick = { viewModel.updateKhatmaPages(k, endPage) }) {
-                                    Text("خلصت", fontSize = 11.sp)
-                                }
-                            }
+                        if (wird != null) {
+                            Text("صفحة ${wird.startPage}–${wird.endPage}", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
                         }
-                    } else Text("ختمة مكتملة، بارك الله فيك", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text("اضغط على الورد تفتح المصحف", color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp)
+                    }
                 }
+                Button(
+                    onClick = { viewModel.completeKhatmaDay(k, dayIdx); refresh++ },
+                    modifier = Modifier.fillMaxWidth().height(58.dp).testTag("khatma_done_btn"),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                ) { Text("خلصت", fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "خلصت ${doneDays.size} من ${k.targetDays} يوم",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("khatma_progress_text")
+                    )
+                    LinearProgressIndicator(
+                        progress = { (doneDays.size / k.targetDays.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().height(6.dp),
+                        color = EmeraldPrimary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                }
+                TextButton(
+                    onClick = { confirmDelete = true },
+                    modifier = Modifier.fillMaxWidth().testTag("khatma_delete_btn")
+                ) { Text("احذف الختمة", fontSize = 13.sp, color = MaterialTheme.colorScheme.error) }
+                ReminderRow("ذكّرني بالورد", MoreStore.K_WIRD, remindOn)
             }
         }
     }
 
-    // نافذة بدء ختمة جديدة: أي عدد أيام من ١ وطالع
-    if (showNewKhatma) {
-        var newDays by remember { mutableStateOf("") }
+    if (confirmDelete) {
         AlertDialog(
-            onDismissRequest = { showNewKhatma = false },
-            title = { Text("ختمة جديدة", fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("في كام يوم عايز تختم القرآن؟", fontSize = 13.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(1, 3, 5, 7, 10, 15, 30).forEach { d ->
-                            FilterChip(
-                                selected = newDays == "$d",
-                                onClick = { newDays = "$d" },
-                                label = { Text("$d", fontSize = 12.sp) },
-                                modifier = Modifier.testTag("khatma_new_$d")
-                            )
-                        }
-                    }
-                    OutlinedTextField(
-                        value = newDays,
-                        onValueChange = { v -> newDays = v.filter { it.isDigit() }.take(3) },
-                        label = { Text("أو اكتب عدد الأيام (١ أو أكتر)", fontSize = 11.sp) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("khatma_days_input"),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    Text(
-                        "الورد اليومي بيتحسب لوحده، وتقدر تفتح المصحف من جوه الختمة والتقدم بيتسجل تلقائي.",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            },
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("احذف الختمة؟", fontWeight = FontWeight.Bold) },
+            text = { Text("هتتشال الختمة وتقدمها من التطبيق.", fontSize = 13.sp) },
             confirmButton = {
                 Button(
                     onClick = {
-                        val d = newDays.toIntOrNull() ?: 0
-                        if (d >= 1) {
-                            viewModel.createKhatma("ختمة ${khatmat.size + 1}", d)
-                            newDays = ""
-                            showNewKhatma = false
-                        }
+                        active?.let { viewModel.deleteKhatma(it) }
+                        confirmDelete = false
+                        showNew = false
                     },
-                    modifier = Modifier.testTag("khatma_start_btn")
-                ) { Text("ابدأ الختمة") }
+                    modifier = Modifier.testTag("khatma_delete_confirm"),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) { Text("احذف") }
             },
-            dismissButton = {
-                TextButton(onClick = { showNewKhatma = false }) { Text("إلغاء") }
-            }
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("إلغاء") } }
         )
     }
 
-    // قارئ المصحف: بيفتح جوّه الختمة، وكل صفحة بتتحسب لوحدها في تقدم الختمة
-    val rk = readerKhatma
-    if (rk != null) {
+    if (readerPage > 0) {
         androidx.compose.ui.window.Dialog(
-            onDismissRequest = { readerKhatma = null },
+            onDismissRequest = { readerPage = 0 },
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Box(
@@ -346,13 +301,7 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                 com.example.ui.components.MushafPdfViewer(
                     manager = viewModel.mushafManager,
                     modifier = Modifier.fillMaxSize(),
-                    jumpToPage = readerPage,
-                    onPageChange = { page ->
-                        if (page > readerMaxPage) {
-                            readerMaxPage = page
-                            viewModel.updateKhatmaPages(rk, page)
-                        }
-                    }
+                    jumpToPage = readerPage
                 )
                 Row(
                     modifier = Modifier
@@ -360,24 +309,62 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                         .padding(8.dp)
                         .clip(RoundedCornerShape(20.dp))
                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
-                        .clickable { readerKhatma = null }
+                        .clickable { readerPage = 0 }
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                         .testTag("khatma_reader_close"),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("إغلاق الختمة", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text("إغلاق", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 }
+            }
+        }
+    }
+}
+
+/** بداية ختمة: رقم واحد بس (عدد الأيام)، والتطبيق بيقسّم الصفحات ويوريه الناتج قبل التأكيد. */
+@Composable
+private fun NewKhatmaCard(onStart: (Int) -> Unit) {
+    var days by remember { mutableStateOf("30") }
+    val d = days.toIntOrNull() ?: 0
+    Card(shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("ختمة جديدة", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MaterialTheme.colorScheme.primary)
+            Text("في كام يوم عايز تختم القرآن؟", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(30, 60, 90).forEach { n ->
+                    FilterChip(
+                        selected = d == n,
+                        onClick = { days = "$n" },
+                        label = { Text("$n يوم", fontSize = 12.sp) },
+                        modifier = Modifier.testTag("khatma_len_$n")
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = days,
+                onValueChange = { v -> days = v.filter { it.isDigit() }.take(3) },
+                label = { Text("أو اكتب عدد الأيام", fontSize = 11.sp) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("khatma_days_input"),
+                shape = RoundedCornerShape(12.dp)
+            )
+            if (d >= 1) {
+                val first = KhatmaPlan.dayPages(d, 0)
+                val last = KhatmaPlan.dayPages(d, d - 1)
                 Text(
-                    text = "بتتحسب لوحدها: ${readerMaxPage} من ${rk.totalPages} صفحة",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(12.dp)
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                    "الصفحات: ${first.first}–${last.last} على $d يوم · ${KhatmaPlan.pagesPerDay(d)} صفحة كل يوم تقريبًا",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag("khatma_preview")
                 )
             }
+            Button(
+                onClick = { if (d >= 1) onStart(d) },
+                enabled = d >= 1,
+                modifier = Modifier.fillMaxWidth().height(54.dp).testTag("khatma_start_btn"),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+            ) { Text("ابدأ الختمة", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         }
     }
 }

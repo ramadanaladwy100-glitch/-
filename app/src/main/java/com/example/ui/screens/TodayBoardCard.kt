@@ -50,7 +50,7 @@ fun TodayBoardCard(viewModel: TarteeliViewModel) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("📖 ختمتك", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text(
-                        if (active != null) KhatmaPlan.summaryLine(active) else "لسه مفيش ختمة مضافة",
+                        if (active != null) KhatmaPlan.daySummary(active, MoreStore.khatmaDoneDays(ctx, active.id).size) else "لسه مفيش ختمة مضافة",
                         fontSize = 14.sp, fontWeight = FontWeight.Medium
                     )
                     if (active == null) {

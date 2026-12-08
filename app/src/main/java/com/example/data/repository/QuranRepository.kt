@@ -138,6 +138,10 @@ class QuranRepository(private val dao: TarteeliDao) {
         )
     }
 
+    suspend fun deleteKhatma(khatma: KhatmaEntity) {
+        dao.deleteKhatma(khatma)
+    }
+
     suspend fun updateKhatmaProgress(khatma: KhatmaEntity, pagesRead: Int) {
         val completed = pagesRead >= khatma.totalPages
         dao.updateKhatma(khatma.copy(currentPagesRead = pagesRead, isCompleted = completed))

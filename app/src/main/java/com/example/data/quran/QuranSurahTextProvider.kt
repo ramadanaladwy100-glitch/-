@@ -70,6 +70,9 @@ object QuranSurahTextProvider {
         return l
     }
 
+    /** أول آية على الصفحة: (رقم السورة، رقم الآية). */
+    fun pageStart(page: Int): Pair<Int, Int>? = starts().getOrNull(page.coerceIn(1, 604) - 1)
+
     /** Ayahs that actually sit on the given Madani mushaf page (1..604). */
     fun getPage(pageNumber: Int): QuranPage {
         val page = pageNumber.coerceIn(1, 604)

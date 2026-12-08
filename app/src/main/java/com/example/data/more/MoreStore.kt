@@ -70,6 +70,15 @@ object MoreStore {
     fun saveKhatmaPercent(c: Context, v: Int) = p(c).edit().putInt("w_khatma_pct", v).apply()
     fun khatmaPercent(c: Context): Int = p(c).getInt("w_khatma_pct", 0)
 
+    // ---- khatma days (يوم بيوم) ----
+    fun khatmaDoneDays(c: Context, id: Long): Set<Int> =
+        (p(c).getString("kh_done_$id", "") ?: "").split(",").mapNotNull { it.toIntOrNull() }.toSet()
+
+    fun setKhatmaDoneDays(c: Context, id: Long, days: Set<Int>) =
+        p(c).edit().putString("kh_done_$id", days.sorted().joinToString(",")).apply()
+
+    fun clearKhatmaDays(c: Context, id: Long) = p(c).edit().remove("kh_done_$id").apply()
+
     fun remEnabled(c: Context, k: String) = p(c).getBoolean("rem_${k}_on", false)
     fun setRemEnabled(c: Context, k: String, v: Boolean) = p(c).edit().putBoolean("rem_${k}_on", v).apply()
 

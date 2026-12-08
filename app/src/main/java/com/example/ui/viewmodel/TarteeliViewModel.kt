@@ -826,6 +826,25 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /** خلص ورد يوم معيّن: بيتحفظ كمكتمل، والختمة بتتقفل لو كل الأيام خلصت. */
+    fun completeKhatmaDay(khatma: KhatmaEntity, dayIndex: Int) {
+        val ctx: Context = getApplication()
+        val done = com.example.data.more.MoreStore.khatmaDoneDays(ctx, khatma.id) + dayIndex
+        com.example.data.more.MoreStore.setKhatmaDoneDays(ctx, khatma.id, done)
+        val lastPage = com.example.data.more.KhatmaPlan.dayPages(khatma.targetDays, dayIndex).last
+        viewModelScope.launch {
+            when {
+                done.size >= khatma.targetDays -> quranRepo.updateKhatmaProgress(khatma, khatma.totalPages)
+                lastPage > khatma.currentPagesRead -> quranRepo.updateKhatmaProgress(khatma, lastPage)
+            }
+        }
+    }
+
+    fun deleteKhatma(khatma: KhatmaEntity) {
+        com.example.data.more.MoreStore.clearKhatmaDays(getApplication(), khatma.id)
+        viewModelScope.launch { quranRepo.deleteKhatma(khatma) }
+    }
+
     fun updateKhatmaPages(khatma: KhatmaEntity, pagesRead: Int) {
         viewModelScope.launch {
             quranRepo.updateKhatmaProgress(khatma, pagesRead)
