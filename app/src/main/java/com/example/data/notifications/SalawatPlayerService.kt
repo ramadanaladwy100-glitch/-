@@ -78,13 +78,16 @@ class SalawatPlayerService : Service() {
 
         try {
             mediaPlayer?.release()
+            // نفس إصلاح الأذان: ميديا بمستوى كامل بدل ستريم المنبه
+            MediaFocus.acquire(this, AudioAttributes.CONTENT_TYPE_SPEECH)
             mediaPlayer = MediaPlayer().apply {
                 setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build()
                 )
+                setVolume(1f, 1f)
                 if (path != null) setDataSource(path) else {
                     val afd = resources.openRawResourceFd(res)
                     setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
@@ -94,6 +97,7 @@ class SalawatPlayerService : Service() {
                 setOnCompletionListener {
                     try { it.release() } catch (_: Exception) {}
                     mediaPlayer = null
+                    MediaFocus.abandon(this@SalawatPlayerService)
                     stopSelf()
                 }
                 setOnErrorListener { mp, what, extra ->
@@ -118,6 +122,7 @@ class SalawatPlayerService : Service() {
     override fun onDestroy() {
         try { mediaPlayer?.release() } catch (_: Exception) {}
         mediaPlayer = null
+        MediaFocus.abandon(this)
         super.onDestroy()
     }
 

@@ -95,13 +95,16 @@ class AdhanPlayerService : Service() {
         try {
             if (stopped) return
             releasePlayer()
+            // صوت الأذان على ستريم الميديا بمستوى كامل (كان USAGE_ALARM فكان بيطلع واطي)
+            MediaFocus.acquire(this, AudioAttributes.CONTENT_TYPE_MUSIC)
             val mp = MediaPlayer()
             mp.setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
             )
+            mp.setVolume(1f, 1f)
             if (iqama) {
                 // صوت الإقامة: ملف اختاره المستخدم من جهازه، وإلا التسجيل المدمج، وإلا صوت الأذان
                 val customPath = NotificationPrefs.iqamaCustomPath(this)
@@ -166,6 +169,7 @@ class AdhanPlayerService : Service() {
     /** إيقاف فوري: مفيش أي استنى على المين ثريد */
     private fun stopPlayback() {
         stopped = true
+        MediaFocus.abandon(this)
         // نبلّغ شاشة الأذان إن الأذان خلص عشان تقفل وتسيب الشاشة تنطفي
         try {
             sendBroadcast(Intent(ACTION_ADHAN_ENDED).setPackage(packageName))
@@ -204,6 +208,7 @@ class AdhanPlayerService : Service() {
 
     override fun onDestroy() {
         stopped = true
+        MediaFocus.abandon(this)
         val mp = mediaPlayer
         mediaPlayer = null
         if (mp != null) {

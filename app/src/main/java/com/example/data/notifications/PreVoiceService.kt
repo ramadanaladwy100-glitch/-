@@ -39,11 +39,13 @@ class PreVoiceService : Service() {
             val afd = resources.openRawResourceFd(res)
             p.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
             afd.close()
+            MediaFocus.acquire(this, AudioAttributes.CONTENT_TYPE_SPEECH)
             p.setAudioAttributes(
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
             )
-            p.setOnCompletionListener { try { it.release() } catch (_: Exception) {}; mp = null; stopSelf() }
+            p.setVolume(1f, 1f)
+            p.setOnCompletionListener { try { it.release() } catch (_: Exception) {}; mp = null; MediaFocus.abandon(this); stopSelf() }
             p.setOnErrorListener { m, _, _ -> try { m.release() } catch (_: Exception) {}; mp = null; stopSelf(); true }
             p.prepare()
             p.start()
@@ -54,6 +56,7 @@ class PreVoiceService : Service() {
     override fun onDestroy() {
         try { mp?.release() } catch (_: Exception) {}
         mp = null
+        MediaFocus.abandon(this)
         super.onDestroy()
     }
 

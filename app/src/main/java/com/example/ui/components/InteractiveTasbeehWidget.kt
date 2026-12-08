@@ -1,6 +1,8 @@
 package com.example.ui.components
 
 import android.content.Context
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -92,10 +94,6 @@ fun InteractiveTasbeehWidget(
     var target by remember(preset.id) { mutableIntStateOf(prefs.getInt("target_" + preset.id, preset.defaultTarget)) }
     var showTargetDialog by remember { mutableStateOf(false) }
 
-    DisposableEffect(Unit) {
-        onDispose { TasbeehSound.release() }
-    }
-
     val theme = TASBEEH_THEMES[themeIdx]
     val rounds = if (target > 0) currentCount / target + 1 else 1
     val presetIndex = presets.indexOfFirst { it.id == preset.id }.let { if (it < 0) 0 else it }
@@ -114,8 +112,14 @@ fun InteractiveTasbeehWidget(
             } catch (_: Exception) {}
         }
         if (soundOn) {
-            // نغمة متولّدة بمستوى عالي بدل نغمات النظام الواطية
-            TasbeehSound.play(context, soundStyle)
+            try {
+                val tone = when (soundStyle) {
+                    1 -> ToneGenerator.TONE_PROP_BEEP
+                    2 -> ToneGenerator.TONE_PROP_BEEP2
+                    else -> ToneGenerator.TONE_PROP_ACK
+                }
+                ToneGenerator(AudioManager.STREAM_MUSIC, 55).startTone(tone, if (soundStyle == 0) 40 else 90)
+            } catch (_: Exception) {}
         }
     }
 
