@@ -211,60 +211,119 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                 val todayIdx = KhatmaPlan.todayIndex(k)
                 val dayIdx = (0 until k.targetDays).firstOrNull { it !in doneDays } ?: k.targetDays
                 val wird = remember(k.id, dayIdx, k.targetDays) { KhatmaPlan.wird(k, dayIdx) }
+                val firstAyah = remember(wird?.startSurah, wird?.startAyah) {
+                    val wr = wird
+                    if (wr == null) "" else com.example.data.quran.QuranSurahTextProvider
+                        .getAyahsForSurah(wr.startSurah)
+                        .firstOrNull { it.numberInSurah == wr.startAyah }?.text ?: ""
+                }
+                val juzLabel = remember(wird?.startPage, wird?.endPage) {
+                    fun juzOf(page: Int): Int {
+                        var j = 1
+                        for (jz in com.example.data.quran.QuranDataProvider.juzList) {
+                            if (jz.startPage <= page) j = jz.number else break
+                        }
+                        return j
+                    }
+                    val a = juzOf(wird?.startPage ?: 1)
+                    val b = juzOf(wird?.endPage ?: 1)
+                    if (a == b) "الجزء $a" else "الجزء $a–$b"
+                }
                 val label = when {
                     dayIdx == todayIdx -> "ورد اليوم"
                     dayIdx == todayIdx + 1 -> "ورد بكره"
                     dayIdx > todayIdx -> "ورد يوم ${dayIdx + 1}"
                     else -> "ورد يوم ${dayIdx + 1} — لسه مخلصتوش"
                 }
+                Text(
+                    label,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = EmeraldPrimary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().testTag("khatma_day_label")
+                )
                 Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = EmeraldPrimary),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(18.dp))
                         .clickable { readerPage = wird?.startPage ?: 1 }
                         .testTag("khatma_today_card")
                 ) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(18.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("من قوله تعالى", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                            Text(juzLabel, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                        }
+                        if (firstAyah.isNotBlank()) {
+                            Text(
+                                text = firstAyah,
+                                fontSize = 17.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                            )
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(
+                                wird?.let { "سورة ${KhatmaPlan.surahName(it.startSurah)} — آية ${it.startAyah}" } ?: "…",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text("صفحة ${wird?.startPage ?: 0}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(
+                                wird?.let { "إلى سورة ${KhatmaPlan.surahName(it.endSurah)} — آية ${it.endAyah}" } ?: "…",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text("صفحة ${wird?.endPage ?: 0}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Text(
-                            text = wird?.let { KhatmaPlan.wirdText(it) } ?: "…",
-                            color = Color.White,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
+                            "اضغط على الورد تفتح المصحف",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center
                         )
-                        if (wird != null) {
-                            Text("صفحة ${wird.startPage}–${wird.endPage}", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
-                        }
-                        Text("اضغط على الورد تفتح المصحف", color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp)
                     }
                 }
                 Button(
                     onClick = { viewModel.completeKhatmaDay(k, dayIdx); refresh++ },
-                    modifier = Modifier.fillMaxWidth().height(58.dp).testTag("khatma_done_btn"),
+                    modifier = Modifier.fillMaxWidth().height(56.dp).testTag("khatma_done_btn"),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                 ) { Text("خلصت", fontWeight = FontWeight.Bold, fontSize = 18.sp) }
 
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        "خلصت ${doneDays.size} من ${k.targetDays} يوم",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag("khatma_progress_text")
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Text("الختمة الحالية", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     LinearProgressIndicator(
                         progress = { (doneDays.size / k.targetDays.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth().height(6.dp),
+                        modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(6.dp)),
                         color = EmeraldPrimary,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(
+                            "خلصت ${doneDays.size} من ${k.targetDays} يوم",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.testTag("khatma_progress_text")
+                        )
+                        Text(
+                            "باقي ${(k.targetDays - doneDays.size).coerceAtLeast(0)} يوم",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 TextButton(
                     onClick = { confirmDelete = true },
