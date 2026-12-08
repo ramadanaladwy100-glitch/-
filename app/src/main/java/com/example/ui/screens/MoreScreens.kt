@@ -164,7 +164,15 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
     val active = khatmat.firstOrNull { !it.isCompleted }
     var refresh by remember { mutableIntStateOf(0) }
     val doneDays = remember(active?.id, refresh, active?.isCompleted) {
-        active?.let { MoreStore.khatmaDoneDays(ctx, it.id) } ?: emptySet<Int>()
+        active?.let { k ->
+            val stored = MoreStore.khatmaDoneDays(ctx, k.id)
+            // ترحيل: ختمة قديمة ليها صفحات مقروءة من غير أيام مسجّلة — بنحوّل تقدمها لأيام
+            if (stored.isEmpty() && k.currentPagesRead > 0) {
+                val seeded = KhatmaPlan.daysCovered(k)
+                if (seeded.isNotEmpty()) MoreStore.setKhatmaDoneDays(ctx, k.id, seeded)
+                seeded
+            } else stored
+        } ?: emptySet<Int>()
     }
     var showNew by remember { mutableStateOf(false) }
     var readerPage by remember { mutableIntStateOf(0) }

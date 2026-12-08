@@ -57,6 +57,12 @@ object KhatmaPlan {
         return s..end.coerceIn(s, TOTAL_PAGES)
     }
 
+    /** الأيام اللي خلصت فعلًا حسب صفحات القراءة المحفوظة (ترحيل تقدم الختمات القديمة). */
+    fun daysCovered(k: KhatmaEntity): Set<Int> =
+        (0 until k.targetDays.coerceIn(1, TOTAL_PAGES))
+            .filter { dayPages(k.targetDays, it).last <= k.currentPagesRead }
+            .toSet()
+
     /** عدد صفحات الورد اليومي لمدة معيّنة. */
     fun pagesPerDay(days: Int): Int = (TOTAL_PAGES + days.coerceIn(1, TOTAL_PAGES) - 1) / days.coerceIn(1, TOTAL_PAGES)
 
