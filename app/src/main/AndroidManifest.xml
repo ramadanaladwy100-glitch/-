@@ -79,6 +79,15 @@
         </receiver>
 
         <receiver
+            android:name=".data.ramadan.RamadanReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.example.action.RAMADAN_IFTAR" />
+                <action android:name="com.example.action.RAMADAN_SUHOOR" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".data.more.MoreReminderReceiver"
             android:exported="false">
             <intent-filter>

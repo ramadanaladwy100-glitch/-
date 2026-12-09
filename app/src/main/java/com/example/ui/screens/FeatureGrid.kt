@@ -46,6 +46,7 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
         ),
         FeatureSection(
             "الصلاة", listOf(
+                Feature("رمضان", Icons.Default.NightsStay) { onOpen(MoreSub.RAMADAN) },
                 Feature("مواقيت الصلاة", Icons.Default.Schedule) { viewModel.setTab(AppNavTab.ADHAN) },
                 Feature("الأذان", Icons.Default.Campaign) { viewModel.setTab(AppNavTab.ADHAN) },
                 Feature("القبلة", Icons.Default.Explore) { viewModel.openQibla() },

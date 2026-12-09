@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         try { com.example.data.notifications.SalawatScheduler.reschedule(this) } catch (_: Exception) {}
         try { com.example.data.more.ReminderScheduler.rescheduleAll(this) } catch (_: Exception) {}
+        try { com.example.data.ramadan.RamadanReminders.reschedule(this) } catch (_: Exception) {}
         com.example.data.quran.QuranSurahTextProvider.init(this)
         try { viewModel.checkForUpdate() } catch (_: Exception) {}
         try { intent?.getStringExtra("open_tab")?.let { viewModel.setTab(com.example.ui.viewmodel.AppNavTab.valueOf(it)) } } catch (_: Exception) {}
@@ -259,6 +260,7 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
     if (current != null) BackHandler { viewModel.openMore(null) }
     when (current) {
         null -> MoreHubScreen(viewModel = viewModel, onOpen = { viewModel.openMore(it.name) })
+        MoreSub.RAMADAN -> RamadanScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
         MoreSub.PRAYER_TRACKER -> PrayerTrackerScreen(onBack = { viewModel.openMore(null) })
         MoreSub.WIRD -> WirdScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
         MoreSub.FASTING -> FastingScreen(onBack = { viewModel.openMore(null) })

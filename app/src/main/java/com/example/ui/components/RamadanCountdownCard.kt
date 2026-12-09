@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -28,7 +29,8 @@ import java.util.Locale
  */
 @Composable
 fun RamadanCountdownCard(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
 ) {
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -54,6 +56,9 @@ fun RamadanCountdownCard(
         shape = RoundedCornerShape(22.dp),
         modifier = modifier
             .fillMaxWidth()
+            .then(
+                if (onClick != null) Modifier.clickable { onClick() } else Modifier
+            )
             .testTag("ramadan_countdown_card"),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
@@ -86,6 +91,10 @@ fun RamadanCountdownCard(
                 Text(
                     text = "متوقع أن يبدأ رمضان يوم $gregDate",
                     style = MaterialTheme.typography.bodySmall.copy(color = GoldLight)
+                )
+                Text(
+                    text = "دوس تفتح قسم رمضان: الإمساكية وورد الختمة",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, color = Color.White)
                 )
                 Text(
                     text = "قد يختلف الموعد يوماً حسب رؤية الهلال",

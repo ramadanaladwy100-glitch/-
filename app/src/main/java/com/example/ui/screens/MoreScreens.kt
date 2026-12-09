@@ -43,6 +43,7 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 
 enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVector) {
+    RAMADAN("رمضان", "الإمساكية وعدّاد الأيام وورد الختمة وتنبيهات الإفطار", Icons.Default.NightsStay),
     PRAYER_TRACKER("متابعة الصلاة", "علّم صلواتك وشوف إحصائية الأسبوع", Icons.Default.CheckCircle),
     WIRD("الورد والختمة", "وردك اليومي وتقدمك في الختمة", Icons.Default.MenuBook),
     FASTING("تذكير الصيام", "الاثنين والخميس والأيام البيض", Icons.Default.NightsStay),

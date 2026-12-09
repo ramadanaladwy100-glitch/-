@@ -237,7 +237,7 @@ fun HomeScreen(
 
         // Ramadan Countdown Card (العد التنازلي لرمضان)
         item {
-            com.example.ui.components.RamadanCountdownCard()
+            com.example.ui.components.RamadanCountdownCard(onClick = { viewModel.openMore("RAMADAN") })
         }
 
         // Daily Wird & Continue Reading Card
