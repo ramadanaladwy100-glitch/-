@@ -170,6 +170,12 @@ object RamadanCalc {
         return intArrayOf(imsakMins, fajrMins, maghribMins, ishaMins)
     }
 
+    /** يحوّل الأرقام لعربية-هندية عشان القسم كله يبقى بنفس الشكل. */
+    fun ar(value: Any): String {
+        val map = charArrayOf('٠','١','٢','٣','٤','٥','٦','٧','٨','٩')
+        return value.toString().map { c -> if (c in '0'..'9') map[c - '0'] else c }.joinToString("")
+    }
+
     /** نفس صيغة المواقيت المستخدمة في باقي التطبيق: "٥:١٢ ص". */
     fun formatTime(minutes: Int): String {
         val m0 = (minutes % (24 * 60) + 24 * 60) % (24 * 60)
@@ -178,7 +184,7 @@ object RamadanCalc {
         val isPm = h >= 12
         val h12 = if (h % 12 == 0) 12 else h % 12
         val mStr = if (m < 10) "0$m" else "$m"
-        return "$h12:$mStr ${if (isPm) "م" else "ص"}"
+        return ar("$h12:$mStr ${if (isPm) "م" else "ص"}")
     }
 
     /** فرق زمني مقروء: "٢ ساعة و١٤ دقيقة". */

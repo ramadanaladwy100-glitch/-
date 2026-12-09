@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -90,8 +91,10 @@ fun RamadanScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                     if (dayOfRamadan == null) {
                         val left = RamadanCalc.millisToRamadan(now)
                         val startDate = remember(ramadanYear) {
-                            SimpleDateFormat("d MMMM yyyy", Locale("ar"))
-                                .format(Date(RamadanCalc.ramadanStart(ramadanYear)))
+                            RamadanCalc.ar(
+                                SimpleDateFormat("d MMMM yyyy", Locale("ar"))
+                                    .format(Date(RamadanCalc.ramadanStart(ramadanYear)))
+                            )
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("🌙 باقي لرمضان", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -129,11 +132,11 @@ fun RamadanScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                "اليوم $dayOfRamadan من رمضان",
+                                "اليوم ${RamadanCalc.ar(dayOfRamadan)} من رمضان",
                                 color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold
                             )
                             Text(
-                                "${hijriToday.third} رمضان ${hijriToday.first} هـ · ${settings.cityArabic}",
+                                "${RamadanCalc.ar(hijriToday.third)} رمضان ${RamadanCalc.ar(hijriToday.first)} هـ · ${settings.cityArabic}",
                                 color = GoldLight, fontSize = 12.sp
                             )
                             Spacer(Modifier.height(2.dp))
@@ -223,7 +226,7 @@ fun RamadanScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
             ) {
                 Column(Modifier.padding(14.dp)) {
                     Text(
-                        "إمساكية رمضان ${ramadanYear} هـ",
+                        "إمساكية رمضان ${RamadanCalc.ar(ramadanYear)} هـ",
                         fontWeight = FontWeight.Bold, fontSize = 15.sp, color = EmeraldPrimary,
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
@@ -252,7 +255,7 @@ fun RamadanScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                                 .padding(vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Cell("${d.day}", 0.9f, bold = isToday)
+                            Cell(RamadanCalc.ar(d.day), 0.9f, bold = isToday)
                             Cell("${d.weekday} ${d.dateLabel}", 1.5f, bold = isToday)
                             Cell(d.imsak, 1.1f, bold = isToday)
                             Cell(d.fajr, 1.1f, bold = isToday)
@@ -316,18 +319,18 @@ fun RamadanScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                             val pages = remember(active.id, dayIdx) { KhatmaPlan.dayPages(active.targetDays, dayIdx) }
                             val wird = remember(active.id, dayIdx) { KhatmaPlan.wird(active, dayIdx) }
                             Text(
-                                "ورد اليوم: صفحة ${pages.first}–${pages.last}",
+                                "ورد اليوم: من صفحة ${RamadanCalc.ar(pages.first)} إلى ${RamadanCalc.ar(pages.last)}",
                                 fontWeight = FontWeight.Bold, fontSize = 14.sp
                             )
                             if (wird != null) {
                                 Text(
-                                    "من سورة ${KhatmaPlan.surahName(wird.startSurah)} آية ${wird.startAyah} " +
-                                        "إلى سورة ${KhatmaPlan.surahName(wird.endSurah)} آية ${wird.endAyah}",
+                                    "من سورة ${KhatmaPlan.surahName(wird.startSurah)} آية ${RamadanCalc.ar(wird.startAyah)} " +
+                                        "إلى سورة ${KhatmaPlan.surahName(wird.endSurah)} آية ${RamadanCalc.ar(wird.endAyah)}",
                                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Text(
-                                "خلصت ${done.size} من ${active.targetDays} يوم",
+                                "خلصت ${RamadanCalc.ar(done.size)} من ${RamadanCalc.ar(active.targetDays)} يوم",
                                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Button(
@@ -355,7 +358,7 @@ private fun CountBox(value: Long, label: String) {
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("$value", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(RamadanCalc.ar(value), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Text(label, color = GoldLight, fontSize = 10.sp)
     }
 }
@@ -431,7 +434,7 @@ private fun ReminderRow(
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    if (enabled) "قبل الموعد بـ $minutes دقيقة" else "مقفول",
+                    if (enabled) "قبل الموعد بـ ${RamadanCalc.ar(minutes)} دقيقة" else "مقفول",
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -439,13 +442,16 @@ private fun ReminderRow(
             Switch(checked = enabled, onCheckedChange = onToggle)
         }
         if (enabled) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+            ) {
                 listOf(5, 10, 15, 20, 30, 45, 60).forEach { m ->
                     FilterChip(
                         selected = minutes == m,
                         onClick = { onPick(m) },
-                        label = { Text("$m", fontSize = 11.sp) },
-                        modifier = Modifier.weight(1f).testTag(tag + "_" + m)
+                        label = { Text(RamadanCalc.ar(m), fontSize = 11.sp) },
+                        modifier = Modifier.testTag(tag + "_" + m)
                     )
                 }
             }

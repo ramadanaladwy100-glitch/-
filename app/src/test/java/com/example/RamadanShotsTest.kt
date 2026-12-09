@@ -31,6 +31,7 @@ class RamadanShotsTest {
     @get:Rule val composeTestRule = createComposeRule()
 
     @Before fun setup() {
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Africa/Cairo"))
         System.setProperty("roborazzi.test.record", "true")
         File("build/visual").mkdirs()
     }
