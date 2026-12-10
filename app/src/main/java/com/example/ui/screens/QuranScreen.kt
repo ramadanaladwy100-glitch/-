@@ -305,10 +305,10 @@ fun QuranScreen(
                 )
             }
 
-            // تنبيه ثانية عند بداية ربع أو حزب أو جزء
-            com.example.ui.components.RubBoundaryBanner(
+            // مربع أسود صغير فيه الكسر والحزب
+            com.example.ui.components.RubBoundaryToast(
                 page = currentPage,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp)
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 150.dp)
             )
 
             // Bottom floating controls: quick jump badge + round index/listen buttons

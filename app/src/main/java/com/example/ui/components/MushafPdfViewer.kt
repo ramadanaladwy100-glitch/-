@@ -457,33 +457,30 @@ private fun MushafPdfPager(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Row(modifier = Modifier.fillMaxSize()) {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                beyondViewportPageCount = 1
-            ) { pageIndex ->
-                MushafPdfPage(
-                    svgPages = svgPages,
-                    pageIndex = pageIndex,
-                    baseScale = baseScale,
-                    nightMode = nightMode,
-                    onTap = { uiVisible = !uiVisible }
-                )
-            }
-
-            // علامة الحزب/الربع في جنب الصفحة زي المصحف المطبوع (بره الصفحة عشان ما تغطيش الآيات)
-            com.example.ui.components.MushafMarginRail(
-                page = currentPage,
-                bookmarked = isCurrentBookmarked,
-                modifier = Modifier.fillMaxHeight()
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            beyondViewportPageCount = 1
+        ) { pageIndex ->
+            MushafPdfPage(
+                svgPages = svgPages,
+                pageIndex = pageIndex,
+                baseScale = baseScale,
+                nightMode = nightMode,
+                onTap = { uiVisible = !uiVisible }
             )
         }
 
-        // تنبيه ثانية عند أول ما توصل لبداية ربع أو حزب أو جزء
-        com.example.ui.components.RubBoundaryBanner(
+        // شريط علامة صغير في ركن الصفحة لو فيها علامة (من غير ما يغيّر شكل الصفحة)
+        com.example.ui.components.MushafBookmarkRibbon(
+            visible = isCurrentBookmarked,
+            modifier = Modifier.align(Alignment.TopStart).padding(top = 54.dp, start = 6.dp)
+        )
+
+        // مربع أسود صغير فيه الكسر والحزب، بيظهر ثانية عند بداية ربع أو حزب أو جزء
+        com.example.ui.components.RubBoundaryToast(
             page = currentPage,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 76.dp)
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp)
         )
 
         // الشريط العلوي: سورة، جزء، صفحة فقط

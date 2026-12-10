@@ -30,9 +30,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.quran.QuranRub
 import com.example.data.quran.QuranSurahTextProvider
 import com.example.ui.components.DedicationSplash
-import com.example.ui.components.MushafMarginRail
+import com.example.ui.components.MushafBookmarkRibbon
+import com.example.ui.components.RubBoundaryToast
 import com.example.ui.components.QuranBookPageView
-import com.example.ui.components.RubBoundaryBanner
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.QuranReadingMode
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -122,12 +122,12 @@ class RubShotsTest {
                                             modifier = Modifier.align(Alignment.Center)
                                         )
                                     }
-                                    MushafMarginRail(page = 29, modifier = Modifier.fillMaxHeight())
+                                    MushafBookmarkRibbon(visible = false, modifier = Modifier.fillMaxHeight())
                                 }
-                                RubBoundaryBanner(
+                                RubBoundaryToast(
                                     page = 29,
                                     forceShow = true,
-                                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp)
+                                    modifier = Modifier.align(Alignment.Center)
                                 )
                             }
                             Box(modifier = Modifier.fillMaxWidth().height(300.dp)) {
@@ -146,12 +146,12 @@ class RubShotsTest {
                                             modifier = Modifier.align(Alignment.Center)
                                         )
                                     }
-                                    MushafMarginRail(page = 22, bookmarked = true, modifier = Modifier.fillMaxHeight())
+                                    MushafBookmarkRibbon(visible = true, modifier = Modifier.fillMaxHeight())
                                 }
-                                RubBoundaryBanner(
+                                RubBoundaryToast(
                                     page = 22,
                                     forceShow = true,
-                                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp)
+                                    modifier = Modifier.align(Alignment.Center)
                                 )
                             }
                         }
