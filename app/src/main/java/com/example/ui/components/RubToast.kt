@@ -72,7 +72,7 @@ fun RubBoundaryToast(
 
         Row(
             modifier = Modifier
-                .background(Color.Black.copy(alpha = 0.88f), RoundedCornerShape(14.dp))
+                .background(Color.Black, RoundedCornerShape(14.dp))
                 .padding(horizontal = 16.dp, vertical = 10.dp)
                 .testTag("rub_toast"),
             verticalAlignment = Alignment.CenterVertically,
