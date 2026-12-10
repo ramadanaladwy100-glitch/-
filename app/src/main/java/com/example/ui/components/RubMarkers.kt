@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -138,6 +139,7 @@ fun MushafMarginRail(
             )
         }
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            // بنقيس النص على طوله الطبيعي الأول وبعدين نلفّه، عشان مايتقصّش على عرض الشريط
             Text(
                 text = label,
                 color = ribbon,
@@ -145,7 +147,10 @@ fun MushafMarginRail(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 softWrap = false,
-                modifier = Modifier.rotate(-90f).testTag("mushaf_margin_label")
+                modifier = Modifier
+                    .wrapContentSize(Alignment.Center, unbounded = true)
+                    .rotate(-90f)
+                    .testTag("mushaf_margin_label")
             )
         }
     }
