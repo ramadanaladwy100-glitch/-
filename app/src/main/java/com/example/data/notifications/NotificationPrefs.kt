@@ -6,9 +6,15 @@ object NotificationPrefs {
     private const val PREFS = "tarteeli_notifications"
     fun prayerEnabled(c: Context, index: Int) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("prayer_$index", true)
     fun setPrayerEnabled(c: Context, index: Int, enabled: Boolean) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("prayer_$index", enabled).apply()
-    fun voice(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("adhan_voice", "egypt") ?: "egypt"
-    fun setVoice(c: Context, id: String) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("adhan_voice", id).apply()
-    val voices = listOf("custom" to "أذان مخصص", "egypt" to "الأذان المصري", "tobar" to "نصر الدين طوبار", "refaat" to "محمد رفعت", "minshawi" to "محمد صديق المنشاوي", "abdulbasit" to "عبد الباسط عبد الصمد", "alafasy" to "مشاري راشد العفاسي", "makkah" to "أذان الحرم المكي", "madinah" to "أذان المسجد النبوي", "alimulla" to "علي أحمد ملا (الحرم المكي)")
+    const val FAJR_INDEX = 0
+    private const val FAJR_ONLY_VOICE = "tobar"
+    private const val DEFAULT_VOICE = "egypt"
+    private fun savedVoice(c: Context) = prefs(c).getString("adhan_voice", DEFAULT_VOICE) ?: DEFAULT_VOICE
+    fun voice(c: Context) = savedVoice(c).let { if (it == FAJR_ONLY_VOICE) DEFAULT_VOICE else it }
+    fun setVoice(c: Context, id: String) {
+        if (id != FAJR_ONLY_VOICE) prefs(c).edit().putString("adhan_voice", id).apply()
+    }
+    val voices = listOf("custom" to "أذان مخصص", "egypt" to "الأذان المصري", FAJR_ONLY_VOICE to "نصر الدين طوبار (الفجر فقط)", "refaat" to "محمد رفعت", "minshawi" to "محمد صديق المنشاوي", "abdulbasit" to "عبد الباسط عبد الصمد", "alafasy" to "مشاري راشد العفاسي", "makkah" to "أذان الحرم المكي", "madinah" to "أذان المسجد النبوي", "alimulla" to "علي أحمد ملا (الحرم المكي)")
     fun rawForVoice(id: String): Int = when(id) {
         "tobar" -> com.example.R.raw.adhan_tobar
         "refaat" -> com.example.R.raw.adhan_refaat
@@ -24,6 +30,10 @@ object NotificationPrefs {
     fun hasBuiltInCustom(c: Context) = c.resources.getIdentifier("adhan_custom", "raw", c.packageName) != 0
 
     fun availableVoices(c: Context) = voices.filter { it.first != "custom" || hasBuiltInCustom(c) }
+    fun selectableVoices(c: Context, prayerIndex: Int = -1) =
+        availableVoices(c).filter { canUseForPrayer(it.first, prayerIndex) }
+
+    private fun canUseForPrayer(id: String, idx: Int) = id != FAJR_ONLY_VOICE || idx == FAJR_INDEX
 
     fun rawForVoice(c: Context, id: String): Int =
         if (id == "custom") c.resources.getIdentifier("adhan_custom", "raw", c.packageName) else rawForVoice(id)
@@ -58,6 +68,7 @@ object NotificationPrefs {
     // ---- مؤذن مختلف لكل صلاة ----
     // الافتراضي: نفس المؤذن للصلوات الخمس (زي ما كان). لما الخيار يتفعّل،
     // كل صلاة تقدر يكون لها مؤذن لوحدها، واللي مش متحدد لها مؤذن تاخد المؤذن الأساسي.
+    // اختيار طوبار الأساسي من نسخة قديمة يفضل للفجر فقط لحد تغيير المؤذن الأساسي.
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun perPrayerVoiceEnabled(c: Context): Boolean = prefs(c).getBoolean("adhan_per_prayer", false)
@@ -67,8 +78,11 @@ object NotificationPrefs {
     fun prayerVoiceId(c: Context, idx: Int): String? =
         prefs(c).getString("adhan_voice_p$idx", null)?.takeIf { it.isNotBlank() }
 
-    fun setPrayerVoice(c: Context, idx: Int, id: String) =
-        prefs(c).edit().putString("adhan_voice_p$idx", id).apply()
+    fun setPrayerVoice(c: Context, idx: Int, id: String) {
+        if (idx in 0..4 && canUseForPrayer(id, idx)) {
+            prefs(c).edit().putString("adhan_voice_p$idx", id).apply()
+        }
+    }
 
     fun clearPrayerVoice(c: Context, idx: Int) =
         prefs(c).edit().remove("adhan_voice_p$idx").apply()
@@ -77,7 +91,7 @@ object NotificationPrefs {
     fun voiceFor(c: Context, idx: Int = -1): String {
         if (idx in 0..4 && perPrayerVoiceEnabled(c)) {
             val id = prayerVoiceId(c, idx)
-            if (id != null) {
+            if (id != null && canUseForPrayer(id, idx)) {
                 // لو الصوت المحفوظ اتشال (أذان مخصص اتمسح) نرجع للأساسي بدل ما يبقى صامت
                 val stillThere = when {
                     isCustomVoiceId(id) -> customVoice(c, id) != null
@@ -87,8 +101,12 @@ object NotificationPrefs {
                 if (stillThere) return id
             }
         }
+        // Keep the old global choice for Fajr only. Other prayers get the regular default.
+        if (usesLegacyFajrDefault(c) && idx == FAJR_INDEX) return FAJR_ONLY_VOICE
         return voice(c)
     }
+
+    fun usesLegacyFajrDefault(c: Context) = savedVoice(c) == FAJR_ONLY_VOICE
 
     fun rawForVoiceFor(c: Context, idx: Int): Int = rawForVoice(c, voiceFor(c, idx))
     fun voiceChannelFor(c: Context, idx: Int): String = voiceChannelForId(c, voiceFor(c, idx))

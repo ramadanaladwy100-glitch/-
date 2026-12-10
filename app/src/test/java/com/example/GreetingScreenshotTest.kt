@@ -106,9 +106,9 @@ class GreetingScreenshotTest {
   }
   @Test fun adhan_per_prayer_screenshot() {
     val app = ApplicationProvider.getApplicationContext<Application>()
-    com.example.data.notifications.NotificationPrefs.setVoice(app, "tobar")
+    com.example.data.notifications.NotificationPrefs.setVoice(app, "egypt")
     com.example.data.notifications.NotificationPrefs.setPerPrayerVoiceEnabled(app, true)
-    com.example.data.notifications.NotificationPrefs.setPrayerVoice(app, 0, "refaat")
+    com.example.data.notifications.NotificationPrefs.setPrayerVoice(app, 0, "tobar")
     com.example.data.notifications.NotificationPrefs.setPrayerVoice(app, 4, "madinah")
     val vm = TarteeliViewModel(app)
     composeTestRule.setContent { MyApplicationTheme {

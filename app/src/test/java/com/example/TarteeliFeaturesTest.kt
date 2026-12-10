@@ -73,17 +73,17 @@ class TarteeliFeaturesTest {
     @Test fun perPrayerAndVoicePersist() {
         NotificationPrefs.setPrayerEnabled(ctx, 1, false)
         NotificationPrefs.setPrayerEnabled(ctx, 0, true)
-        NotificationPrefs.setVoice(ctx, "tobar")
+        NotificationPrefs.setVoice(ctx, "minshawi")
         assertFalse(NotificationPrefs.prayerEnabled(ctx, 1))
         assertTrue(NotificationPrefs.prayerEnabled(ctx, 0))
-        assertEquals(R.raw.adhan_tobar, NotificationPrefs.voiceRaw(ctx))
-        assertEquals("adhan_tobar_v2", NotificationPrefs.voiceChannel(ctx))
+        assertEquals(R.raw.adhan_minshawi, NotificationPrefs.voiceRaw(ctx))
+        assertEquals("adhan_minshawi_v2", NotificationPrefs.voiceChannel(ctx))
     }
     @Test fun perPrayerVoiceSelection() {
         // الافتراضي: نفس المؤذن للصلوات الخمس
         NotificationPrefs.setPerPrayerVoiceEnabled(ctx, false)
-        NotificationPrefs.setVoice(ctx, "tobar")
-        for (i in 0..4) assertEquals("tobar", NotificationPrefs.voiceFor(ctx, i))
+        NotificationPrefs.setVoice(ctx, "minshawi")
+        for (i in 0..4) assertEquals("minshawi", NotificationPrefs.voiceFor(ctx, i))
         // تفعيل مؤذن لكل صلاة
         NotificationPrefs.setPerPrayerVoiceEnabled(ctx, true)
         NotificationPrefs.setPrayerVoice(ctx, 0, "refaat")
@@ -91,19 +91,56 @@ class TarteeliFeaturesTest {
         assertEquals(R.raw.adhan_refaat, NotificationPrefs.rawForVoiceFor(ctx, 0))
         assertEquals("adhan_refaat_v2", NotificationPrefs.voiceChannelFor(ctx, 0))
         // باقي الصلوات على المؤذن الأساسي
-        assertEquals("tobar", NotificationPrefs.voiceFor(ctx, 1))
-        assertEquals("adhan_tobar_v2", NotificationPrefs.voiceChannelFor(ctx, 3))
+        assertEquals("minshawi", NotificationPrefs.voiceFor(ctx, 1))
+        assertEquals("adhan_minshawi_v2", NotificationPrefs.voiceChannelFor(ctx, 3))
         // الرجوع لصلاة واحدة
         NotificationPrefs.clearPrayerVoice(ctx, 0)
-        assertEquals("tobar", NotificationPrefs.voiceFor(ctx, 0))
+        assertEquals("minshawi", NotificationPrefs.voiceFor(ctx, 0))
         // الإعداد الأساسي ما اتغيّرش
-        assertEquals("tobar", NotificationPrefs.voice(ctx))
+        assertEquals("minshawi", NotificationPrefs.voice(ctx))
         // وقفل الخيار يرجّع الكل للأساسي حتى لو فيه اختيار محفوظ
         NotificationPrefs.setPrayerVoice(ctx, 2, "madinah")
         NotificationPrefs.setPerPrayerVoiceEnabled(ctx, false)
-        assertEquals("tobar", NotificationPrefs.voiceFor(ctx, 2))
+        assertEquals("minshawi", NotificationPrefs.voiceFor(ctx, 2))
         NotificationPrefs.clearPrayerVoice(ctx, 2)
         NotificationPrefs.setVoice(ctx, "egypt")
+    }
+    @Test fun tobarIsOnlySelectableAndPlayableForFajr() {
+        val fajr = NotificationPrefs.FAJR_INDEX
+        assertFalse(NotificationPrefs.selectableVoices(ctx).any { it.first == "tobar" })
+        assertTrue(NotificationPrefs.selectableVoices(ctx, fajr).any { it.first == "tobar" })
+        for (i in 1..4) assertFalse(NotificationPrefs.selectableVoices(ctx, i).any { it.first == "tobar" })
+        NotificationPrefs.setVoice(ctx, "minshawi")
+        NotificationPrefs.setVoice(ctx, "tobar")
+        assertEquals("minshawi", NotificationPrefs.voice(ctx))
+        NotificationPrefs.setPerPrayerVoiceEnabled(ctx, true)
+        NotificationPrefs.setPrayerVoice(ctx, fajr, "tobar")
+        NotificationPrefs.setPrayerVoice(ctx, 1, "refaat")
+        NotificationPrefs.setPrayerVoice(ctx, 1, "tobar")
+        assertEquals("refaat", NotificationPrefs.voiceFor(ctx, 1))
+        assertEquals(R.raw.adhan_tobar, NotificationPrefs.rawForVoiceFor(ctx, fajr))
+        assertEquals("adhan_tobar_v2", NotificationPrefs.voiceChannelFor(ctx, fajr))
+        NotificationPrefs.setPerPrayerVoiceEnabled(ctx, false)
+        assertEquals("minshawi", NotificationPrefs.voiceFor(ctx, fajr))
+    }
+    @Test fun legacyTobarSettingsCannotPlayOutsideFajr() {
+        val prefs = ctx.getSharedPreferences("tarteeli_notifications", Context.MODE_PRIVATE)
+        prefs.edit().putString("adhan_voice", "tobar").putString("adhan_voice_p1", "tobar")
+            .putBoolean("adhan_per_prayer", false).apply()
+        assertEquals("egypt", NotificationPrefs.voice(ctx))
+        assertEquals("tobar", NotificationPrefs.voiceFor(ctx, 0))
+        assertEquals("egypt", NotificationPrefs.voiceFor(ctx))
+        for (i in 1..4) assertEquals("egypt", NotificationPrefs.voiceFor(ctx, i))
+        NotificationPrefs.setPerPrayerVoiceEnabled(ctx, true)
+        assertEquals(R.raw.adhan_egypt, NotificationPrefs.rawForVoiceFor(ctx, 1))
+        assertEquals(com.example.data.notifications.AdhanNotificationScheduler.CHANNEL_ADHAN, NotificationPrefs.voiceChannelFor(ctx, 1))
+        NotificationPrefs.setPrayerVoice(ctx, 0, "refaat")
+        assertEquals("refaat", NotificationPrefs.voiceFor(ctx, 0))
+        NotificationPrefs.clearPrayerVoice(ctx, 0)
+        assertEquals("tobar", NotificationPrefs.voiceFor(ctx, 0))
+        NotificationPrefs.setVoice(ctx, "minshawi")
+        assertEquals("minshawi", NotificationPrefs.voiceFor(ctx, 0))
+        assertEquals("minshawi", NotificationPrefs.voiceFor(ctx, 1))
     }
     @Test fun customAdhanVoiceAddListRemove() {
         val mgr = com.example.data.adhan.AdhanVoiceManager(ctx)

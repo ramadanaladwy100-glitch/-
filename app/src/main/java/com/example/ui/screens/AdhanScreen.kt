@@ -182,6 +182,8 @@ fun AdhanScreen(
                                 Text(
                                     if (NotificationPrefs.perPrayerVoiceEnabled(context))
                                         "كل صلاة ليها مؤذنها، واللي مش مختار لها بتاخد المؤذن الأساسي"
+                                    else if (NotificationPrefs.usesLegacyFajrDefault(context))
+                                        "اختيارك القديم لطوبار للفجر فقط. باقي الصلوات على الأذان المصري."
                                     else
                                         "مقفول: نفس المؤذن للصلوات الخمس",
                                     style = MaterialTheme.typography.bodySmall,
@@ -237,8 +239,13 @@ fun AdhanScreen(
                     tonalElevation = 1.dp
                 ) {
                     Column {
-                        val builtinIds = NotificationPrefs.availableVoices(context).map { it.first }
-                        val allVoices = NotificationPrefs.availableVoices(context).map { (id, title) -> Triple(id, title, false) } +
+                        Text(
+                            "أذان نصر الدين طوبار للفجر فقط. فعّل مؤذن مختلف لكل صلاة لاختياره للفجر.",
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        val allVoices = NotificationPrefs.selectableVoices(context).map { (id, title) -> Triple(id, title, false) } +
                             customVoices.map { Triple(it.id, it.title, true) }
                         allVoices.forEachIndexed { index, (id, title, isCustom) ->
                             val selected = NotificationPrefs.voice(context) == id
@@ -737,7 +744,7 @@ fun AdhanScreen(
         val pickIdx = prayerVoicePicker
         if (pickIdx != null) {
             val prayerLabels = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
-            val voiceOptions = NotificationPrefs.availableVoices(context).map { (id, title) -> id to title } +
+            val voiceOptions = NotificationPrefs.selectableVoices(context, pickIdx) +
                 customVoices.map { it.id to it.title }
             AlertDialog(
                 onDismissRequest = { prayerVoicePicker = null },
@@ -780,7 +787,10 @@ fun AdhanScreen(
                         NotificationPrefs.clearPrayerVoice(context, pickIdx)
                         prefsRevision++
                         prayerVoicePicker = null
-                    }) { Text("استخدم المؤذن الأساسي") }
+                    }) {
+                        Text(if (pickIdx == NotificationPrefs.FAJR_INDEX && NotificationPrefs.usesLegacyFajrDefault(context))
+                            "استخدم أذان طوبار للفجر" else "استخدم المؤذن الأساسي")
+                    }
                 },
                 dismissButton = {
                     TextButton(onClick = { prayerVoicePicker = null }) { Text("إلغاء") }
