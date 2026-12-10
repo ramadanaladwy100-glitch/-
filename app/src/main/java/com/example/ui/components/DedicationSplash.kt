@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * صفحة الصدقة الجارية: بتظهر لمدة ثانيتين أول ما المصحف يفتح وبعدها المصحف يظهر.
- * الكلام كله زي اللي مكتوب في المصحف الورقي اللي المستخدم بعته، والدعاء بصيغة المثنى.
+ * الكلام كله زي اللي مكتوب في المصحف الورقي اللي المستخدم بعته، والدعاء بصيغة الجمع (تلات أسماء).
  */
 @Composable
 fun DedicationSplash(
@@ -112,7 +112,7 @@ fun DedicationSplash(
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "المغفور لهما بإذن الله تعالى",
+                    text = "المغفور لهم بإذن الله تعالى",
                     color = Color(0xFF3B3B3B),
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center
@@ -138,11 +138,20 @@ fun DedicationSplash(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.testTag("dedication_name_2")
                 )
+                Text(
+                    text = "الحاج عبد الرحمن عطيه العدوي",
+                    color = deep,
+                    fontSize = 22.sp,
+                    lineHeight = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("dedication_name_3")
+                )
 
                 Spacer(Modifier.height(6.dp))
 
                 Text(
-                    text = "نسألكم الفاتحة والدعاء لهما بالرحمة والمغفرة وأن يسكنهما الله فسيح جناته ويرزقهما شفاعة سيدنا محمد ﷺ",
+                    text = "نسألكم الفاتحة والدعاء لهم بالرحمة والمغفرة وأن يسكنهم الله فسيح جناته ويرزقهم شفاعة سيدنا محمد ﷺ",
                     color = Color(0xFF2E2E2E),
                     fontSize = 14.sp,
                     lineHeight = 26.sp,
