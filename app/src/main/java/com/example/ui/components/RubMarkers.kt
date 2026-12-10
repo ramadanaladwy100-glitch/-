@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -106,27 +107,43 @@ fun RubBoundaryBanner(
 fun MushafMarginRail(
     page: Int,
     modifier: Modifier = Modifier,
+    bookmarked: Boolean = false,
     color: Color = Color(0xFF1F7A4D)
 ) {
     // زي المطبوع: الشريط بيقول الحزب الحالي، ولو الصفحة بداية ربع بيقول اسم الربع
     val label = remember(page) {
         QuranRub.markAtPage(page)?.label ?: ("الحزب " + QuranRub.ar(QuranRub.hizbAtPage(page)))
     }
-    Box(
+    val ribbon = if (bookmarked) Color(0xFFC9A227) else color
+    Column(
         modifier = modifier
             .width(26.dp)
-            .background(color.copy(alpha = 0.10f), RoundedCornerShape(8.dp))
+            .background(ribbon.copy(alpha = if (bookmarked) 0.18f else 0.10f), RoundedCornerShape(8.dp))
             .testTag("mushaf_margin_rail"),
-        contentAlignment = Alignment.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = label,
-            color = color,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.rotate(-90f).testTag("mushaf_margin_label")
-        )
+        // شريط العلامة: بيظهر في جنب الصفحة اللي فيها علامة
+        if (bookmarked) {
+            androidx.compose.material3.Icon(
+                imageVector = androidx.compose.material.icons.Icons.Default.Bookmark,
+                contentDescription = "صفحة عليها علامة",
+                tint = Color(0xFFC9A227),
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .size(16.dp)
+                    .testTag("mushaf_bookmark_ribbon")
+            )
+        }
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Text(
+                text = label,
+                color = ribbon,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.rotate(-90f).testTag("mushaf_margin_label")
+            )
+        }
     }
 }

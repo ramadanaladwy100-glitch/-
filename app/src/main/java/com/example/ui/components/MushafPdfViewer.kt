@@ -472,6 +472,7 @@ private fun MushafPdfPager(
         // علامة الحزب/الربع في جنب الصفحة زي المصحف المطبوع
         com.example.ui.components.MushafMarginRail(
             page = currentPage,
+            bookmarked = isCurrentBookmarked,
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 1.dp)
         )
 

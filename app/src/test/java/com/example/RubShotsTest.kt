@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.quran.QuranRub
 import com.example.data.quran.QuranSurahTextProvider
+import com.example.ui.components.DedicationSplash
 import com.example.ui.components.MushafMarginRail
 import com.example.ui.components.QuranBookPageView
 import com.example.ui.components.RubBoundaryBanner
@@ -145,7 +146,7 @@ class RubShotsTest {
                                             modifier = Modifier.align(Alignment.Center)
                                         )
                                     }
-                                    MushafMarginRail(page = 22, modifier = Modifier.fillMaxHeight())
+                                    MushafMarginRail(page = 22, bookmarked = true, modifier = Modifier.fillMaxHeight())
                                 }
                                 RubBoundaryBanner(
                                     page = 22,
@@ -181,5 +182,16 @@ class RubShotsTest {
             }
         }
         shoot("rub-text-page.png")
+    }
+
+    @Test fun dedication_splash() {
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Surface { DedicationSplash(onDone = {}) }
+                }
+            }
+        }
+        shoot("dedication-splash.png")
     }
 }

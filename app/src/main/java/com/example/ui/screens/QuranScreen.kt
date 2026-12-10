@@ -59,6 +59,12 @@ fun QuranScreen(
     var showJumpPageDialog by remember { mutableStateOf(false) }
     var selectedIndexTab by remember { mutableStateOf(0) } // 0: Surahs, 1: Juz, 2: Bookmarks
     var pdfMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+    // صفحة الصدقة الجارية: بتظهر ثانيتين أول ما المصحف يفتح
+    var showDedication by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(2000)
+        showDedication = false
+    }
 
     // Text-mode read-aloud (per-ayah) + current-verse highlight
     val context = LocalContext.current
@@ -289,6 +295,13 @@ fun QuranScreen(
                         viewModel.selectAyahForTafsir(ayah)
                     },
                     highlightAyahGlobal = highlightedAyah
+                )
+            }
+
+            if (showDedication) {
+                com.example.ui.components.DedicationSplash(
+                    modifier = Modifier.fillMaxSize(),
+                    onDone = { showDedication = false }
                 )
             }
 
