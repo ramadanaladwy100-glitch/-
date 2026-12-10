@@ -194,4 +194,18 @@ class RubShotsTest {
         }
         shoot("dedication-splash.png")
     }
+
+    @Test fun mushaf_index_table() {
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Surface {
+                        com.example.ui.screens.MushafIndexTable(currentPage = 22, onJump = {})
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-index-table.png")
+    }
 }
