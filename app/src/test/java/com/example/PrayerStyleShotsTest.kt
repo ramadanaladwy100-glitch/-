@@ -5,21 +5,29 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.data.model.PrayerTimeItem
 import com.example.data.model.PrayerTimesData
+import com.example.ui.components.PrayerStyles
+import com.example.ui.components.PrayerTimesCard
 import com.example.ui.components.PrayerTimesCardCrescent
 import com.example.ui.components.PrayerTimesCardLantern
 import com.example.ui.theme.MyApplicationTheme
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -100,4 +108,39 @@ class PrayerStyleShotsTest {
         composeTestRule.waitForIdle()
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/prayer-style-crescent.png")
     }
+
+    private fun checkNarrowCard(style: Int, shot: String) {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        PrayerStyles.set(app, style)
+        val location = androidx.compose.runtime.mutableStateOf("المحلة الكبرى (قسم 2) (الموقع التلقائي)")
+        val data = sample()
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                val density = LocalDensity.current.density
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl,
+                    LocalDensity provides Density(density, fontScale = 1.25f)) {
+                    Column(Modifier.width(320.dp)) {
+                        PrayerTimesCard(data.copy(locationName = location.value), onOpenSettings = {})
+                    }
+                }
+            }
+        }
+        val card = composeTestRule.onNodeWithTag("prayer_times_card")
+        val longHeight = card.getUnclippedBoundsInRoot().height
+        val settings = if (style == PrayerStyles.CLASSIC) "prayer_settings_icon_button" else "prayer_style_settings"
+        composeTestRule.onNodeWithTag(settings).assertExists()
+        if (style == PrayerStyles.CLASSIC) {
+            val date = composeTestRule.onNodeWithTag("classic_prayer_hijri_date").getUnclippedBoundsInRoot()
+            assertTrue("Date badge must be horizontal: $date", date.width > date.height)
+        }
+        composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/$shot.png")
+        composeTestRule.runOnIdle { location.value = "طنطا" }
+        val shortHeight = card.getUnclippedBoundsInRoot().height
+        assertTrue("Long place name must not stretch the card: $shortHeight -> $longHeight",
+            longHeight - shortHeight <= 40.dp)
+    }
+
+    @Test fun classic_long_location() = checkNarrowCard(PrayerStyles.CLASSIC, "prayer-classic-long-location")
+    @Test fun lantern_long_location() = checkNarrowCard(PrayerStyles.LANTERN, "prayer-lantern-long-location")
+    @Test fun crescent_long_location() = checkNarrowCard(PrayerStyles.CRESCENT, "prayer-crescent-long-location")
 }

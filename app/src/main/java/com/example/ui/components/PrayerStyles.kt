@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.PrayerTimeItem
@@ -167,35 +168,8 @@ fun PrayerTimesCardLantern(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 RamadanDecorRow(color = gold)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            prayerData.locationName,
-                            color = Color.White,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(prayerData.hijriDateFormatted, color = gold, fontSize = 11.sp)
-                    }
-                    if (onOpenSettings != null) {
-                        Surface(
-                            color = Color.White.copy(alpha = 0.12f),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.clickable { onOpenSettings() }.testTag("prayer_style_settings")
-                        ) {
-                            Text(
-                                "الإعدادات",
-                                color = Color.White,
-                                fontSize = 11.sp,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-                }
+                PrayerStyleHeader(prayerData, locationColor = Color.White, dateColor = gold,
+                    settingsColor = Color.White, onOpenSettings = onOpenSettings)
 
                 Surface(
                     color = Color.White.copy(alpha = 0.10f),
@@ -255,36 +229,9 @@ fun PrayerTimesCardCrescent(
                 .padding(16.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        CrescentShape(gold, sizeDp = 22)
-                        Column {
-                            Text(prayerData.locationName, color = green, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            Text(prayerData.hijriDateFormatted, color = green.copy(alpha = 0.7f), fontSize = 11.sp)
-                        }
-                    }
-                    if (onOpenSettings != null) {
-                        Surface(
-                            color = green.copy(alpha = 0.10f),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.clickable { onOpenSettings() }.testTag("prayer_style_settings")
-                        ) {
-                            Text(
-                                "الإعدادات",
-                                color = green,
-                                fontSize = 11.sp,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-                }
+                PrayerStyleHeader(prayerData, locationColor = green, dateColor = green.copy(alpha = 0.7f),
+                    settingsColor = green, onOpenSettings = onOpenSettings,
+                    decoration = { CrescentShape(gold, sizeDp = 22) })
 
                 Surface(
                     color = green,
@@ -296,18 +243,56 @@ fun PrayerTimesCardCrescent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(Modifier.weight(1f)) {
                             Text("الصلاة الجاية", color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp)
-                            Text(nextName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text(nextName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(remaining, color = gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                            Text(remaining, color = gold, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text("باقي على الأذان", color = Color.White.copy(alpha = 0.7f), fontSize = 10.sp)
                         }
                     }
                 }
 
                 PrayerListClean(prayerData = prayerData, accent = green, onDark = false)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrayerStyleHeader(
+    prayerData: PrayerTimesData,
+    locationColor: Color,
+    dateColor: Color,
+    settingsColor: Color,
+    onOpenSettings: (() -> Unit)?,
+    decoration: (@Composable () -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        decoration?.invoke()
+        Column(Modifier.weight(1f)) {
+            Text(prayerData.locationName, color = locationColor, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (prayerData.hijriDateFormatted.isNotBlank()) {
+                Text(prayerData.hijriDateFormatted, color = dateColor, fontSize = 11.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (onOpenSettings != null) {
+            Surface(
+                color = settingsColor.copy(alpha = 0.12f),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.clickable { onOpenSettings() }.testTag("prayer_style_settings")
+            ) {
+                Text("الإعدادات", color = settingsColor, fontSize = 11.sp, maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
             }
         }
     }

@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.PrayerTimesData
@@ -99,88 +100,57 @@ fun PrayerTimesCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Header: Location & Dates & Settings Button
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                // Keep the date on its own line so even a long GPS label cannot squeeze it.
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier
-                            .then(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.weight(1f).then(
                                 if (onOpenSettings != null) {
-                                    Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable { onOpenSettings() }
-                                        .padding(vertical = 2.dp)
+                                    Modifier.clip(RoundedCornerShape(8.dp))
+                                        .clickable { onOpenSettings() }.padding(vertical = 2.dp)
                                 } else Modifier
                             )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.LocationOn,
-                            contentDescription = "الموقع",
-                            tint = GoldAccent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = prayerData.locationName,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        )
-                        if (onOpenSettings != null) {
-                            Icon(
-                                imageVector = Icons.Default.EditLocationAlt,
-                                contentDescription = "تعديل الموقع",
-                                tint = GoldAccent.copy(alpha = 0.8f),
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Surface(
-                            color = GoldAccent.copy(alpha = 0.2f),
-                            shape = RoundedCornerShape(12.dp)
                         ) {
+                            Icon(Icons.Default.LocationOn, contentDescription = "الموقع", tint = GoldAccent, modifier = Modifier.size(18.dp))
                             Text(
-                                text = prayerData.hijriDateFormatted,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = GoldAccent
-                                ),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                text = prayerData.locationName,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = Color.White),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
+                            if (onOpenSettings != null) {
+                                Icon(Icons.Default.EditLocationAlt, contentDescription = "تعديل الموقع", tint = GoldAccent.copy(alpha = 0.8f), modifier = Modifier.size(16.dp))
+                            }
                         }
-
                         if (onOpenSettings != null) {
                             IconButton(
                                 onClick = onOpenSettings,
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .testTag("prayer_settings_icon_button")
+                                modifier = Modifier.size(40.dp).testTag("prayer_settings_icon_button")
                             ) {
-                                Surface(
-                                    color = Color.White.copy(alpha = 0.15f),
-                                    shape = CircleShape,
-                                    modifier = Modifier.fillMaxSize()
-                                ) {
+                                Surface(color = Color.White.copy(alpha = 0.15f), shape = CircleShape, modifier = Modifier.size(32.dp)) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Default.Tune,
-                                            contentDescription = "إعدادات المواقيت",
-                                            tint = Color.White,
-                                            modifier = Modifier.size(16.dp)
-                                        )
+                                        Icon(Icons.Default.Tune, contentDescription = "إعدادات المواقيت", tint = Color.White, modifier = Modifier.size(16.dp))
                                     }
                                 }
                             }
+                        }
+                    }
+                    if (prayerData.hijriDateFormatted.isNotBlank()) {
+                        Surface(color = GoldAccent.copy(alpha = 0.2f), shape = RoundedCornerShape(12.dp)) {
+                            Text(
+                                text = prayerData.hijriDateFormatted,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, color = GoldAccent),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).testTag("classic_prayer_hijri_date")
+                            )
                         }
                     }
                 }
@@ -200,7 +170,8 @@ fun PrayerTimesCard(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.weight(1f).padding(end = 8.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.NotificationsActive,
@@ -210,6 +181,8 @@ fun PrayerTimesCard(
                             )
                             Text(
                                 text = "الصلاة القادمة: صلاة ${adhanOrder[nextIdx].nameArabic}",
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
@@ -217,7 +190,7 @@ fun PrayerTimesCard(
                             )
                         }
 
-                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(Modifier.weight(0.85f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -230,6 +203,8 @@ fun PrayerTimesCard(
                                 )
                                 Text(
                                     text = formatRemaining(nextAt - now),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White
