@@ -149,6 +149,52 @@ fun PrayerSettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(top = 16.dp, bottom = 100.dp)
         ) {
+            // 0. شكل كارت مواقيت الصلاة (الحالي / فوانيس / هلال)
+            item {
+                var styleId by remember { mutableIntStateOf(com.example.ui.components.PrayerStyles.get(context)) }
+                Card(
+                    modifier = Modifier.fillMaxWidth().testTag("prayer_style_card"),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "شكل مواقيت الصلاة",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            "اختار الشكل اللي يريحك — الشكل الحالي موجود زي ما هو.",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            com.example.ui.components.PrayerStyles.options.forEach { opt ->
+                                val sel = styleId == opt.id
+                                Surface(
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                    modifier = Modifier
+                                        .clickable {
+                                            styleId = opt.id
+                                            com.example.ui.components.PrayerStyles.set(context, opt.id)
+                                        }
+                                        .testTag("prayer_style_" + opt.id)
+                                ) {
+                                    Text(
+                                        (if (sel) "✓ " else "") + opt.title,
+                                        fontSize = 12.sp,
+                                        color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // 1. Current Active Location & Prayer Summary Banner
             item {
                 Card(

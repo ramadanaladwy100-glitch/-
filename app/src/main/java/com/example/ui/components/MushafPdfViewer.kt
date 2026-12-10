@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.TableRows
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Bookmarks
@@ -267,6 +268,7 @@ private fun MushafPdfPager(
 
     var uiVisible by remember { mutableStateOf(true) }
     var showIndexDialog by remember { mutableStateOf(false) }
+    var showRubIndex by remember { mutableStateOf(false) }
     var showBookmarksDialog by remember { mutableStateOf(false) }
     var showJumpDialog by remember { mutableStateOf(false) }
     var selectedIndexTab by remember { mutableStateOf(0) }
@@ -615,6 +617,7 @@ private fun MushafPdfPager(
                         },
                         Triple("الفهرس", Icons.Default.FormatListBulleted) { selectedIndexTab = 0; showIndexDialog = true },
                         Triple("الأجزاء", Icons.Default.PieChart) { selectedIndexTab = 1; showIndexDialog = true },
+                        Triple("فهرس الأرباع", Icons.Default.TableRows) { showRubIndex = true },
                         Triple("الصفحات", Icons.Default.Description) { showJumpDialog = true },
                         Triple("مشاركة", Icons.Default.Share) {
                             try {
@@ -699,6 +702,18 @@ private fun MushafPdfPager(
                 }
             )
         }
+    }
+
+    // فهرس الأجزاء والأحزاب وأرباعها
+    if (showRubIndex) {
+        com.example.ui.screens.MushafIndexScreen(
+            currentPage = currentPage,
+            onJump = { p ->
+                showRubIndex = false
+                jumpToPage(p)
+            },
+            onClose = { showRubIndex = false }
+        )
     }
 
     // فهرس السور والأجزاء

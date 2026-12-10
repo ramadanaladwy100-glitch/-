@@ -94,6 +94,44 @@ object QuranRub {
         return Mark(q, hizb, juz, label, note)
     }
 
+    /** خلية في فهرس الأرباع: اسم الربع وصفحته. */
+    data class QuarterRef(val label: String, val page: Int)
+
+    /** صف حزب في الفهرس: بداية الحزب وأرباعه الثلاثة اللي بعده. */
+    data class HizbRow(val hizb: Int, val startPage: Int, val quarters: List<QuarterRef>)
+
+    /** بلوك الجزء في الفهرس: بداية الجزء وحزبين، كل حزب بأرباعه. */
+    data class JuzBlock(val juz: Int, val startPage: Int, val hizbs: List<HizbRow>)
+
+    /** فهرس كامل: ٣٠ جزء، كل جزء حزبين، وكل حزب بدايته وربعه ونصفه وثلاثة أرباعه. */
+    fun juzBlocks(): List<JuzBlock> {
+        val blocks = ArrayList<JuzBlock>(30)
+        for (juz in 1..30) {
+            val hizbs = ArrayList<HizbRow>(2)
+            for (h in listOf(2 * juz - 1, 2 * juz)) {
+                val q0 = 4 * (h - 1) + 1
+                val quarters = listOf(
+                    QuarterRef("ربع الحزب " + ar(h), startPages[q0]),
+                    QuarterRef("نصف الحزب " + ar(h), startPages[q0 + 1]),
+                    QuarterRef("ثلاثة أرباع الحزب " + ar(h), startPages[q0 + 2])
+                )
+                hizbs.add(HizbRow(h, startPages[q0 - 1], quarters))
+            }
+            blocks.add(JuzBlock(juz, startPages[8 * (juz - 1)], hizbs))
+        }
+        return blocks
+    }
+
+    private val JUZ_ORDINALS = listOf(
+        "الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر",
+        "الحادي عشر", "الثاني عشر", "الثالث عشر", "الرابع عشر", "الخامس عشر", "السادس عشر", "السابع عشر",
+        "الثامن عشر", "التاسع عشر", "العشرون", "الحادي والعشرون", "الثاني والعشرون", "الثالث والعشرون",
+        "الرابع والعشرون", "الخامس والعشرون", "السادس والعشرون", "السابع والعشرون", "الثامن والعشرون",
+        "التاسع والعشرون", "الثلاثون"
+    )
+
+    fun juzName(juz: Int): String = "الجزء " + (JUZ_ORDINALS.getOrNull(juz - 1) ?: ar(juz))
+
     /** هل الصفحة بداية ربع؟ (يستخدمها الاختبار) */
     fun isQuarterStart(page: Int): Boolean = startPages.any { it == page }
 

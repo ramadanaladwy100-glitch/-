@@ -26,7 +26,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -153,7 +155,20 @@ fun SalawatMedallionButton(
 ) {
     val ctx = LocalContext.current
     var taps by remember { mutableIntStateOf(SalawatPrefs.medallionTaps(ctx)) }
+    // مكافأة كل ١٠٠ مرة: كليب «بارك الله فيك» + بانر
+    var showReward by remember { mutableStateOf(false) }
+    var rewardLast by remember { mutableIntStateOf(taps) }
+    LaunchedEffect(taps) {
+        if (taps > rewardLast && taps > 0 && taps % 100 == 0) {
+            com.example.data.audio.RewardSound.play(ctx)
+            showReward = true
+            kotlinx.coroutines.delay(1700)
+            showReward = false
+        }
+        rewardLast = taps
+    }
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        com.example.ui.components.RewardBanner(visible = showReward)
         MedallionTapButton(
             diameter = diameter,
             beadCount = beadCount,

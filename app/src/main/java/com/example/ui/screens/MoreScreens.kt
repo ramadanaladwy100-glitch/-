@@ -1012,6 +1012,16 @@ fun WidgetInfoScreen(onBack: () -> Unit) {
             }
         },
         WidgetEntry(
+            "ساعة الصلاة (صغيرة)",
+            "مربع صغير فيه الصلاة الحالية ووقتها — نفس اللي بتلاقيه في التطبيقات المصغرة.",
+            com.example.data.more.ClockSmallWidgetProvider::class.java
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("الصلاة الحالية", color = Color(0xFFF6EBC8), fontSize = 10.sp)
+                Text("العصر ٣:٤٥", color = Color(0xFFE8B93C), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+        },
+        WidgetEntry(
             "الساعة الإسلامية",
             "ساعة كبيرة + التاريخ الهجري + الصلاة القادمة.",
             com.example.data.more.ClockWidgetProvider::class.java

@@ -94,6 +94,19 @@ fun InteractiveTasbeehWidget(
     var target by remember(preset.id) { mutableIntStateOf(prefs.getInt("target_" + preset.id, preset.defaultTarget)) }
     var showTargetDialog by remember { mutableStateOf(false) }
 
+    // مكافأة كل ١٠٠ عده: كليب «بارك الله فيك» + بانر صغير
+    var showReward by remember { mutableStateOf(false) }
+    var rewardLast by remember { mutableIntStateOf(currentCount) }
+    LaunchedEffect(currentCount) {
+        if (currentCount > rewardLast && currentCount > 0 && currentCount % 100 == 0) {
+            com.example.data.audio.RewardSound.play(context)
+            showReward = true
+            kotlinx.coroutines.delay(1700)
+            showReward = false
+        }
+        rewardLast = currentCount
+    }
+
     val theme = TASBEEH_THEMES[themeIdx]
     val rounds = if (target > 0) currentCount / target + 1 else 1
     val presetIndex = presets.indexOfFirst { it.id == preset.id }.let { if (it < 0) 0 else it }
@@ -138,6 +151,8 @@ fun InteractiveTasbeehWidget(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            com.example.ui.components.RewardBanner(visible = showReward)
+
             // Top bar: toggles & reset (left) | title + position + next (right, RTL-first)
             Row(
                 modifier = Modifier.fillMaxWidth(),

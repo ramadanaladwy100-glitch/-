@@ -52,6 +52,30 @@ fun PrayerTimesCard(
     val storedAdhan = AlarmClock.get(ctx, AlarmClock.adhanKey(nextIdx))
     val adhanScheduled = storedAdhan != null && kotlin.math.abs(storedAdhan - nextAt) <= 120_000L
 
+    // شكل الكارت حسب اختيار المستخدم (الحالي / فوانيس / هلال)
+    when (PrayerStyles.get(ctx)) {
+        PrayerStyles.LANTERN -> {
+            PrayerTimesCardLantern(
+                prayerData = prayerData,
+                nextName = "صلاة ${adhanOrder[nextIdx].nameArabic}",
+                remaining = formatRemaining(nextAt - now),
+                onOpenSettings = onOpenSettings,
+                modifier = modifier
+            )
+            return
+        }
+        PrayerStyles.CRESCENT -> {
+            PrayerTimesCardCrescent(
+                prayerData = prayerData,
+                nextName = "صلاة ${adhanOrder[nextIdx].nameArabic}",
+                remaining = formatRemaining(nextAt - now),
+                onOpenSettings = onOpenSettings,
+                modifier = modifier
+            )
+            return
+        }
+    }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
