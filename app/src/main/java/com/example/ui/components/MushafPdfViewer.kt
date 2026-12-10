@@ -457,26 +457,28 @@ private fun MushafPdfPager(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-            beyondViewportPageCount = 1
-        ) { pageIndex ->
-            MushafPdfPage(
-                svgPages = svgPages,
-                pageIndex = pageIndex,
-                baseScale = baseScale,
-                nightMode = nightMode,
-                onTap = { uiVisible = !uiVisible }
+        Row(modifier = Modifier.fillMaxSize()) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                beyondViewportPageCount = 1
+            ) { pageIndex ->
+                MushafPdfPage(
+                    svgPages = svgPages,
+                    pageIndex = pageIndex,
+                    baseScale = baseScale,
+                    nightMode = nightMode,
+                    onTap = { uiVisible = !uiVisible }
+                )
+            }
+
+            // علامة الحزب/الربع في جنب الصفحة زي المصحف المطبوع (بره الصفحة عشان ما تغطيش الآيات)
+            com.example.ui.components.MushafMarginRail(
+                page = currentPage,
+                bookmarked = isCurrentBookmarked,
+                modifier = Modifier.fillMaxHeight()
             )
         }
-
-        // علامة الحزب/الربع في جنب الصفحة زي المصحف المطبوع
-        com.example.ui.components.MushafMarginRail(
-            page = currentPage,
-            bookmarked = isCurrentBookmarked,
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 1.dp)
-        )
 
         // تنبيه ثانية عند أول ما توصل لبداية ربع أو حزب أو جزء
         com.example.ui.components.RubBoundaryBanner(
