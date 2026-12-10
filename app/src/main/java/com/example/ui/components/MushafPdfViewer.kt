@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.example.data.mushaf.MushafBookmarkStore
 import com.example.data.mushaf.MushafPdfManager
 import com.example.data.mushaf.MushafState
 import com.example.data.quran.QuranDataProvider
@@ -79,7 +80,6 @@ import java.io.File
 private const val MUSHAF_PAGES = 604
 private const val PREFS = "tarteeli_mushaf"
 private const val KEY_LAST_PAGE = "last_page"
-private const val KEY_BOOKMARKS = "page_bookmarks"
 private const val KEY_PAGE_SCALE = "page_scale"
 
 private fun surahNameForPage(page: Int): String {
@@ -291,12 +291,11 @@ private fun MushafPdfPager(
         } catch (_: Exception) {}
     }
 
-    var bookmarks by remember {
-        mutableStateOf(
-            prefs.getStringSet(KEY_BOOKMARKS, emptySet())
-                ?.mapNotNull { it.toIntOrNull() }
-                ?.sorted() ?: emptyList()
-        )
+    val bookmarkStore = remember(prefs) { MushafBookmarkStore(prefs) }
+    val savedPages = remember(bookmarkStore) { bookmarkStore.savedPages() }
+    var bookmarkPage by remember(bookmarkStore) { mutableStateOf(savedPages.singleOrNull()) }
+    var legacyBookmarkPages by remember(bookmarkStore) {
+        mutableStateOf(if (savedPages.size > 1) savedPages else emptyList())
     }
 
     val scope = rememberCoroutineScope()
@@ -306,9 +305,10 @@ private fun MushafPdfPager(
         prefs.edit().putInt(KEY_LAST_PAGE, pagerState.currentPage + 1).apply()
     }
 
-    fun toggleBookmark(page: Int) {
-        bookmarks = if (page in bookmarks) bookmarks - page else (bookmarks + page).sorted()
-        prefs.edit().putStringSet(KEY_BOOKMARKS, bookmarks.map { it.toString() }.toSet()).apply()
+    fun saveBookmark(page: Int?) {
+        bookmarkStore.save(page)
+        bookmarkPage = page
+        legacyBookmarkPages = emptyList()
     }
 
     fun jumpToPage(page: Int) {
@@ -317,7 +317,7 @@ private fun MushafPdfPager(
     }
 
     val currentPage = pagerState.currentPage + 1
-    val isCurrentBookmarked = currentPage in bookmarks
+    val isCurrentBookmarked = currentPage == bookmarkPage
 
     // ---- قراءة الصفحة بصوت القارئ (آية بآية) ----
     var isReading by remember { mutableStateOf(false) }
@@ -462,20 +462,22 @@ private fun MushafPdfPager(
             modifier = Modifier.fillMaxSize(),
             beyondViewportPageCount = 1
         ) { pageIndex ->
-            MushafPdfPage(
-                svgPages = svgPages,
-                pageIndex = pageIndex,
-                baseScale = baseScale,
-                nightMode = nightMode,
-                onTap = { uiVisible = !uiVisible }
-            )
+            Box(Modifier.fillMaxSize()) {
+                MushafPdfPage(
+                    svgPages = svgPages,
+                    pageIndex = pageIndex,
+                    baseScale = baseScale,
+                    nightMode = nightMode,
+                    onTap = { uiVisible = !uiVisible }
+                )
+                if (bookmarkPage == pageIndex + 1) {
+                    MushafBookmarkRibbon(
+                        visible = true,
+                        modifier = Modifier.align(Alignment.TopStart).padding(top = 54.dp, start = 6.dp)
+                    )
+                }
+            }
         }
-
-        // شريط علامة صغير في ركن الصفحة لو فيها علامة (من غير ما يغيّر شكل الصفحة)
-        com.example.ui.components.MushafBookmarkRibbon(
-            visible = isCurrentBookmarked,
-            modifier = Modifier.align(Alignment.TopStart).padding(top = 54.dp, start = 6.dp)
-        )
 
         // مربع أسود صغير فيه الكسر والحزب، بيظهر ثانية عند بداية ربع أو حزب أو جزء
         com.example.ui.components.RubBoundaryToast(
@@ -607,7 +609,7 @@ private fun MushafPdfPager(
                     HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
                     val cells = listOf(
                         Triple("بحث", Icons.Default.Search) { showSearchDialog = true },
-                        Triple(if (isCurrentBookmarked) "إزالة العلامة" else "حفظ علامة", if (isCurrentBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder) { toggleBookmark(currentPage) },
+                        Triple(if (isCurrentBookmarked) "إزالة العلامة" else "إضافة علامة", if (isCurrentBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder) { saveBookmark(if (isCurrentBookmarked) null else currentPage) },
                         Triple("الانتقال للعلامة", Icons.Default.Bookmarks) { showBookmarksDialog = true },
                         Triple("السطوع", Icons.Default.BrightnessMedium) { showBrightnessDialog = true },
                         Triple(if (nightMode) "نهاري" else "ليلي", if (nightMode) Icons.Default.WbSunny else Icons.Default.DarkMode) {
@@ -832,8 +834,10 @@ private fun MushafPdfPager(
         }
     }
 
-    // العلامات المرجعية
+    // Old bookmarks are choices for migration, not active bookmarks.
     if (showBookmarksDialog) {
+        val choosingLegacyBookmark = legacyBookmarkPages.isNotEmpty()
+        val pages = if (choosingLegacyBookmark) legacyBookmarkPages else listOfNotNull(bookmarkPage)
         Dialog(onDismissRequest = { showBookmarksDialog = false }) {
             Card(
                 shape = RoundedCornerShape(24.dp),
@@ -850,7 +854,7 @@ private fun MushafPdfPager(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "العلامات المرجعية",
+                            text = if (choosingLegacyBookmark) "اختار علامة واحدة" else "العلامة المرجعية",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         )
                         IconButton(onClick = { showBookmarksDialog = false }) {
@@ -858,10 +862,15 @@ private fun MushafPdfPager(
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    if (bookmarks.isEmpty()) {
+                    if (choosingLegacyBookmark) {
+                        Text("عندك أكتر من علامة من النسخة القديمة. اختار الصفحة اللي عايز تحتفظ بعلامتها.",
+                            style = MaterialTheme.typography.bodyMedium)
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    if (pages.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(
-                                "لا توجد علامات بعد. اضغط على أيقونة العلامة أعلى الشاشة لحفظ أي صفحة.",
+                                "لا توجد علامة بعد. اضغط «إضافة علامة» لحفظ الصفحة الحالية.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 textAlign = TextAlign.Center,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -869,12 +878,13 @@ private fun MushafPdfPager(
                         }
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            items(bookmarks) { page ->
+                            items(pages) { page ->
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(12.dp))
                                         .clickable {
+                                            if (choosingLegacyBookmark) saveBookmark(page)
                                             jumpToPage(page)
                                             showBookmarksDialog = false
                                         },
@@ -896,8 +906,10 @@ private fun MushafPdfPager(
                                                 )
                                             }
                                         }
-                                        IconButton(onClick = { toggleBookmark(page) }) {
-                                            Icon(Icons.Default.Close, contentDescription = "حذف العلامة", tint = MaterialTheme.colorScheme.error)
+                                        if (!choosingLegacyBookmark) {
+                                            IconButton(onClick = { saveBookmark(null) }) {
+                                                Icon(Icons.Default.Close, contentDescription = "حذف العلامة", tint = MaterialTheme.colorScheme.error)
+                                            }
                                         }
                                     }
                                 }

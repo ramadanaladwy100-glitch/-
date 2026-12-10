@@ -142,6 +142,36 @@ class GreetingScreenshotTest {
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf.png")
   }
   @Config(sdk = [28])
+  @Test fun mushaf_bookmark_ribbon_moves_to_the_new_page() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.quran.QuranSurahTextProvider.init(app)
+    val cache = java.io.File(app.filesDir, "madinah_svg").apply { mkdirs() }
+    // Keep the test offline: the real fixture pages also stand in for prefetched neighbors.
+    for (page in (21..25) + (49..53)) {
+      val fixture = if (page < 30) "022" else "050"
+      java.io.File("/tmp/madinah/$fixture.svg").copyTo(java.io.File(cache, "%03d.svg".format(java.util.Locale.ROOT, page)), overwrite = true)
+    }
+    val prefs = app.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE)
+    prefs.edit().putInt("last_page", 50).remove("page_bookmarks").apply()
+    val requestedPage = androidx.compose.runtime.mutableIntStateOf(50)
+    val manager = com.example.data.mushaf.MushafPdfManager(app)
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Surface { com.example.ui.components.MushafPdfViewer(manager, jumpToPage = requestedPage.intValue) }
+      }
+    } }
+    composeTestRule.onNodeWithTag("mushaf_menu_إضافة علامة").performClick()
+    composeTestRule.onNodeWithTag("mushaf_bookmark_ribbon").assertExists()
+    composeTestRule.runOnIdle { requestedPage.intValue = 22 }
+    composeTestRule.onNodeWithTag("mushaf_bookmark_ribbon").assertDoesNotExist()
+    composeTestRule.onNodeWithTag("mushaf_menu_إضافة علامة").performClick()
+    composeTestRule.onNodeWithTag("mushaf_bookmark_ribbon").assertExists()
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-bookmark.png")
+    composeTestRule.runOnIdle { requestedPage.intValue = 50 }
+    composeTestRule.onNodeWithTag("mushaf_bookmark_ribbon").assertDoesNotExist()
+    org.junit.Assert.assertEquals(setOf("22"), prefs.getStringSet("page_bookmarks", emptySet()))
+  }
+  @Config(sdk = [28])
   @org.junit.Ignore("Robolectric never reaches idle with the search dialog open (AppNotIdleException); needs a device screenshot")
   @Test fun mushaf_search_screenshot() {
     val app = ApplicationProvider.getApplicationContext<Application>()
