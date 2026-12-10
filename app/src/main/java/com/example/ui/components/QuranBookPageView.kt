@@ -282,7 +282,7 @@ fun QuranBookPageView(
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
-                            text = "الحزب ${page.hizbNumber}",
+                            text = com.example.data.quran.QuranRub.quarterNameAtPage(page.pageNumber),
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = GoldAccent

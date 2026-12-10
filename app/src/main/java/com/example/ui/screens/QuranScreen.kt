@@ -150,7 +150,7 @@ fun QuranScreen(
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                         Text(
-                            text = "الجزء ${pageData.juzNumber} • صفحة $currentPage من ٦٠٤",
+                            text = "الجزء ${com.example.data.quran.QuranRub.ar(pageData.juzNumber)} • الحزب ${com.example.data.quran.QuranRub.ar(com.example.data.quran.QuranRub.hizbAtPage(currentPage))} • صفحة ${com.example.data.quran.QuranRub.ar(currentPage)} من ٦٠٤",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -291,6 +291,12 @@ fun QuranScreen(
                     highlightAyahGlobal = highlightedAyah
                 )
             }
+
+            // تنبيه ثانية عند بداية ربع أو حزب أو جزء
+            com.example.ui.components.RubBoundaryBanner(
+                page = currentPage,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp)
+            )
 
             // Bottom floating controls: quick jump badge + round index/listen buttons
             if (!pdfMode) {

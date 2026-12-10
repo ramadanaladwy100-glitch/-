@@ -469,6 +469,18 @@ private fun MushafPdfPager(
             )
         }
 
+        // علامة الحزب/الربع في جنب الصفحة زي المصحف المطبوع
+        com.example.ui.components.MushafMarginRail(
+            page = currentPage,
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 1.dp)
+        )
+
+        // تنبيه ثانية عند أول ما توصل لبداية ربع أو حزب أو جزء
+        com.example.ui.components.RubBoundaryBanner(
+            page = currentPage,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 76.dp)
+        )
+
         // الشريط العلوي: سورة، جزء، صفحة فقط
         androidx.compose.animation.AnimatedVisibility(
             visible = uiVisible,
@@ -490,7 +502,7 @@ private fun MushafPdfPager(
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     )
                     Text(
-                        text = "الجزء ${juzNumberForPage(currentPage)} • صفحة $currentPage",
+                        text = "الجزء ${com.example.data.quran.QuranRub.ar(juzNumberForPage(currentPage))} • الحزب ${com.example.data.quran.QuranRub.ar(com.example.data.quran.QuranRub.hizbAtPage(currentPage))} • صفحة ${com.example.data.quran.QuranRub.ar(currentPage)}",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary),
                         modifier = Modifier.testTag("mushaf_header_page")
                     )
