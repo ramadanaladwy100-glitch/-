@@ -30,9 +30,11 @@ object QuranRub {
         572, 575, 577, 579, 582, 585, 587, 589, 591, 594, 596, 599,
     )
 
-    private val digits = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
-
-    fun ar(value: Int): String = value.toString().map { c -> if (c in '0'..'9') digits[c - '0'] else c }.joinToString("")
+    /**
+     * الأرقام إنجليزي (غربية) في كل واجهة المصحف — قرار المستخدم.
+     * سايبين الدالة عشان باقي الكود يستخدمها من غير ما يتغيّر.
+     */
+    fun ar(value: Int): String = value.toString()
 
     /** علامة بداية ربع أو حزب أو جزء. */
     data class Mark(

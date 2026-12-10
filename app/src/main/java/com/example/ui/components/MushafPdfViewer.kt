@@ -157,7 +157,7 @@ private fun MushafDownloadPrompt(
         )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "مصحف المدينة النبوية (حفص عن عاصم) كاملاً ٦٠٤ صفحات، من مصدر موثوق (إسلام ويب - وزارة الأوقاف والشؤون الإسلامية بقطر). يُنزَّل مرة واحدة (حوالي ٦٦ ميجا) ثم يعمل بدون إنترنت.",
+            text = "مصحف المدينة النبوية (حفص عن عاصم) كاملاً 604 صفحات، من مصدر موثوق (إسلام ويب - وزارة الأوقاف والشؤون الإسلامية بقطر). يُنزَّل مرة واحدة (حوالي 66 ميجا) ثم يعمل بدون إنترنت.",
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -747,8 +747,8 @@ private fun MushafPdfPager(
                         contentColor = EmeraldPrimary,
                         modifier = Modifier.padding(vertical = 8.dp)
                     ) {
-                        Tab(selected = selectedIndexTab == 0, onClick = { selectedIndexTab = 0 }, text = { Text("السور (١١٤)") })
-                        Tab(selected = selectedIndexTab == 1, onClick = { selectedIndexTab = 1 }, text = { Text("الأجزاء (٣٠)") })
+                        Tab(selected = selectedIndexTab == 0, onClick = { selectedIndexTab = 0 }, text = { Text("السور (114)") })
+                        Tab(selected = selectedIndexTab == 1, onClick = { selectedIndexTab = 1 }, text = { Text("الأجزاء (30)") })
                     }
 
                     when (selectedIndexTab) {
@@ -1005,7 +1005,7 @@ private fun MushafPdfPager(
                         ) {
                             Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(6.dp))
-                            Text("تنزيل المصحف كامل PDF (٦٣ ميجا)", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                            Text("تنزيل المصحف كامل PDF (63 ميجا)", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                         }
                         is com.example.data.mushaf.MushafState.Downloading -> Column(Modifier.fillMaxWidth()) {
                             Text("جارٍ تنزيل المصحف PDF… ${(st.progress * 100).toInt()}%", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1013,7 +1013,7 @@ private fun MushafPdfPager(
                             TextButton(onClick = { pdfManager.cancelDownload() }) { Text("إيقاف مؤقت", color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                         }
                         is com.example.data.mushaf.MushafState.Ready -> Column(Modifier.fillMaxWidth()) {
-                            Text("نسخة PDF جاهزة على الجهاز (٦٣ ميجا)", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("نسخة PDF جاهزة على الجهاز (63 ميجا)", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             TextButton(
                                 onClick = {
                                     scope.launch {

@@ -156,7 +156,7 @@ fun QuranScreen(
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                         Text(
-                            text = "الجزء ${com.example.data.quran.QuranRub.ar(pageData.juzNumber)} • الحزب ${com.example.data.quran.QuranRub.ar(com.example.data.quran.QuranRub.hizbAtPage(currentPage))} • صفحة ${com.example.data.quran.QuranRub.ar(currentPage)} من ٦٠٤",
+                            text = "الجزء ${com.example.data.quran.QuranRub.ar(pageData.juzNumber)} • الحزب ${com.example.data.quran.QuranRub.ar(com.example.data.quran.QuranRub.hizbAtPage(currentPage))} • صفحة ${com.example.data.quran.QuranRub.ar(currentPage)} من 604",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -477,12 +477,12 @@ fun QuranScreen(
                         Tab(
                             selected = selectedIndexTab == 0,
                             onClick = { selectedIndexTab = 0 },
-                            text = { Text("السور (١١٤)") }
+                            text = { Text("السور (114)") }
                         )
                         Tab(
                             selected = selectedIndexTab == 1,
                             onClick = { selectedIndexTab = 1 },
-                            text = { Text("الأجزاء (٣٠)") }
+                            text = { Text("الأجزاء (30)") }
                         )
                         Tab(
                             selected = selectedIndexTab == 2,
