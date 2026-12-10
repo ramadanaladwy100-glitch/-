@@ -44,8 +44,9 @@ object NotificationPrefs {
             ?: customVoice(c, id)?.title
             ?: voices.first().second
 
-    fun voiceChannel(c: Context): String {
-        val v = voice(c)
+    fun voiceChannel(c: Context): String = voiceChannelForId(c, voice(c))
+
+    fun voiceChannelForId(c: Context, v: String): String {
         return when {
             isCustomVoiceId(v) -> AdhanNotificationScheduler.CHANNEL_ADHAN_CUSTOM
             v == "custom" && !hasBuiltInCustom(c) -> AdhanNotificationScheduler.CHANNEL_ADHAN
@@ -53,6 +54,45 @@ object NotificationPrefs {
             else -> "adhan_${v}_v2"
         }
     }
+
+    // ---- مؤذن مختلف لكل صلاة ----
+    // الافتراضي: نفس المؤذن للصلوات الخمس (زي ما كان). لما الخيار يتفعّل،
+    // كل صلاة تقدر يكون لها مؤذن لوحدها، واللي مش متحدد لها مؤذن تاخد المؤذن الأساسي.
+    private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun perPrayerVoiceEnabled(c: Context): Boolean = prefs(c).getBoolean("adhan_per_prayer", false)
+    fun setPerPrayerVoiceEnabled(c: Context, on: Boolean) =
+        prefs(c).edit().putBoolean("adhan_per_prayer", on).apply()
+
+    fun prayerVoiceId(c: Context, idx: Int): String? =
+        prefs(c).getString("adhan_voice_p$idx", null)?.takeIf { it.isNotBlank() }
+
+    fun setPrayerVoice(c: Context, idx: Int, id: String) =
+        prefs(c).edit().putString("adhan_voice_p$idx", id).apply()
+
+    fun clearPrayerVoice(c: Context, idx: Int) =
+        prefs(c).edit().remove("adhan_voice_p$idx").apply()
+
+    /** المؤذن الفعلي للصلاة: مؤذن الصلاة لو متحدد، وإلا المؤذن الأساسي. */
+    fun voiceFor(c: Context, idx: Int = -1): String {
+        if (idx in 0..4 && perPrayerVoiceEnabled(c)) {
+            val id = prayerVoiceId(c, idx)
+            if (id != null) {
+                // لو الصوت المحفوظ اتشال (أذان مخصص اتمسح) نرجع للأساسي بدل ما يبقى صامت
+                val stillThere = when {
+                    isCustomVoiceId(id) -> customVoice(c, id) != null
+                    id == "custom" -> hasBuiltInCustom(c)
+                    else -> true
+                }
+                if (stillThere) return id
+            }
+        }
+        return voice(c)
+    }
+
+    fun rawForVoiceFor(c: Context, idx: Int): Int = rawForVoice(c, voiceFor(c, idx))
+    fun voiceChannelFor(c: Context, idx: Int): String = voiceChannelForId(c, voiceFor(c, idx))
+    fun voiceTitleFor(c: Context, idx: Int): String = voiceTitle(c, voiceFor(c, idx))
 
     fun isFullScreenAdhanEnabled(c: Context) =
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("fullscreen_adhan", true)

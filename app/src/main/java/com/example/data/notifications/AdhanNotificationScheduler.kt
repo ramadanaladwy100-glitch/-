@@ -74,7 +74,13 @@ object AdhanNotificationScheduler {
                 }
             )
         }
-        NotificationPrefs.availableVoices(context).filter { it.first != "egypt" }.forEach { (id, name) ->
+        // قنوات لكل صوت ممكن يشتغل: المدمج + المؤذن المختار لكل صلاة
+        val channelVoiceIds = (NotificationPrefs.availableVoices(context).map { it.first } +
+            (0..4).map { NotificationPrefs.voiceFor(context, it) })
+            .filter { it != "egypt" && it != "custom" && !NotificationPrefs.isCustomVoiceId(it) }
+            .distinct()
+        channelVoiceIds.forEach { id ->
+            val name = NotificationPrefs.voiceTitle(context, id)
             val channel = "adhan_${id}_v2"
             if (nm.getNotificationChannel(channel) == null) {
                 nm.createNotificationChannel(NotificationChannel(channel, "الأذان: $name", NotificationManager.IMPORTANCE_HIGH).apply {

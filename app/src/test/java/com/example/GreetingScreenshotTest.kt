@@ -103,6 +103,28 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/adhan.png")
   }
+  @Test fun adhan_per_prayer_screenshot() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.notifications.NotificationPrefs.setVoice(app, "tobar")
+    com.example.data.notifications.NotificationPrefs.setPerPrayerVoiceEnabled(app, true)
+    com.example.data.notifications.NotificationPrefs.setPrayerVoice(app, 0, "refaat")
+    com.example.data.notifications.NotificationPrefs.setPrayerVoice(app, 4, "madinah")
+    val vm = TarteeliViewModel(app)
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { AdhanScreen(vm) } }
+    } }
+    composeTestRule.waitForIdle()
+    try {
+      composeTestRule.onNode(androidx.compose.ui.test.hasScrollAction())
+        .performScrollToNode(androidx.compose.ui.test.hasTestTag("per_prayer_voice_switch"))
+    } catch (_: Throwable) { }
+    composeTestRule.waitForIdle()
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/adhan-per-prayer.png")
+    com.example.data.notifications.NotificationPrefs.setPerPrayerVoiceEnabled(app, false)
+    com.example.data.notifications.NotificationPrefs.clearPrayerVoice(app, 0)
+    com.example.data.notifications.NotificationPrefs.clearPrayerVoice(app, 4)
+    com.example.data.notifications.NotificationPrefs.setVoice(app, "egypt")
+  }
   @Config(sdk = [28])
   @Test fun mushaf_screenshot() {
     val app = ApplicationProvider.getApplicationContext<Application>()

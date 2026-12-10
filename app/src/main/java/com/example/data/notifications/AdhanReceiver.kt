@@ -61,16 +61,19 @@ class AdhanReceiver : BroadcastReceiver() {
             return
         }
         AdhanNotificationScheduler.ensureChannels(context)
+        // رقم الصلاة (0..4) لو ده أذان صلاة، عشان كل صلاة تاخد المؤذن بتاعها
+        val prayerIdx = if (kind == "adhan" && req in 100..104) req - 100 else -1
+        val adhanVoiceId = NotificationPrefs.voiceFor(context, prayerIdx)
         val channel = when (kind) {
             "azkar" -> AdhanNotificationScheduler.CHANNEL_AZKAR
             "pre" -> if (NotificationPrefs.preVoiceEnabled(context)) AdhanNotificationScheduler.CHANNEL_PRE_VOICE else AdhanNotificationScheduler.CHANNEL_PRE
-            else -> NotificationPrefs.voiceChannel(context)
+            else -> NotificationPrefs.voiceChannelFor(context, prayerIdx)
         }
 
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
         // الصوت بيشتغل من الخدمة قبل الإشعار، عشان لو الشاشة الكاملة ظهرت نقدر نشيل الإشعار
         // من غير ما نقطع الأذان
-        val foregroundAudio = kind == "adhan" && AdhanPlayerService.start(context)
+        val foregroundAudio = kind == "adhan" && AdhanPlayerService.start(context, prayerIndex = prayerIdx)
         var fullScreenPi: PendingIntent? = null
         if (kind == "adhan" && NotificationPrefs.isFullScreenAdhanEnabled(context)) {
             val alertIntent = Intent(context, com.example.ui.screens.AdhanAlertActivity::class.java).apply {
@@ -117,8 +120,8 @@ class AdhanReceiver : BroadcastReceiver() {
                     setSilent(false)
                 } else if (kind == "azkar" || kind == "pre") {
                     setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)
-                } else if (!NotificationPrefs.isCustomVoiceId(NotificationPrefs.voice(context))) {
-                    setSound(NotificationPrefs.soundUri(context))
+                } else if (!NotificationPrefs.isCustomVoiceId(adhanVoiceId) && adhanVoiceId != "custom") {
+                    setSound(NotificationPrefs.soundUri(context, adhanVoiceId))
                 }
             }
             .setAutoCancel(true)

@@ -79,6 +79,32 @@ class TarteeliFeaturesTest {
         assertEquals(R.raw.adhan_tobar, NotificationPrefs.voiceRaw(ctx))
         assertEquals("adhan_tobar_v2", NotificationPrefs.voiceChannel(ctx))
     }
+    @Test fun perPrayerVoiceSelection() {
+        // الافتراضي: نفس المؤذن للصلوات الخمس
+        NotificationPrefs.setPerPrayerVoiceEnabled(ctx, false)
+        NotificationPrefs.setVoice(ctx, "tobar")
+        for (i in 0..4) assertEquals("tobar", NotificationPrefs.voiceFor(ctx, i))
+        // تفعيل مؤذن لكل صلاة
+        NotificationPrefs.setPerPrayerVoiceEnabled(ctx, true)
+        NotificationPrefs.setPrayerVoice(ctx, 0, "refaat")
+        assertEquals("refaat", NotificationPrefs.voiceFor(ctx, 0))
+        assertEquals(R.raw.adhan_refaat, NotificationPrefs.rawForVoiceFor(ctx, 0))
+        assertEquals("adhan_refaat_v2", NotificationPrefs.voiceChannelFor(ctx, 0))
+        // باقي الصلوات على المؤذن الأساسي
+        assertEquals("tobar", NotificationPrefs.voiceFor(ctx, 1))
+        assertEquals("adhan_tobar_v2", NotificationPrefs.voiceChannelFor(ctx, 3))
+        // الرجوع لصلاة واحدة
+        NotificationPrefs.clearPrayerVoice(ctx, 0)
+        assertEquals("tobar", NotificationPrefs.voiceFor(ctx, 0))
+        // الإعداد الأساسي ما اتغيّرش
+        assertEquals("tobar", NotificationPrefs.voice(ctx))
+        // وقفل الخيار يرجّع الكل للأساسي حتى لو فيه اختيار محفوظ
+        NotificationPrefs.setPrayerVoice(ctx, 2, "madinah")
+        NotificationPrefs.setPerPrayerVoiceEnabled(ctx, false)
+        assertEquals("tobar", NotificationPrefs.voiceFor(ctx, 2))
+        NotificationPrefs.clearPrayerVoice(ctx, 2)
+        NotificationPrefs.setVoice(ctx, "egypt")
+    }
     @Test fun customAdhanVoiceAddListRemove() {
         val mgr = com.example.data.adhan.AdhanVoiceManager(ctx)
         val src = java.io.File(ctx.cacheDir, "picked_adhan_test.mp3")

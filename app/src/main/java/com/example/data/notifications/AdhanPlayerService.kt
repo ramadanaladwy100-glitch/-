@@ -27,6 +27,7 @@ class AdhanPlayerService : Service() {
 
     @Volatile private var mediaPlayer: MediaPlayer? = null
     @Volatile private var stopped = false
+    @Volatile private var prayerIndex: Int = -1
     private val worker = Executors.newSingleThreadExecutor()
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -50,8 +51,9 @@ class AdhanPlayerService : Service() {
         )
 
         val iqama = intent?.getBooleanExtra(EXTRA_IQAMA, false) == true
+        prayerIndex = intent?.getIntExtra(EXTRA_PRAYER_INDEX, -1) ?: -1
         AdhanNotificationScheduler.ensureChannels(this)
-        val notifChannel = if (iqama) AdhanNotificationScheduler.CHANNEL_IQAMA_SILENT else NotificationPrefs.voiceChannel(this)
+        val notifChannel = if (iqama) AdhanNotificationScheduler.CHANNEL_IQAMA_SILENT else NotificationPrefs.voiceChannelFor(this, prayerIndex)
         val notification: Notification = NotificationCompat.Builder(this, notifChannel)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(if (iqama) "الإقامة" else "الأذان")
@@ -119,14 +121,14 @@ class AdhanPlayerService : Service() {
                     IqamaDiag.record(this, "clip", if (iqamaRes != 0) "built-in" else "adhan fallback")
                 }
             } else {
-                val selectedVoice = NotificationPrefs.voice(this)
+                val selectedVoice = NotificationPrefs.voiceFor(this, prayerIndex)
                 val custom = NotificationPrefs.customVoice(this, selectedVoice)
                 if (custom != null) {
                     mp.setDataSource(custom.path)
                 } else {
                     mp.setDataSource(
                         this,
-                        android.net.Uri.parse("android.resource://$packageName/${NotificationPrefs.voiceRaw(this)}")
+                        android.net.Uri.parse("android.resource://$packageName/${NotificationPrefs.rawForVoice(this, selectedVoice)}")
                     )
                 }
             }
@@ -232,10 +234,13 @@ class AdhanPlayerService : Service() {
         const val ACTION_ADHAN_ENDED = "com.example.action.ADHAN_ENDED"
         const val NOTIF_ID = 9001
         const val EXTRA_IQAMA = "iqama"
+        const val EXTRA_PRAYER_INDEX = "prayer_index"
 
-        fun start(context: Context, iqama: Boolean = false): Boolean {
+        fun start(context: Context, iqama: Boolean = false, prayerIndex: Int = -1): Boolean {
             return try {
-                val intent = Intent(context, AdhanPlayerService::class.java).putExtra(EXTRA_IQAMA, iqama)
+                val intent = Intent(context, AdhanPlayerService::class.java)
+                    .putExtra(EXTRA_IQAMA, iqama)
+                    .putExtra(EXTRA_PRAYER_INDEX, prayerIndex)
                 if (Build.VERSION.SDK_INT >= 26) {
                     context.startForegroundService(intent)
                 } else {

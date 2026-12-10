@@ -4,6 +4,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -48,6 +50,7 @@ fun AdhanScreen(
     val downloadStatuses by viewModel.adhanDownloadStatuses.collectAsState()
     val context = LocalContext.current
     var prefsRevision by remember { mutableStateOf(0) }
+    var prayerVoicePicker by remember { mutableStateOf<Int?>(null) }
 
     val pickAudioLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -156,6 +159,75 @@ fun AdhanScreen(
                     text = "صوت الأذان",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 )
+            }
+
+            // مؤذن مختلف لكل صلاة
+            item {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 1.dp
+                ) {
+                    Column {
+                        prefsRevision.let { }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("مؤذن مختلف لكل صلاة", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    if (NotificationPrefs.perPrayerVoiceEnabled(context))
+                                        "كل صلاة ليها مؤذنها، واللي مش مختار لها بتاخد المؤذن الأساسي"
+                                    else
+                                        "مقفول: نفس المؤذن للصلوات الخمس",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = NotificationPrefs.perPrayerVoiceEnabled(context),
+                                onCheckedChange = {
+                                    NotificationPrefs.setPerPrayerVoiceEnabled(context, it)
+                                    prefsRevision++
+                                    AdhanNotificationScheduler.ensureChannels(context)
+                                },
+                                modifier = Modifier.testTag("per_prayer_voice_switch")
+                            )
+                        }
+                        if (NotificationPrefs.perPrayerVoiceEnabled(context)) {
+                            val prayerLabels = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+                            prayerLabels.forEachIndexed { idx, label ->
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { prayerVoicePicker = idx }
+                                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                                        .testTag("prayer_voice_row_$idx"),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(label, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            NotificationPrefs.voiceTitleFor(context, idx),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Icon(imageVector = Icons.Default.ChevronLeft, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             item {
@@ -659,6 +731,61 @@ fun AdhanScreen(
                     }
                 }
             }
+        }
+
+        // اختيار مؤذن صلاة واحدة
+        val pickIdx = prayerVoicePicker
+        if (pickIdx != null) {
+            val prayerLabels = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+            val voiceOptions = NotificationPrefs.availableVoices(context).map { (id, title) -> id to title } +
+                customVoices.map { it.id to it.title }
+            AlertDialog(
+                onDismissRequest = { prayerVoicePicker = null },
+                title = { Text("مؤذن صلاة ${prayerLabels[pickIdx]}", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        voiceOptions.forEach { (id, title) ->
+                            val selected = NotificationPrefs.voiceFor(context, pickIdx) == id
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        NotificationPrefs.setPrayerVoice(context, pickIdx, id)
+                                        prefsRevision++
+                                        AdhanNotificationScheduler.ensureChannels(context)
+                                        prayerVoicePicker = null
+                                    }
+                                    .padding(vertical = 10.dp, horizontal = 8.dp)
+                                    .testTag("prayer_voice_opt_${pickIdx}_${id.replace(":", "_")}"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                    contentDescription = null,
+                                    tint = if (selected) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    title,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        NotificationPrefs.clearPrayerVoice(context, pickIdx)
+                        prefsRevision++
+                        prayerVoicePicker = null
+                    }) { Text("استخدم المؤذن الأساسي") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { prayerVoicePicker = null }) { Text("إلغاء") }
+                }
+            )
         }
     }
 }
