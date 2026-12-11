@@ -126,16 +126,20 @@ class PrayerStyleShotsTest {
             }
         }
         val card = composeTestRule.onNodeWithTag("prayer_times_card")
-        val longHeight = card.getUnclippedBoundsInRoot().height
+        val longBounds = card.getUnclippedBoundsInRoot()
+        val longHeight = longBounds.bottom - longBounds.top
         val settings = if (style == PrayerStyles.CLASSIC) "prayer_settings_icon_button" else "prayer_style_settings"
         composeTestRule.onNodeWithTag(settings).assertExists()
         if (style == PrayerStyles.CLASSIC) {
             val date = composeTestRule.onNodeWithTag("classic_prayer_hijri_date").getUnclippedBoundsInRoot()
-            assertTrue("Date badge must be horizontal: $date", date.width > date.height)
+            val dateWidth = date.right - date.left
+            val dateHeight = date.bottom - date.top
+            assertTrue("Date badge must be horizontal: $date", dateWidth > dateHeight)
         }
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/$shot.png")
         composeTestRule.runOnIdle { location.value = "طنطا" }
-        val shortHeight = card.getUnclippedBoundsInRoot().height
+        val shortBounds = card.getUnclippedBoundsInRoot()
+        val shortHeight = shortBounds.bottom - shortBounds.top
         assertTrue("Long place name must not stretch the card: $shortHeight -> $longHeight",
             longHeight - shortHeight <= 40.dp)
     }
