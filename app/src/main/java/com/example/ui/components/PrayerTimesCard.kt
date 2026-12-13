@@ -88,16 +88,13 @@ fun PrayerTimesCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(EmeraldDark, EmeraldPrimary, EmeraldLight)
-                    )
-                )
+                .background(EmeraldDark)
                 .border(1.dp, GoldAccent.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
-                .padding(18.dp)
         ) {
+            // سماء حقيقية ورا الكارت: لونها بيتغيّر مع الساعة، والشمس والقمر والنجوم بيتحركوا
+            SkyBackdrop(prayerData, Modifier.matchParentSize())
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Keep the date on its own line so even a long GPS label cannot squeeze it.

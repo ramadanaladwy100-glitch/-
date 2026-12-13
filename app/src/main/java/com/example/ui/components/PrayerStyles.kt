@@ -162,11 +162,11 @@ fun PrayerTimesCardLantern(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(deep, mid)))
+                .background(deep)
                 .border(1.dp, gold.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
-                .padding(16.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SkyBackdrop(prayerData, Modifier.matchParentSize())
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 RamadanDecorRow(color = gold)
                 PrayerStyleHeader(prayerData, locationColor = Color.White, dateColor = gold,
                     settingsColor = Color.White, onOpenSettings = onOpenSettings)
