@@ -55,12 +55,20 @@ class MushafOfflineTest {
     }
 
     @Test
-    fun mushaf_toolbar_has_no_tafsir_cell() {
+    fun tafsir_sits_in_the_bottom_toolbar() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         com.example.data.quran.QuranSurahTextProvider.init(app)
         val manager = MushafPdfManager(app)
-        show(manager)
-        composeTestRule.onNodeWithTag("mushaf_menu_التفسير").assertDoesNotExist()
+        var opened = 0
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Surface { MushafPdfViewer(manager, modifier = Modifier.fillMaxSize(), onOpenTafsir = { opened++ }) }
+                }
+            }
+        }
+        composeTestRule.onNodeWithTag("mushaf_menu_التفسير").assertExists().performClick()
+        composeTestRule.runOnIdle { org.junit.Assert.assertEquals(1, opened) }
     }
 
     @Test

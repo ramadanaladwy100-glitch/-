@@ -111,6 +111,8 @@ fun MushafPdfViewer(
     manager: MushafPdfManager,
     modifier: Modifier = Modifier,
     onSwitchToText: (() -> Unit)? = null,
+    /** فتح التفسير من الشريط السفلي (بيتنقل للمصحف النصي) */
+    onOpenTafsir: (() -> Unit)? = null,
     /** تنزيل سورة كاملة بصوت القارئ المختار (نفس ملفات قسم القرآن) */
     onDownloadSurah: ((String, Int) -> Unit)? = null,
     /** مسار السورة المحمّلة على الجهاز، أو null لو مش محمّلة */
@@ -127,6 +129,7 @@ fun MushafPdfViewer(
         MushafPdfPager(
             pdfManager = manager,
             onSwitchToText = onSwitchToText,
+            onOpenTafsir = onOpenTafsir,
             onDownloadSurah = onDownloadSurah,
             localSurahPath = localSurahPath,
             downloadProgress = downloadProgress,
@@ -212,6 +215,7 @@ private fun MushafDownloadPrompt(
 private fun MushafPdfPager(
     pdfManager: com.example.data.mushaf.MushafPdfManager,
     onSwitchToText: (() -> Unit)? = null,
+    onOpenTafsir: (() -> Unit)? = null,
     onDownloadSurah: ((String, Int) -> Unit)? = null,
     localSurahPath: ((String, Int) -> String?)? = null,
     downloadProgress: ((String, Int) -> Float?)? = null,
@@ -653,7 +657,8 @@ private fun MushafPdfPager(
                         }
                     }
                     HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
-                    val cells = listOf(
+                    val openTafsir = onOpenTafsir
+                    val baseCells = listOf(
                         Triple("بحث", Icons.Default.Search) { showSearchDialog = true },
                         Triple(if (isCurrentBookmarked) "إزالة العلامة" else "إضافة علامة", if (isCurrentBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder) { saveBookmark(if (isCurrentBookmarked) null else currentPage) },
                         Triple("الانتقال للعلامة", Icons.Default.Bookmarks) { showBookmarksDialog = true },
@@ -680,6 +685,10 @@ private fun MushafPdfPager(
                         },
                         Triple("المزيد", Icons.Default.MoreHoriz) { showMoreDialog = true }
                     )
+                    // التفسير أول عنصر في الشريط السفلي (زي 315)
+                    val cells = if (openTafsir != null)
+                        listOf(Triple("التفسير", Icons.Default.AutoStories) { openTafsir() }) + baseCells
+                    else baseCells
                     cells.chunked(3).forEach { row ->
                         Row(Modifier.fillMaxWidth()) {
                             row.forEach { (label, icon, action) ->
