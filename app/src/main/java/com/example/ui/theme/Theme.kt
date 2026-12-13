@@ -133,7 +133,7 @@ private val OttomanTypography = Typography.copy(
 )
 
 /** بترجّع نفس الخطوط بس بخط المستخدم المختار */
-private fun Typography.withFontFamily(f: androidx.compose.ui.text.font.FontFamily): Typography = Typography(
+private fun androidx.compose.material3.Typography.withFontFamily(f: androidx.compose.ui.text.font.FontFamily): androidx.compose.material3.Typography = androidx.compose.material3.Typography(
     displayLarge = displayLarge.copy(fontFamily = f),
     displayMedium = displayMedium.copy(fontFamily = f),
     displaySmall = displaySmall.copy(fontFamily = f),

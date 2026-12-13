@@ -31,4 +31,4 @@ val AppFontList: List<AppFont> = listOf(
 fun fontById(id: String?): AppFont = AppFontList.firstOrNull { it.id == id } ?: AppFontList.first()
 
 /** خط نص المصحف، بيتغيّر من شاشة الخطوط */
-val LocalQuranFont = compositionLocalOf { FontFamily.Serif }
+val LocalQuranFont = compositionLocalOf<FontFamily> { FontFamily.Serif }
