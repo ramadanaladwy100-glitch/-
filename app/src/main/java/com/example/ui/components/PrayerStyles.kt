@@ -21,6 +21,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -159,13 +161,16 @@ fun PrayerTimesCardLantern(
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
+        val skyOn by com.example.data.more.CardBackgroundPrefs.sky.collectAsState()
+        val lanternBrush = if (skyOn) Brush.verticalGradient(listOf(deep, deep))
+        else Brush.verticalGradient(listOf(deep, mid))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(deep)
+                .background(lanternBrush)
                 .border(1.dp, gold.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
         ) {
-            SkyBackdrop(prayerData, Modifier.matchParentSize())
+            if (skyOn) SkyBackdrop(prayerData, Modifier.matchParentSize())
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 RamadanDecorRow(color = gold)
                 PrayerStyleHeader(prayerData, locationColor = Color.White, dateColor = gold,

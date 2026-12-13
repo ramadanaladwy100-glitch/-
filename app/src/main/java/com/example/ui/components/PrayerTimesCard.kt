@@ -10,6 +10,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,14 +87,17 @@ fun PrayerTimesCard(
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
+        val skyOn by com.example.data.more.CardBackgroundPrefs.sky.collectAsState()
+        val cardBrush = if (skyOn) Brush.verticalGradient(listOf(EmeraldDark, EmeraldDark))
+        else Brush.verticalGradient(listOf(EmeraldDark, EmeraldPrimary, EmeraldLight))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(EmeraldDark)
+                .background(cardBrush)
                 .border(1.dp, GoldAccent.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
         ) {
-            // سماء حقيقية ورا الكارت: لونها بيتغيّر مع الساعة، والشمس والقمر والنجوم بيتحركوا
-            SkyBackdrop(prayerData, Modifier.matchParentSize())
+            // السماء بتظهر بس لو المستخدم اختارها من إعدادات المواقيت
+            if (skyOn) SkyBackdrop(prayerData, Modifier.matchParentSize())
             Column(
                 modifier = Modifier.fillMaxWidth().padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)

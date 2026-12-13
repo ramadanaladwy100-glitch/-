@@ -191,6 +191,41 @@ fun PrayerSettingsScreen(
                                 }
                             }
                         }
+
+                        // خلفية الكارت: القديمة (افتراضي) أو سماء بتتغيّر مع الوقت
+                        val skyOn by com.example.data.more.CardBackgroundPrefs.sky.collectAsState()
+                        Text(
+                            "خلفية كارت المواقيت",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                        Text(
+                            if (skyOn) "سماء بتتغيّر مع الوقت: ليل ونجوم، فجر، شروق، ظهر، عصر، ومغرب."
+                            else "الخلفية القديمة زي ما هي.",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(false to "الخلفية القديمة", true to "سماء تتغيّر مع الوقت").forEach { (on, label) ->
+                                val sel = skyOn == on
+                                Surface(
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                    modifier = Modifier
+                                        .clickable { com.example.data.more.CardBackgroundPrefs.set(context, on) }
+                                        .testTag(if (on) "prayer_card_sky_on" else "prayer_card_sky_off")
+                                ) {
+                                    Text(
+                                        (if (sel) "✓ " else "") + label,
+                                        fontSize = 12.sp,
+                                        color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

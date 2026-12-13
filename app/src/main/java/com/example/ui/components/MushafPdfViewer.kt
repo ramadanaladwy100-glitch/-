@@ -77,48 +77,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** بيقص الهوامش البيضا اللي حوالين الصفحة (بيستخدم في شكل «ملء الشاشة» بس). */
-private fun trimPageMargins(src: Bitmap): Bitmap {
-    val w = src.width
-    val h = src.height
-    if (w < 60 || h < 60) return src
-    val step = 4
-    var left = w
-    var top = h
-    var right = -1
-    var bottom = -1
-    var y = 0
-    while (y < h) {
-        var x = 0
-        while (x < w) {
-            val c = src.getPixel(x, y)
-            val r = (c shr 16) and 0xFF
-            val g = (c shr 8) and 0xFF
-            val b = c and 0xFF
-            if (r < 244 || g < 244 || b < 244) {
-                if (x < left) left = x
-                if (x > right) right = x
-                if (y < top) top = y
-                if (y > bottom) bottom = y
-            }
-            x += step
-        }
-        y += step
-    }
-    if (right <= left || bottom <= top) return src
-    val pad = 8
-    val l = (left - pad).coerceAtLeast(0)
-    val t = (top - pad).coerceAtLeast(0)
-    val r = (right + pad).coerceAtMost(w - 1)
-    val b = (bottom + pad).coerceAtMost(h - 1)
-    if (l == 0 && t == 0 && r == w - 1 && b == h - 1) return src
-    return try {
-        Bitmap.createBitmap(src, l, t, r - l + 1, b - t + 1)
-    } catch (_: Throwable) {
-        src
-    }
-}
-
 private const val MUSHAF_PAGES = 604
 private const val PREFS = "tarteeli_mushaf"
 private const val KEY_LAST_PAGE = "last_page"
@@ -276,8 +234,6 @@ private fun MushafPdfPager(
         } catch (_: Exception) {}
     }
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
-    val layoutId by com.example.data.more.MushafLayoutPrefs.layout.collectAsState()
-    val immersive = layoutId == com.example.data.more.MushafLayoutPrefs.IMMERSIVE
     val svgPages = remember { com.example.data.mushaf.MadinahSvgPages(context) }
     val pageCount = com.example.data.mushaf.MadinahSvgPages.PAGES
 
@@ -559,7 +515,6 @@ private fun MushafPdfPager(
                     svgPages = svgPages,
                     pdfManager = pdfManager,
                     pdfReady = pdfState is MushafState.Ready,
-                    immersive = immersive,
                     pageIndex = pageIndex,
                     baseScale = baseScale,
                     nightMode = nightMode,
@@ -734,35 +689,22 @@ private fun MushafPdfPager(
                     val cells = if (openTafsir != null)
                         listOf(Triple("التفسير", Icons.Default.AutoStories) { openTafsir() }) + baseCells
                     else baseCells
-                    val cols = if (immersive) 4 else 3
-                    cells.chunked(cols).forEach { row ->
+                    cells.chunked(3).forEach { row ->
                         Row(Modifier.fillMaxWidth()) {
                             row.forEach { (label, icon, action) ->
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clickable { action() }
-                                        .padding(vertical = if (immersive) 4.dp else 8.dp)
+                                        .padding(vertical = 8.dp)
                                         .testTag("mushaf_menu_" + label),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Icon(
-                                        icon,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = if (immersive) Modifier.size(18.dp) else Modifier
-                                    )
-                                    Text(
-                                        label,
-                                        fontSize = if (immersive) 10.sp else 12.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
+                                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                                 }
                             }
-                            repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
+                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
@@ -1182,32 +1124,6 @@ private fun MushafPdfPager(
                         ) { Text("تعذر التنزيل: ${st.message} — جرّب تاني", color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                     }
                     HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
-                    Text("شكل الصفحة", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(
-                            com.example.data.more.MushafLayoutPrefs.CLASSIC to "الشكل القديم",
-                            com.example.data.more.MushafLayoutPrefs.IMMERSIVE to "ملء الشاشة"
-                        ).forEach { (id, label) ->
-                            val on = layoutId == id
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (on) EmeraldPrimary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                                border = if (on) androidx.compose.foundation.BorderStroke(1.5.dp, EmeraldPrimary) else null,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { com.example.data.more.MushafLayoutPrefs.set(context, id) }
-                                    .testTag("mushaf_layout_" + id)
-                            ) {
-                                Text(
-                                    label,
-                                    fontSize = 12.sp,
-                                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (on) EmeraldPrimary else MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
-                                )
-                            }
-                        }
-                    }
                     HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text("الوضع الليلي")
@@ -1290,7 +1206,6 @@ private fun MushafPdfPage(
     svgPages: com.example.data.mushaf.MadinahSvgPages,
     pdfManager: com.example.data.mushaf.MushafPdfManager,
     pdfReady: Boolean,
-    immersive: Boolean,
     pageIndex: Int,
     baseScale: Float,
     nightMode: Boolean,
@@ -1299,12 +1214,11 @@ private fun MushafPdfPage(
     var attempt by remember { mutableStateOf(0) }
     var failed by remember { mutableStateOf(false) }
     // لو المصحف الكامل على الجهاز بنقرا منه على طول (شغل أوفلاين). لو لأ، بنجيب الصفحة من النت.
-    val bitmap by produceState<Bitmap?>(initialValue = null, pageIndex, attempt, pdfReady, immersive) {
+    val bitmap by produceState<Bitmap?>(initialValue = null, pageIndex, attempt, pdfReady) {
         failed = false
         value = withContext(Dispatchers.IO) {
-            val raw = if (pdfReady) pdfManager.renderPage(pageIndex + 1, 1100) ?: svgPages.render(pageIndex + 1, 1400)
+            if (pdfReady) pdfManager.renderPage(pageIndex + 1, 1100) ?: svgPages.render(pageIndex + 1, 1400)
             else svgPages.render(pageIndex + 1, 1400)
-            if (immersive) raw?.let { trimPageMargins(it) } else raw
         }
         if (value == null) failed = true
         // حمّل الصفحتين التاليتين مسبقًا ليكون التقليب سريعًا (بس لو مفيش ملف كامل)
@@ -1320,7 +1234,7 @@ private fun MushafPdfPage(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (immersive) (if (nightMode) Color.Black else Color.White) else Color(0xFFE9F2EA))
+            .background(Color(0xFFE9F2EA))
             .pointerInput(pageIndex) {
                 detectTapGestures(
                     onTap = { onTap() },
