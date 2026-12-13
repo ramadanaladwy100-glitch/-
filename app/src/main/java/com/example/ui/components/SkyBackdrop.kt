@@ -11,8 +11,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import com.example.data.model.PrayerTimeItem
 import com.example.data.model.PrayerTimesData
 import kotlinx.coroutines.delay
@@ -186,13 +189,13 @@ fun SkyBackdrop(
                     radius = r * 4.5f,
                     center = center
                 )
-                drawCircle(color = Color(0xFFF3F7FF), radius = r, center = center)
-                // الهلال: دايرة بلون السما بتقطع جزء من القمر
-                drawCircle(
-                    color = sky.zenith.copy(alpha = 0.92f),
-                    radius = r * 0.92f,
-                    center = Offset(center.x + r * 0.62f, center.y - r * 0.34f)
-                )
+                // الهلال: قوسين بيتقاطعوا (EvenOdd) من غير ما نرسم دايرة بلون الخلفية
+                val crescent = Path().apply {
+                    fillType = PathFillType.EvenOdd
+                    addOval(Rect(center.x - r, center.y - r, center.x + r, center.y + r))
+                    addOval(Rect(center.x - r * 0.25f, center.y - r * 1.15f, center.x + r * 1.75f, center.y + r * 0.85f))
+                }
+                drawPath(crescent, Color(0xFFF3F7FF))
             }
             if (scrim > 0f) drawRect(Color.Black.copy(alpha = scrim))
         }

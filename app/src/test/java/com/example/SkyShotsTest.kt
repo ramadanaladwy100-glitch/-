@@ -26,7 +26,7 @@ import org.robolectric.annotation.GraphicsMode
 /** لقطة السماء على مدار اليوم: بتتغيّر تدريجي مع الساعة، مش ست حالات منفصلة. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [28])
+@Config(sdk = [28], qualifiers = "w360dp-h1500dp")
 class SkyShotsTest {
     @get:Rule
     val composeTestRule = createComposeRule()
