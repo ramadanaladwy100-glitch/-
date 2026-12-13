@@ -77,6 +77,51 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
+/**
+ * بيقص الهوامش البيضا اللي حوالين الصفحة (زي هوامش ورق A4 في ملف المصحف)
+ * عشان الكلام يبقى أكبر والصفحة تاخد الشاشة. بيقص بس اللي لونه أبيض فعلاً.
+ */
+private fun trimPageMargins(src: Bitmap): Bitmap {
+    val w = src.width
+    val h = src.height
+    if (w < 60 || h < 60) return src
+    val step = 4
+    var left = w
+    var top = h
+    var right = -1
+    var bottom = -1
+    var y = 0
+    while (y < h) {
+        var x = 0
+        while (x < w) {
+            val c = src.getPixel(x, y)
+            val r = (c shr 16) and 0xFF
+            val g = (c shr 8) and 0xFF
+            val b = c and 0xFF
+            if (r < 244 || g < 244 || b < 244) {
+                if (x < left) left = x
+                if (x > right) right = x
+                if (y < top) top = y
+                if (y > bottom) bottom = y
+            }
+            x += step
+        }
+        y += step
+    }
+    if (right <= left || bottom <= top) return src
+    val pad = 8
+    val l = (left - pad).coerceAtLeast(0)
+    val t = (top - pad).coerceAtLeast(0)
+    val r = (right + pad).coerceAtMost(w - 1)
+    val b = (bottom + pad).coerceAtMost(h - 1)
+    if (l == 0 && t == 0 && r == w - 1 && b == h - 1) return src
+    return try {
+        Bitmap.createBitmap(src, l, t, r - l + 1, b - t + 1)
+    } catch (_: Throwable) {
+        src
+    }
+}
+
 private const val MUSHAF_PAGES = 604
 private const val PREFS = "tarteeli_mushaf"
 private const val KEY_LAST_PAGE = "last_page"
@@ -725,22 +770,29 @@ private fun MushafPdfPager(
                     val cells = if (openTafsir != null)
                         listOf(Triple("التفسير", Icons.Default.AutoStories) { openTafsir() }) + baseCells
                     else baseCells
-                    cells.chunked(3).forEach { row ->
+                    cells.chunked(4).forEach { row ->
                         Row(Modifier.fillMaxWidth()) {
                             row.forEach { (label, icon, action) ->
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clickable { action() }
-                                        .padding(vertical = 8.dp)
+                                        .padding(vertical = 4.dp)
                                         .testTag("mushaf_menu_" + label),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                    Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                    Text(
+                                        label,
+                                        fontSize = 10.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
                                 }
                             }
-                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
@@ -1252,8 +1304,9 @@ private fun MushafPdfPage(
     val bitmap by produceState<Bitmap?>(initialValue = null, pageIndex, attempt, pdfReady) {
         failed = false
         value = withContext(Dispatchers.IO) {
-            if (pdfReady) pdfManager.renderPage(pageIndex + 1, 1100) ?: svgPages.render(pageIndex + 1, 1400)
+            val raw = if (pdfReady) pdfManager.renderPage(pageIndex + 1, 1100) ?: svgPages.render(pageIndex + 1, 1400)
             else svgPages.render(pageIndex + 1, 1400)
+            raw?.let { trimPageMargins(it) }
         }
         if (value == null) failed = true
         // حمّل الصفحتين التاليتين مسبقًا ليكون التقليب سريعًا (بس لو مفيش ملف كامل)
@@ -1269,7 +1322,7 @@ private fun MushafPdfPage(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFE9F2EA))
+            .background(if (nightMode) Color.Black else Color.White)
             .pointerInput(pageIndex) {
                 detectTapGestures(
                     onTap = { onTap() },
