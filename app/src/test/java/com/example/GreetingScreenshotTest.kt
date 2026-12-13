@@ -166,6 +166,7 @@ class GreetingScreenshotTest {
     composeTestRule.onNodeWithTag("mushaf_bookmark_ribbon").assertDoesNotExist()
     composeTestRule.onNodeWithTag("mushaf_menu_إضافة علامة").performClick()
     composeTestRule.onNodeWithTag("mushaf_bookmark_ribbon").assertExists()
+    Thread.sleep(2500)
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-bookmark.png")
     composeTestRule.runOnIdle { requestedPage.intValue = 50 }
     composeTestRule.onNodeWithTag("mushaf_bookmark_ribbon").assertDoesNotExist()

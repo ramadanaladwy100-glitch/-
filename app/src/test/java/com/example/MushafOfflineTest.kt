@@ -51,8 +51,8 @@ class MushafOfflineTest {
         assertFalse(manager.isReady())
         assertNull(manager.renderPage(1, 800))
         show(manager)
-        composeTestRule.onNodeWithTag("mushaf_offline_banner").assertExists()
-        composeTestRule.onNodeWithTag("mushaf_offline_download").assertExists()
+        composeTestRule.onNodeWithTag("mushaf_download_row").assertExists()
+        composeTestRule.onNodeWithTag("mushaf_download_row_btn").assertExists()
     }
 
     @Test
@@ -82,6 +82,6 @@ class MushafOfflineTest {
         assertTrue(manager.isReady())
         assertNull(manager.renderPage(1, 800))
         show(manager)
-        composeTestRule.onNodeWithTag("mushaf_offline_banner").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("mushaf_download_row").assertDoesNotExist()
     }
 }
