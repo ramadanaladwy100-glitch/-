@@ -254,7 +254,6 @@ fun QuranScreen(
                     manager = viewModel.mushafManager,
                     modifier = Modifier.fillMaxSize(),
                     onSwitchToText = { pdfMode = false },
-                    onOpenTafsir = { pdfMode = false },
                     onDownloadSurah = { folder, surah -> viewModel.downloadSurahForAyahFolder(folder, surah) },
                     localSurahPath = { folder, surah ->
                         // بنقرا الحالة هنا عشان الشاشة تتحدّث أول ما التنزيل يخلص
@@ -268,7 +267,17 @@ fun QuranScreen(
                     jumpToPage = jumpPage,
                     onPageChange = { viewModel.goToPage(it) }
                 )
-                // التفسير بقى جوه شريط الأدوات السفلي بتاع المصحف (شوف MushafPdfViewer)
+                // زر ظاهر للتفسير: التفسير بيتفتح من المصحف النصي (اضغط على أي آية)
+                ExtendedFloatingActionButton(
+                    onClick = { pdfMode = false },
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 6.dp).testTag("quran_tafsir_btn"),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(Icons.Default.AutoStories, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("التفسير", fontWeight = FontWeight.Bold)
+                }
             } else {
             // Horizontal Real Page Turning Book Pager
             HorizontalPager(

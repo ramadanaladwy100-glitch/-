@@ -51,25 +51,16 @@ class MushafOfflineTest {
         assertFalse(manager.isReady())
         assertNull(manager.renderPage(1, 800))
         show(manager)
-        composeTestRule.onNodeWithTag("mushaf_download_row").assertExists()
-        composeTestRule.onNodeWithTag("mushaf_download_row_btn").assertExists()
+        composeTestRule.onNodeWithTag("mushaf_prompt_download").assertExists()
     }
 
     @Test
-    fun tafsir_sits_in_the_bottom_toolbar() {
+    fun mushaf_toolbar_has_no_tafsir_cell() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         com.example.data.quran.QuranSurahTextProvider.init(app)
         val manager = MushafPdfManager(app)
-        var opened = 0
-        composeTestRule.setContent {
-            MyApplicationTheme {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Surface { MushafPdfViewer(manager, modifier = Modifier.fillMaxSize(), onOpenTafsir = { opened++ }) }
-                }
-            }
-        }
-        composeTestRule.onNodeWithTag("mushaf_menu_التفسير").assertExists().performClick()
-        composeTestRule.runOnIdle { org.junit.Assert.assertEquals(1, opened) }
+        show(manager)
+        composeTestRule.onNodeWithTag("mushaf_menu_التفسير").assertDoesNotExist()
     }
 
     @Test
@@ -82,6 +73,6 @@ class MushafOfflineTest {
         assertTrue(manager.isReady())
         assertNull(manager.renderPage(1, 800))
         show(manager)
-        composeTestRule.onNodeWithTag("mushaf_download_row").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("mushaf_prompt_download").assertDoesNotExist()
     }
 }
