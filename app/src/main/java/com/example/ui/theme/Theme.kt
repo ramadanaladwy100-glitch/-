@@ -132,10 +132,31 @@ private val OttomanTypography = Typography.copy(
     titleSmall = Typography.titleSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
 )
 
+/** بترجّع نفس الخطوط بس بخط المستخدم المختار */
+private fun Typography.withFontFamily(f: androidx.compose.ui.text.font.FontFamily): Typography = Typography(
+    displayLarge = displayLarge.copy(fontFamily = f),
+    displayMedium = displayMedium.copy(fontFamily = f),
+    displaySmall = displaySmall.copy(fontFamily = f),
+    headlineLarge = headlineLarge.copy(fontFamily = f),
+    headlineMedium = headlineMedium.copy(fontFamily = f),
+    headlineSmall = headlineSmall.copy(fontFamily = f),
+    titleLarge = titleLarge.copy(fontFamily = f),
+    titleMedium = titleMedium.copy(fontFamily = f),
+    titleSmall = titleSmall.copy(fontFamily = f),
+    bodyLarge = bodyLarge.copy(fontFamily = f),
+    bodyMedium = bodyMedium.copy(fontFamily = f),
+    bodySmall = bodySmall.copy(fontFamily = f),
+    labelLarge = labelLarge.copy(fontFamily = f),
+    labelMedium = labelMedium.copy(fontFamily = f),
+    labelSmall = labelSmall.copy(fontFamily = f)
+)
+
 @Composable
 fun MyApplicationTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     themeId: String = THEME_EMERALD,
+    /** الخط اللي المستخدم اختاره من شاشة الخطوط (null = خط النظام) */
+    fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
     content: @Composable () -> Unit
 ) {
     val spec = themeSpec(themeId)
@@ -148,9 +169,10 @@ fun MyApplicationTheme(
         else -> Brand.set(EmeraldPrimaryBase, EmeraldLightBase, EmeraldDarkBase)
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalAppTheme provides spec) {
+        val baseTypography = if (spec.ornate) OttomanTypography else Typography
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = if (spec.ornate) OttomanTypography else Typography,
+            typography = if (fontFamily != null) baseTypography.withFontFamily(fontFamily) else baseTypography,
             content = content
         )
     }

@@ -60,7 +60,8 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     HADITH_PDF("كتب الحديث PDF", "البخاري ومسلم والأربعون النووية", Icons.Default.MenuBook),
     TOOLS("أدوات القارئ", "المؤقت والنسخ الاحتياطي وحجم الخط", Icons.Default.SettingsBackupRestore),
     LIBRARY("المكتبة", "كتب إسلامية مجانية بمصادرها وترخيصها", Icons.Default.MenuBook),
-    LECTURES("محاضرات وخطب", "روابط للمصادر الرسمية للمشايخ", Icons.Default.Headphones)
+    LECTURES("محاضرات وخطب", "روابط للمصادر الرسمية للمشايخ", Icons.Default.Headphones),
+    FONTS("الخطوط", "اختار خط التطبيق وخط نص المصحف", Icons.Default.TextFields)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -209,7 +209,7 @@ fun QuranBookPageView(
                                         color = textColor,
                                         fontSize = fontSizeSp.sp,
                                         fontWeight = FontWeight.Normal,
-                                        fontFamily = FontFamily.Serif
+                                        fontFamily = com.example.ui.theme.LocalQuranFont.current
                                     )
                                 ) {
                                     append(ayah.text)

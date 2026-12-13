@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
         try { com.example.data.more.ReminderScheduler.rescheduleAll(this) } catch (_: Exception) {}
         try { com.example.data.ramadan.RamadanReminders.reschedule(this) } catch (_: Exception) {}
         com.example.data.quran.QuranSurahTextProvider.init(this)
+        com.example.data.more.FontPrefs.load(this)
         try { viewModel.checkForUpdate() } catch (_: Exception) {}
         try { intent?.getStringExtra("open_tab")?.let { viewModel.setTab(com.example.ui.viewmodel.AppNavTab.valueOf(it)) } } catch (_: Exception) {}
         enableEdgeToEdge()
@@ -71,10 +72,31 @@ class MainActivity : ComponentActivity() {
         setContent {
             val appDark by viewModel.appDarkMode.collectAsState()
             val appThemeId by viewModel.appTheme.collectAsState()
-            MyApplicationTheme(darkTheme = appDark ?: androidx.compose.foundation.isSystemInDarkTheme(), themeId = appThemeId) {
+            val appFontId by com.example.data.more.FontPrefs.appFont.collectAsState()
+            val quranFontId by com.example.data.more.FontPrefs.quranFont.collectAsState()
+            MyApplicationTheme(
+                darkTheme = appDark ?: androidx.compose.foundation.isSystemInDarkTheme(),
+                themeId = appThemeId,
+                fontFamily = com.example.ui.theme.fontById(appFontId).family
+            ) {
                 // Ensure natural RTL layout direction for Arabic Quran App
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    TarteeliMainApp(viewModel = viewModel)
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Rtl,
+                    com.example.ui.theme.LocalQuranFont provides (com.example.ui.theme.fontById(quranFontId).family
+                        ?: androidx.compose.ui.text.font.FontFamily.Serif)
+                ) {
+                    // مقدمة اللوجو المتحركة أول ما التطبيق يفتح (بتتخطى بأي لمسة، والتطبيق بيحمّل وراها)
+                    var showIntro by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+                    Box(Modifier.fillMaxSize()) {
+                        TarteeliMainApp(viewModel = viewModel)
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = showIntro,
+                            enter = androidx.compose.animation.EnterTransition.None,
+                            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(260))
+                        ) {
+                            com.example.ui.components.BrandSplash(onDone = { showIntro = false })
+                        }
+                    }
                 }
             }
         }
@@ -278,5 +300,6 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
         MoreSub.TOOLS -> ReaderToolsScreen(viewModel, onBack = { viewModel.openMore(null) })
         MoreSub.LIBRARY -> LibraryScreen(onBack = { viewModel.openMore(null) })
         MoreSub.LECTURES -> LecturesScreen(onBack = { viewModel.openMore(null) })
+        MoreSub.FONTS -> FontsScreen(onBack = { viewModel.openMore(null) })
     }
 }
