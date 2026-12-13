@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.mushaf.MushafPdfManager
@@ -54,6 +55,23 @@ class MushafOfflineTest {
         show(manager)
         composeTestRule.onNodeWithTag("mushaf_offline_banner").assertExists()
         composeTestRule.onNodeWithTag("mushaf_offline_download").assertExists()
+    }
+
+    @Test
+    fun tafsir_sits_in_the_bottom_toolbar() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        com.example.data.quran.QuranSurahTextProvider.init(app)
+        val manager = MushafPdfManager(app)
+        var opened = 0
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Surface { MushafPdfViewer(manager, modifier = Modifier.fillMaxSize(), onOpenTafsir = { opened++ }) }
+                }
+            }
+        }
+        composeTestRule.onNodeWithTag("mushaf_menu_التفسير").assertExists().performClick()
+        composeTestRule.runOnIdle { org.junit.Assert.assertEquals(1, opened) }
     }
 
     @Test
