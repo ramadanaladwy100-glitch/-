@@ -114,12 +114,12 @@ private fun skyAt(d: PrayerTimesData, minute: Float): SkyNow {
     if (minute in sunrise..maghrib) {
         val t = ((minute - sunrise) / (maghrib - sunrise).coerceAtLeast(1f)).coerceIn(0f, 1f)
         // مسار الشمس والقمر في النص العلوي من الكارت عشان ما يغطّوش الكلام
-        sun = Offset(0.08f + 0.84f * t, 0.30f - 0.20f * sin(PI * t).toFloat())
+        sun = Offset(0.10f + 0.80f * t, 0.14f - 0.10f * sin(PI * t).toFloat())
     } else {
         val nightLen = (1440f - maghrib) + fajr
         val since = if (minute >= maghrib) minute - maghrib else (1440f - maghrib) + minute
         val t = (since / nightLen.coerceAtLeast(1f)).coerceIn(0f, 1f)
-        moon = Offset(0.10f + 0.80f * t, 0.30f - 0.19f * sin(PI * t).toFloat())
+        moon = Offset(0.12f + 0.76f * t, 0.14f - 0.09f * sin(PI * t).toFloat())
     }
     return SkyNow(zenith, lerp(zenith, horizon, 0.55f), horizon,
         a.stars + (b.stars - a.stars) * f, sun, moon)
@@ -166,7 +166,7 @@ fun SkyBackdrop(
             }
             sky.sun?.let { p ->
                 val center = Offset(p.x * size.width, p.y * size.height)
-                val r = size.minDimension * 0.048f
+                val r = size.minDimension * 0.036f
                 drawCircle(
                     brush = Brush.radialGradient(
                         listOf(Color(0x99FFF0B8), Color(0x00FFF0B8)),
@@ -176,11 +176,11 @@ fun SkyBackdrop(
                     radius = r * 4f,
                     center = center
                 )
-                drawCircle(color = Color(0xFFFFF4CC), radius = r, center = center)
+                drawCircle(color = Color(0xFFFFF4CC).copy(alpha = 0.9f), radius = r, center = center)
             }
             sky.moon?.let { p ->
                 val center = Offset(p.x * size.width, p.y * size.height)
-                val r = size.minDimension * 0.040f
+                val r = size.minDimension * 0.030f
                 drawCircle(
                     brush = Brush.radialGradient(
                         listOf(Color(0x55E8F0FF), Color(0x00E8F0FF)),
