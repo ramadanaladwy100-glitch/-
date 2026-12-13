@@ -207,6 +207,73 @@ private fun MushafDownloadPrompt(
     }
 }
 
+@Composable
+private fun MushafOfflineBanner(
+    state: MushafState,
+    onDownload: () -> Unit,
+    onCancel: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.testTag("mushaf_offline_banner"),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+        shadowElevation = 4.dp
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Download, contentDescription = null, tint = EmeraldPrimary)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "المصحف بيحمّل صفحة صفحة من النت",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
+                    Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Text(
+                "نزّله كامل مرة واحدة (حوالي ٦٦ ميجا) ويفتح بعد كده بدون إنترنت وفي وضع الطيران.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            when (state) {
+                is MushafState.Downloading -> {
+                    LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("${(state.progress * 100).toInt()}%", fontSize = 11.sp)
+                        TextButton(onClick = onCancel) {
+                            Text("إيقاف مؤقت", fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+                else -> {
+                    if (state is MushafState.Failed) {
+                        Text("التنزيل وقف: ${state.message}", fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    Button(
+                        onClick = onDownload,
+                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                        modifier = Modifier.fillMaxWidth().testTag("mushaf_offline_download")
+                    ) {
+                        Text(if (state is MushafState.Failed) "كمّل التنزيل" else "نزّل المصحف كامل", color = Color.White)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MushafPdfPager(
@@ -267,6 +334,7 @@ private fun MushafPdfPager(
     }
 
     var uiVisible by remember { mutableStateOf(true) }
+    var showOfflineBanner by remember { mutableStateOf(true) }
     var showIndexDialog by remember { mutableStateOf(false) }
     var showRubIndex by remember { mutableStateOf(false) }
     var showBookmarksDialog by remember { mutableStateOf(false) }
@@ -465,6 +533,8 @@ private fun MushafPdfPager(
             Box(Modifier.fillMaxSize()) {
                 MushafPdfPage(
                     svgPages = svgPages,
+                    pdfManager = pdfManager,
+                    pdfReady = pdfState is MushafState.Ready,
                     pageIndex = pageIndex,
                     baseScale = baseScale,
                     nightMode = nightMode,
@@ -477,6 +547,19 @@ private fun MushafPdfPager(
                     )
                 }
             }
+        }
+
+        // شريط تنزيل المصحف كامل: الصفحات بتيجي من النت صفحة صفحة، والزرار ده بيحمّلها كلها مرة واحدة
+        if (showOfflineBanner && pdfState !is MushafState.Ready) {
+            MushafOfflineBanner(
+                state = pdfState,
+                onDownload = { pdfManager.download() },
+                onCancel = { pdfManager.cancelDownload() },
+                onDismiss = { showOfflineBanner = false },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 132.dp, start = 8.dp, end = 8.dp)
+            )
         }
 
         // مربع أسود صغير فيه الكسر والحزب، بيظهر ثانية عند بداية ربع أو حزب أو جزء
@@ -1017,15 +1100,15 @@ private fun MushafPdfPager(
                         ) {
                             Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(6.dp))
-                            Text("تنزيل المصحف كامل PDF (63 ميجا)", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                            Text("نزّل المصحف كامل (حوالي ٦٦ ميجا)", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                         }
                         is com.example.data.mushaf.MushafState.Downloading -> Column(Modifier.fillMaxWidth()) {
-                            Text("جارٍ تنزيل المصحف PDF… ${(st.progress * 100).toInt()}%", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("جارٍ تنزيل المصحف… ${(st.progress * 100).toInt()}%", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             LinearProgressIndicator(progress = { st.progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
                             TextButton(onClick = { pdfManager.cancelDownload() }) { Text("إيقاف مؤقت", color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                         }
                         is com.example.data.mushaf.MushafState.Ready -> Column(Modifier.fillMaxWidth()) {
-                            Text("نسخة PDF جاهزة على الجهاز (63 ميجا)", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("المصحف كامل على الجهاز — يفتح بدون إنترنت", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             TextButton(
                                 onClick = {
                                     scope.launch {
@@ -1148,6 +1231,8 @@ private fun Context.findActivity(): android.app.Activity? {
 @Composable
 private fun MushafPdfPage(
     svgPages: com.example.data.mushaf.MadinahSvgPages,
+    pdfManager: com.example.data.mushaf.MushafPdfManager,
+    pdfReady: Boolean,
     pageIndex: Int,
     baseScale: Float,
     nightMode: Boolean,
@@ -1155,12 +1240,16 @@ private fun MushafPdfPage(
 ) {
     var attempt by remember { mutableStateOf(0) }
     var failed by remember { mutableStateOf(false) }
-    val bitmap by produceState<Bitmap?>(initialValue = null, pageIndex, attempt) {
+    // لو المصحف الكامل على الجهاز بنقرا منه على طول (شغل أوفلاين). لو لأ، بنجيب الصفحة من النت.
+    val bitmap by produceState<Bitmap?>(initialValue = null, pageIndex, attempt, pdfReady) {
         failed = false
-        value = withContext(Dispatchers.IO) { svgPages.render(pageIndex + 1, 1400) }
+        value = withContext(Dispatchers.IO) {
+            if (pdfReady) pdfManager.renderPage(pageIndex + 1, 1100) ?: svgPages.render(pageIndex + 1, 1400)
+            else svgPages.render(pageIndex + 1, 1400)
+        }
         if (value == null) failed = true
-        // حمّل الصفحتين التاليتين مسبقًا ليكون التقليب سريعًا
-        withContext(Dispatchers.IO) {
+        // حمّل الصفحتين التاليتين مسبقًا ليكون التقليب سريعًا (بس لو مفيش ملف كامل)
+        if (!pdfReady) withContext(Dispatchers.IO) {
             for (n in pageIndex + 2..minOf(pageIndex + 3, com.example.data.mushaf.MadinahSvgPages.PAGES)) svgPages.ensure(n)
         }
     }
@@ -1220,10 +1309,20 @@ private fun MushafPdfPage(
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit
             )
         } else if (failed) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("تعذر تحميل الصفحة. تأكد من الإنترنت ثم أعد المحاولة.", textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+                Text(
+                    if (pdfReady) "تعذر عرض الصفحة دي من الملف المحفوظ." else "الصفحة دي مش محمّلة على الجهاز، ومفيش نت عشان تتحمّل.",
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = { attempt++ }) { Text("إعادة المحاولة") }
+                Button(onClick = { attempt++ }, modifier = Modifier.testTag("mushaf_page_retry")) { Text("إعادة المحاولة") }
+                if (!pdfReady) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { pdfManager.download() },
+                        modifier = Modifier.testTag("mushaf_page_download")
+                    ) { Text("نزّل المصحف كامل (يفتح بدون إنترنت)") }
+                }
             }
         } else {
             CircularProgressIndicator(color = GoldAccent)

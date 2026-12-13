@@ -2,9 +2,12 @@ package com.example.data.mushaf
 
 import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,6 +74,14 @@ class MushafPdfManager(private val context: Context) {
             values.clear()
             values.put(MediaStore.MediaColumns.IS_PENDING, 0)
             resolver.update(uri, values, null, null)
+            // لازم نتأكد إن الملف اللي على الجهاز بنفس حجم الأصل قبل ما نقول للمستخدم إنه اتحفظ
+            val written = resolver.query(uri, arrayOf(MediaStore.MediaColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getLong(0) else -1L
+            } ?: -1L
+            if (written != src.length()) {
+                try { resolver.delete(uri, null, null) } catch (_: Exception) {}
+                throw java.io.IOException("الملف اللي اتحفظ حجمه مش مظبوط")
+            }
             return "Download/Tarteeli/$name"
         }
         @Suppress("DEPRECATION")
@@ -86,9 +97,53 @@ class MushafPdfManager(private val context: Context) {
 
     fun deleteDownload() {
         cancelRequested = true
+        closeRenderer()
         try { partFile().delete() } catch (_: Exception) {}
         try { pdfFile().delete() } catch (_: Exception) {}
         _state.value = MushafState.NotDownloaded
+    }
+
+    /** الملف الكامل موجود على الجهاز؟ لو أيوه الصفحات بتترسم منه من غير أي إنترنت. */
+    fun isReady(): Boolean = pdfFile().let { it.exists() && it.length() > 1_000_000 }
+
+    private var renderer: PdfRenderer? = null
+    private var rendererPfd: ParcelFileDescriptor? = null
+    private val renderLock = Any()
+
+    /** يرسم صفحة (1..604) من الملف المحفوظ. null لو الملف مش موجود أو الرسم فشل. */
+    fun renderPage(page: Int, widthPx: Int): Bitmap? {
+        synchronized(renderLock) {
+            if (!isReady()) return null
+            return try {
+                val r = renderer ?: run {
+                    val pfd = ParcelFileDescriptor.open(pdfFile(), ParcelFileDescriptor.MODE_READ_ONLY)
+                    rendererPfd = pfd
+                    PdfRenderer(pfd).also { renderer = it }
+                }
+                if (page < 1 || page > r.pageCount) return null
+                r.openPage(page - 1).use { p ->
+                    val ratio = if (p.width > 0) p.height.toFloat() / p.width.toFloat() else 550f / 345f
+                    val w = widthPx.coerceIn(400, 1600)
+                    val h = (w * ratio).toInt().coerceAtLeast(1)
+                    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                    bmp.eraseColor(android.graphics.Color.WHITE)
+                    p.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    bmp
+                }
+            } catch (e: Throwable) {
+                closeRenderer()
+                null
+            }
+        }
+    }
+
+    fun closeRenderer() {
+        synchronized(renderLock) {
+            try { renderer?.close() } catch (_: Exception) {}
+            try { rendererPfd?.close() } catch (_: Exception) {}
+            renderer = null
+            rendererPfd = null
+        }
     }
 
     fun download() {
@@ -135,6 +190,7 @@ class MushafPdfManager(private val context: Context) {
                     }
                 }
                 if (tmp.renameTo(target)) {
+                    closeRenderer()
                     _state.value = MushafState.Ready(target)
                 } else {
                     throw java.io.IOException("rename failed")
