@@ -55,6 +55,17 @@ class MushafOfflineTest {
     }
 
     @Test
+    fun layout_choice_is_saved_and_restored() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        com.example.data.more.MushafLayoutPrefs.set(app, com.example.data.more.MushafLayoutPrefs.IMMERSIVE)
+        org.junit.Assert.assertEquals(com.example.data.more.MushafLayoutPrefs.IMMERSIVE, com.example.data.more.MushafLayoutPrefs.layout.value)
+        com.example.data.more.MushafLayoutPrefs.load(app)
+        org.junit.Assert.assertEquals(com.example.data.more.MushafLayoutPrefs.IMMERSIVE, com.example.data.more.MushafLayoutPrefs.layout.value)
+        com.example.data.more.MushafLayoutPrefs.set(app, com.example.data.more.MushafLayoutPrefs.CLASSIC)
+        org.junit.Assert.assertEquals(com.example.data.more.MushafLayoutPrefs.CLASSIC, com.example.data.more.MushafLayoutPrefs.layout.value)
+    }
+
+    @Test
     fun tafsir_sits_in_the_bottom_toolbar() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         com.example.data.quran.QuranSurahTextProvider.init(app)

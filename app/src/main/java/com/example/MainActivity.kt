@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
         try { com.example.data.ramadan.RamadanReminders.reschedule(this) } catch (_: Exception) {}
         com.example.data.quran.QuranSurahTextProvider.init(this)
         com.example.data.more.FontPrefs.load(this)
+        com.example.data.more.MushafLayoutPrefs.load(this)
         try { viewModel.checkForUpdate() } catch (_: Exception) {}
         try { intent?.getStringExtra("open_tab")?.let { viewModel.setTab(com.example.ui.viewmodel.AppNavTab.valueOf(it)) } } catch (_: Exception) {}
         enableEdgeToEdge()
