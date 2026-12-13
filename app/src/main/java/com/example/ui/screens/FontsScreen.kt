@@ -111,6 +111,13 @@ fun FontsScreen(onBack: () -> Unit) {
                     FontPrefs.setQuran(ctx, f.id)
                 }
             }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "كل الخطوط دي برخصة SIL Open Font License 1.1 (مجانية للاستخدام والنشر)، ونص الرخصة محفوظ جوه التطبيق مع كل خط.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("fonts_license_note")
+            )
             Spacer(Modifier.height(24.dp))
         }
     }
