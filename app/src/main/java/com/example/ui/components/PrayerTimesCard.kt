@@ -35,7 +35,9 @@ import java.util.Calendar
 fun PrayerTimesCard(
     prayerData: PrayerTimesData,
     modifier: Modifier = Modifier,
-    onOpenSettings: (() -> Unit)? = null
+    onOpenSettings: (() -> Unit)? = null,
+    /** ديكور إضافي فوق الكارت (زي الفوانيس) — نفس التوزيع وأحجام الخط زي الكارت العادي */
+    decoration: (@Composable () -> Unit)? = null
 ) {
     val ctx = LocalContext.current
     val now = rememberNowTicker()
@@ -98,8 +100,11 @@ fun PrayerTimesCard(
         ) {
             // السماء بتظهر بس لو المستخدم اختارها من إعدادات المواقيت
             if (skyOn) SkyBackdrop(prayerData, Modifier.matchParentSize())
+            if (decoration != null) {
+                Box(Modifier.fillMaxWidth().padding(top = 6.dp)) { decoration() }
+            }
             Column(
-                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                modifier = Modifier.fillMaxWidth().padding(18.dp).padding(top = if (decoration != null) 34.dp else 18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Keep the date on its own line so even a long GPS label cannot squeeze it.

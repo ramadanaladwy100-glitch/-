@@ -152,61 +152,31 @@ fun PrayerTimesCardLantern(
     onOpenSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val deep = Color(0xFF06251B)
-    val mid = Color(0xFF0E3B2A)
-    val gold = Color(0xFFD4AF37)
-    Card(
-        modifier = modifier.fillMaxWidth().testTag("prayer_times_card"),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-    ) {
-        val skyOn by com.example.data.more.CardBackgroundPrefs.sky.collectAsState()
-        val lanternBrush = if (skyOn) Brush.verticalGradient(listOf(deep, deep))
-        else Brush.verticalGradient(listOf(deep, mid))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(lanternBrush)
-                .border(1.dp, gold.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
-        ) {
-            if (skyOn) SkyBackdrop(prayerData, Modifier.matchParentSize())
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                RamadanDecorRow(color = gold)
-                PrayerStyleHeader(prayerData, locationColor = Color.White, dateColor = gold,
-                    settingsColor = Color.White, onOpenSettings = onOpenSettings)
-
-                Surface(
-                    color = Color.White.copy(alpha = 0.10f),
-                    shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier.fillMaxWidth()
+    // نفس كارت الشكل العادي بالظبط (نفس التوزيع وأحجام الخط)، وبس الفوانيس والقمر ديكور فوق
+    PrayerTimesCard(
+        prayerData = prayerData,
+        modifier = modifier,
+        onOpenSettings = onOpenSettings,
+        decoration = {
+            Box(Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(vertical = 14.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("الصلاة الجاية", color = gold.copy(alpha = 0.9f), fontSize = 11.sp)
-                        Text(
-                            nextName,
-                            color = Color.White,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            remaining,
-                            color = Color(0xFFB9F6CA),
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text("باقي على الأذان", color = Color.White.copy(alpha = 0.65f), fontSize = 10.sp)
-                    }
+                    LanternShape(Color(0xFFD4AF37), heightDp = 28)
+                    LanternShape(Color(0xFFD4AF37), heightDp = 22)
                 }
-
-                PrayerListClean(prayerData = prayerData, accent = gold, onDark = true)
+                CrescentShape(Color(0xFFD4AF37), sizeDp = 24, modifier = Modifier.align(Alignment.TopCenter))
+                Row(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    LanternShape(Color(0xFFD4AF37), heightDp = 22)
+                    LanternShape(Color(0xFFD4AF37), heightDp = 28)
+                }
             }
         }
-    }
+    )
 }
 
 /** شكل «هلال»: كريمي هادي بأخضر، والزينة خفيفة، وقائمة الخمس تحته. */
