@@ -228,4 +228,18 @@ class TarteeliFeaturesTest {
         }
         assertTrue(found > 40)
     }
+
+    @Test fun qisasEveryStoryHasSourceAndBody() {
+        val all = com.example.data.qisas.QisasDataProvider.all
+        assertTrue("لازم ١٥ قصة على الأقل", all.size >= 15)
+        assertEquals(all.size, all.map { it.id }.toSet().size)
+        all.forEach { q ->
+            assertTrue("عنوان فاضي: ${q.id}", q.title.isNotBlank())
+            assertTrue("وصف فاضي: ${q.id}", q.tagline.isNotBlank())
+            assertTrue("مصدر فاضي: ${q.id}", q.source.isNotBlank())
+            assertTrue("متن قصير: ${q.id}", q.body.size >= 2 && q.body.all { it.isNotBlank() })
+        }
+        assertTrue(com.example.data.qisas.QisasDataProvider.byGroup(com.example.data.qisas.QissaGroup.ANBIYA).isNotEmpty())
+        assertTrue(com.example.data.qisas.QisasDataProvider.byGroup(com.example.data.qisas.QissaGroup.SAHABA).isNotEmpty())
+    }
 }

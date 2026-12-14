@@ -1,0 +1,188 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.qisas.Qissa
+import com.example.data.qisas.QissaGroup
+import com.example.data.qisas.QisasDataProvider
+import com.example.ui.theme.Brand
+
+private val Gold = Color(0xFFC9972C)
+
+/** قصص الأنبياء وسير الصحابة — قائمة + تفاصيل، بمصدر تحت كل قصة. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun QisasScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    var selected by remember { mutableStateOf<Qissa?>(null) }
+    val current = selected
+    if (current != null) {
+        QissaDetailScreen(qissa = current, onBack = { selected = null })
+    } else {
+        QisasListScreen(onBack = onBack, onOpen = { selected = it })
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QisasListScreen(onBack: () -> Unit, onOpen: (Qissa) -> Unit) {
+    var filter by remember { mutableStateOf<QissaGroup?>(null) }
+    val items = remember(filter) {
+        if (filter == null) QisasDataProvider.all else QisasDataProvider.byGroup(filter!!)
+    }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("قصص الأنبياء والصحابة", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "رجوع") }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        },
+        modifier = Modifier.testTag("qisas_screen")
+    ) { pad ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(pad),
+            contentPadding = PaddingValues(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = filter == null,
+                        onClick = { filter = null },
+                        label = { Text("الكل") },
+                        modifier = Modifier.testTag("qisas_filter_all")
+                    )
+                    FilterChip(
+                        selected = filter == QissaGroup.ANBIYA,
+                        onClick = { filter = QissaGroup.ANBIYA },
+                        label = { Text("الأنبياء") },
+                        modifier = Modifier.testTag("qisas_filter_anbiya")
+                    )
+                    FilterChip(
+                        selected = filter == QissaGroup.SAHABA,
+                        onClick = { filter = QissaGroup.SAHABA },
+                        label = { Text("الصحابة") },
+                        modifier = Modifier.testTag("qisas_filter_sahaba")
+                    )
+                }
+            }
+            items(items, key = { it.id }) { q ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { onOpen(q) }.testTag("qissa_card_${q.id}"),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier.size(44.dp).background(Brand.primary.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (q.group == QissaGroup.ANBIYA) Icons.Default.AutoStories else Icons.Default.Groups,
+                                contentDescription = null,
+                                tint = Brand.primary
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(q.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Spacer(Modifier.height(3.dp))
+                            Text(q.tagline, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            item {
+                Text(
+                    "المصادر: القرآن الكريم، وصحيح البخاري ومسلم، وسير أعلام النبلاء للذهبي (كتب تراثية ملك عام). الصياغة بصياغة التطبيق.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp).testTag("qisas_sources_note")
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QissaDetailScreen(qissa: Qissa, onBack: () -> Unit) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(qissa.title, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "رجوع") }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        },
+        modifier = Modifier.testTag("qissa_detail")
+    ) { pad ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(pad)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = if (qissa.group == QissaGroup.ANBIYA) Icons.Default.AutoStories else Icons.Default.Person,
+                    contentDescription = null,
+                    tint = Gold
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(qissa.group.title, fontSize = 12.sp, color = Gold, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(qissa.title, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            Text(qissa.tagline, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(14.dp))
+            qissa.body.forEach { para ->
+                Text(para, fontSize = 15.sp, lineHeight = 26.sp)
+                Spacer(Modifier.height(12.dp))
+            }
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Gold.copy(alpha = 0.10f),
+                modifier = Modifier.fillMaxWidth().testTag("qissa_source")
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("المصدر", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Gold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(qissa.source, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+        }
+    }
+}

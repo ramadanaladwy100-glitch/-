@@ -302,6 +302,7 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
         MoreSub.LIBRARY -> LibraryScreen(onBack = { viewModel.openMore(null) })
         MoreSub.LECTURES -> LecturesScreen(onBack = { viewModel.openMore(null) })
         MoreSub.FONTS -> FontsScreen(onBack = { viewModel.openMore(null) })
+        MoreSub.QISAS -> QisasScreen(onBack = { viewModel.openMore(null) })
         MoreSub.GUIDE -> com.example.ui.screens.GuideScreen(
             showBack = true,
             onDone = { viewModel.openMore(null) }
