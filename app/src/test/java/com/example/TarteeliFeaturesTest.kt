@@ -258,4 +258,19 @@ class TarteeliFeaturesTest {
         assertEquals((1..umrah.size).toList(), umrah.map { it.order })
         assertEquals((1..hajj.size).toList(), hajj.map { it.order })
     }
+
+    @Test fun duasHaveSourceAndCategory() {
+        val all = com.example.data.dua.DuaDataProvider.all
+        assertTrue("لازم ٤٠ دعاء على الأقل", all.size >= 40)
+        assertEquals(all.size, all.map { it.id }.toSet().size)
+        all.forEach { d ->
+            assertTrue("نص فاضي: ${d.id}", d.text.isNotBlank())
+            assertTrue("مصدر فاضي: ${d.id}", d.source.isNotBlank())
+            assertTrue("تصنيف مش معروف: ${d.id}", com.example.data.dua.DuaDataProvider.categories.contains(d.category))
+        }
+        com.example.data.dua.DuaDataProvider.categories.forEach { c ->
+            assertTrue("تصنيف فاضي: $c", com.example.data.dua.DuaDataProvider.byCategory(c).isNotEmpty())
+        }
+        assertTrue(com.example.data.dua.DuaDataProvider.search("ربنا آتنا").isNotEmpty())
+    }
 }

@@ -287,7 +287,7 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
         MoreSub.PRAYER_TRACKER -> PrayerTrackerScreen(onBack = { viewModel.openMore(null) })
         MoreSub.WIRD -> WirdScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
         MoreSub.FASTING -> FastingScreen(onBack = { viewModel.openMore(null) })
-        MoreSub.DUAS -> DuasScreen(onBack = { viewModel.openMore(null) })
+        MoreSub.DUAS -> DuasLibraryScreen(onBack = { viewModel.openMore(null) })
         MoreSub.HIFZ -> HifzScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
         MoreSub.WIDGET -> WidgetInfoScreen(onBack = { viewModel.openMore(null) })
         MoreSub.TASBEEH -> TasbeehFullScreen(viewModel, onBack = { viewModel.openMore(null) })
