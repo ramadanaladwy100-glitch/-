@@ -19,19 +19,6 @@ import okhttp3.Request
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/**
- * حدود القص على صفحات مصحف المدينة المطبوعة (الملف اللي بنقرا منه): بنشيل الإطار المزخرف
- * والهوامش البيضاء اللي حواليه، والباقي هو مساحة النص نفسها، فالصفحة تاخد عرض الشاشة.
- * النسب مقيسة على الملف نفسه (quran.pdf) وثابتة في كل الصفحات ما عدا أول صفحتين.
- */
-object MushafPageCrop {
-    /** left, top, right, bottom كنِسَب من أبعاد الصفحة. */
-    private val STANDARD = floatArrayOf(0.0943f, 0.1231f, 0.7776f, 0.8751f)
-    /** صفحة الفاتحة وأول البقرة تصميم كامل مزخرف، فمنقصّش منهم حاجة. */
-    private val OPENING = floatArrayOf(0f, 0f, 1f, 1f)
-    fun of(page: Int): FloatArray = if (page <= 2) OPENING else STANDARD
-}
-
 sealed class MushafState {
     object NotDownloaded : MushafState()
     data class Downloading(val progress: Float) : MushafState()
@@ -40,6 +27,8 @@ sealed class MushafState {
 }
 
 class MushafPdfManager(private val context: Context) {
+
+    private companion object { val FULL_PAGE = floatArrayOf(0f, 0f, 1f, 1f) }
 
     // مصحف المدينة - حفص عن عاصم (604 صفحات) من موقع إسلام ويب التابع لوزارة الأوقاف والشؤون الإسلامية بقطر
     private val pdfUrl = "https://dl2.islamweb.net/Audio_Path/quran_list/hafs/quran.pdf"
@@ -123,6 +112,27 @@ class MushafPdfManager(private val context: Context) {
     private var renderer: PdfRenderer? = null
     private var rendererPfd: ParcelFileDescriptor? = null
     private val renderLock = Any()
+    private var knownEdition = false
+    private val pageCrops by lazy {
+        context.assets.open("mushaf-crops.txt").bufferedReader().useLines { lines ->
+            lines.map { row -> row.split(' ').map(String::toFloat).toFloatArray() }.toList()
+        }
+    }
+
+    private fun matchesCropEdition(file: File): Boolean {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered().use { input ->
+            val bytes = ByteArray(256 * 1024)
+            while (true) {
+                val n = input.read(bytes)
+                if (n < 0) break
+                digest.update(bytes, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) } ==
+            "f66dc0ebc88b172f7167019b86723def155b8f82ba92024413513417ce935622"
+    }
+
 
     /** يرسم صفحة (1..604) من الملف المحفوظ. null لو الملف مش موجود أو الرسم فشل. */
     fun renderPage(page: Int, widthPx: Int): Bitmap? {
@@ -130,13 +140,15 @@ class MushafPdfManager(private val context: Context) {
             if (!isReady()) return null
             return try {
                 val r = renderer ?: run {
+                    knownEdition = matchesCropEdition(pdfFile())
                     val pfd = ParcelFileDescriptor.open(pdfFile(), ParcelFileDescriptor.MODE_READ_ONLY)
                     rendererPfd = pfd
                     PdfRenderer(pfd).also { renderer = it }
                 }
                 if (page < 1 || page > r.pageCount) return null
                 r.openPage(page - 1).use { p ->
-                    val c = MushafPageCrop.of(page)
+                    // A different edition must never be cropped with these coordinates.
+                    val c = if (knownEdition) pageCrops.getOrNull(page - 1) ?: FULL_PAGE else FULL_PAGE
                     val pw = if (p.width > 0) p.width.toFloat() else 345f
                     val ph = if (p.height > 0) p.height.toFloat() else 550f
                     val cropW = ((c[2] - c[0]) * pw).coerceAtLeast(1f)

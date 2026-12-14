@@ -2,6 +2,11 @@ name: PDF device check
 # فحص يدوي بس: بيشغّل محاكي أندرويد وبيستهلك دقائق كتير
 on:
   workflow_dispatch:
+    inputs:
+      test:
+        type: choice
+        options: [hadith, mushaf]
+        default: hadith
 jobs:
   pdf:
     runs-on: ubuntu-latest
@@ -22,6 +27,12 @@ jobs:
         run: echo "$KEYSTORE_B64" | base64 -d > tarteeli-release.jks
       - name: Create debug keystore
         run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Stage original Madinah PDF for the device test
+        if: ${{ inputs.test == 'mushaf' }}
+        run: |
+          mkdir -p app/src/androidTest/assets
+          curl -fLsS --max-time 120 'https://dl2.islamweb.net/Audio_Path/quran_list/hafs/quran.pdf' -o app/src/androidTest/assets/mushaf-fixture.pdf
+          echo 'f66dc0ebc88b172f7167019b86723def155b8f82ba92024413513417ce935622  app/src/androidTest/assets/mushaf-fixture.pdf' | sha256sum -c -
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -29,6 +40,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          PDF_TEST: ${{ inputs.test }}
         with:
           api-level: 30
           emulator-build: 11237101
@@ -37,7 +49,12 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: gradle :app:connectedDebugAndroidTest --no-daemon --no-configuration-cache -Pandroid.testInstrumentationRunnerArguments.class=com.example.HadithPdfDeviceTest ; adb pull /sdcard/Android/data/com.aistudio.tarteeli.quran/files/ ./pdfshots || true
+          script: |
+            if [ "$PDF_TEST" = mushaf ]; then class=MushafDeviceTest; else class=HadithPdfDeviceTest; fi
+            status=0
+            gradle :app:connectedPublicDebugAndroidTest --no-daemon --no-configuration-cache -Pandroid.testInstrumentationRunnerArguments.class=com.example.$class || status=$?
+            adb pull /sdcard/Android/data/com.aistudio.tarteeli.quran/files/ ./pdfshots || true
+            exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

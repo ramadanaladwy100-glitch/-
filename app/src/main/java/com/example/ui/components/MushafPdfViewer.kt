@@ -13,6 +13,8 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -125,7 +127,7 @@ fun MushafPdfViewer(
     /** بيتنادى كل ما الصفحة تتغير — الختمة بتستخدمه تتابع القراءة لوحدها */
     onPageChange: ((Int) -> Unit)? = null
 ) {
-    // مصحف المدينة النبوية (SVG من مجمع الملك فهد): تُنزَّل الصفحات عند الحاجة وتُحفظ
+    // المصحف الكامل المخزّن أولاً، وصفحات SVG المحتفظ بها كبديل
     Box(modifier = modifier.fillMaxSize()) {
         MushafPdfPager(
             pdfManager = manager,
@@ -266,8 +268,8 @@ private fun MushafPdfPager(
     }
     // مرة واحدة: بنصفّر إعداد حجم الصفحة القديم عشان الصفحة تفتح بعرض الشاشة بالظبط
     remember {
-        if (!prefs.getBoolean("page_scale_reset_2026_12", false)) {
-            prefs.edit().putFloat(KEY_PAGE_SCALE, 1f).putBoolean("page_scale_reset_2026_12", true).apply()
+        if (!prefs.getBoolean("page_scale_reset_frameless_v2", false)) {
+            prefs.edit().putFloat(KEY_PAGE_SCALE, 1f).putBoolean("page_scale_reset_frameless_v2", true).apply()
         }
     }
     var baseScale by remember { mutableStateOf(prefs.getFloat(KEY_PAGE_SCALE, 1f).coerceIn(0.6f, 1f)) }
@@ -1269,6 +1271,7 @@ private fun MushafPdfPage(
     // لو المصحف الكامل على الجهاز بنقرا منه على طول (شغل أوفلاين). لو لأ، بنجيب الصفحة من النت.
     val bitmap by produceState<Bitmap?>(initialValue = null, pageIndex, attempt, pdfReady, renderWidth) {
         failed = false
+        value = null
         value = withContext(Dispatchers.IO) {
             if (pdfReady) pdfManager.renderPage(pageIndex + 1, renderWidth) ?: svgPages.render(pageIndex + 1, renderWidth)
             else svgPages.render(pageIndex + 1, renderWidth)
@@ -1339,32 +1342,37 @@ private fun MushafPdfPage(
     ) {
         val bmp = bitmap
         if (bmp != null) {
-            Image(
-                bitmap = bmp.asImageBitmap(),
-                colorFilter = if (nightMode) androidx.compose.ui.graphics.ColorFilter.colorMatrix(
-                    androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
-                        -1f,0f,0f,0f,255f, 0f,-1f,0f,0f,255f, 0f,0f,-1f,0f,255f, 0f,0f,0f,1f,0f
-                    ))
-                ) else androidx.compose.ui.graphics.ColorFilter.colorMatrix(
-                    // ورق سمني: بنضرب كل قناة في رقم، فالأبيض يبقى سمني والأسود يفضل أسود
-                    androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
-                        0.973f,0f,0f,0f,0f,
-                        0f,0.933f,0f,0f,0f,
-                        0f,0f,0.839f,0f,0f,
-                        0f,0f,0f,1f,0f
-                    ))
-                ),
-                contentDescription = "صفحة المصحف ${pageIndex + 1}",
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer(
-                        scaleX = scale,
-                        scaleY = scale,
-                        translationX = offset.x,
-                        translationY = offset.y
+            // Keep the page at reading width. If the viewport is short (toolbar,
+            // landscape or split screen), scroll vertically rather than hiding lines.
+            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), enabled = pinchScale <= 1f)) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    colorFilter = if (nightMode) androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+                        androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
+                            -1f,0f,0f,0f,255f, 0f,-1f,0f,0f,255f, 0f,0f,-1f,0f,255f, 0f,0f,0f,1f,0f
+                        ))
+                    ) else androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+                        // ورق سمني: بنضرب كل قناة في رقم، فالأبيض يبقى سمني والأسود يفضل أسود
+                        androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
+                            0.96862745f,0f,0f,0f,0f,
+                            0f,0.92941177f,0f,0f,0f,
+                            0f,0f,0.8392157f,0f,0f,
+                            0f,0f,0f,1f,0f
+                        ))
                     ),
-                contentScale = androidx.compose.ui.layout.ContentScale.FillWidth
-            )
+                    contentDescription = "صفحة المصحف ${pageIndex + 1}",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(bmp.width.toFloat() / bmp.height)
+                        .graphicsLayer(
+                            scaleX = scale,
+                            scaleY = scale,
+                            translationX = offset.x,
+                            translationY = offset.y
+                        ),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit
+                )
+            }
         } else if (failed) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                 Text("تعذر تحميل الصفحة. تأكد من الإنترنت ثم أعد المحاولة.", textAlign = androidx.compose.ui.text.style.TextAlign.Center)

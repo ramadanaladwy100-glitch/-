@@ -25,15 +25,15 @@ class MadinahSvgPages(private val context: Context) {
         .build()
 
     fun dir(): File = File(context.filesDir, "madinah_svg").apply { mkdirs() }
-    fun file(page: Int): File = File(dir(), String.format("%03d.svg", page))
+    fun file(page: Int): File = File(dir(), String.format(java.util.Locale.ROOT, "%03d.svg", page))
     fun isCached(page: Int) = file(page).let { it.exists() && it.length() > 1000 }
 
     /** ينزّل الصفحة إن لم تكن محفوظة. يرجع true عند النجاح. */
     fun ensure(page: Int): Boolean {
         if (isCached(page)) return true
-        val tmp = File(dir(), String.format("%03d.svg.part", page))
+        val tmp = File(dir(), String.format(java.util.Locale.ROOT, "%03d.svg.part", page))
         return try {
-            val req = Request.Builder().url(String.format("%s/%03d.svg", BASE, page)).build()
+            val req = Request.Builder().url(String.format(java.util.Locale.ROOT, "%s/%03d.svg", BASE, page)).build()
             client.newCall(req).execute().use { r ->
                 if (!r.isSuccessful) return false
                 val body = r.body ?: return false
@@ -47,7 +47,7 @@ class MadinahSvgPages(private val context: Context) {
         }
     }
 
-    /** يرسم الصفحة (1..604) في صورة بعرض [width]. تنسب الصفحة كاملة داخل الصورة دون اقتصاص. */
+    /** الصفحات أصلاً من غير إطار. نشيل المساحة الفاضية خارج كل النص فقط. */
     fun render(page: Int, width: Int): Bitmap? {
         if (!ensure(page)) return null
         return try {
@@ -56,9 +56,33 @@ class MadinahSvgPages(private val context: Context) {
             val ratio = if (vb != null && vb.width() > 0f) vb.height() / vb.width() else 550f / 345f
             val h = (width * ratio).toInt()
             val bmp = Bitmap.createBitmap(width, h, Bitmap.Config.ARGB_8888)
-            bmp.eraseColor(android.graphics.Color.WHITE)
             svg.renderToCanvas(Canvas(bmp), RectF(0f, 0f, width.toFloat(), h.toFloat()))
-            bmp
+            var left = width
+            var right = -1
+            var top = h
+            var bottom = -1
+            val row = IntArray(width)
+            for (y in 0 until h) {
+                bmp.getPixels(row, 0, width, 0, y, width, 1)
+                for (x in row.indices) {
+                    // Any visible, non-white ink counts, including light verse markers.
+                    val pixel = row[x]
+                    if ((pixel ushr 24) == 0 || (pixel and 0x00ffffff) == 0x00ffffff) continue
+                    if (x < left) left = x
+                    if (x > right) right = x
+                    if (y < top) top = y
+                    bottom = y
+                }
+            }
+            if (right < left || bottom < top) return bmp
+            val pad = (width / 100).coerceAtLeast(2)
+            left = (left - pad).coerceAtLeast(0)
+            right = (right + pad + 1).coerceAtMost(width)
+            top = (top - pad).coerceAtLeast(0)
+            bottom = (bottom + pad + 1).coerceAtMost(h)
+            Bitmap.createBitmap(bmp, left, top, right - left, bottom - top).also {
+                if (it !== bmp) bmp.recycle()
+            }
         } catch (e: Throwable) {
             try { file(page).delete() } catch (_: Exception) {}
             null

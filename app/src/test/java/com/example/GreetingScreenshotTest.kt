@@ -17,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.LayoutDirection
@@ -172,7 +174,7 @@ class GreetingScreenshotTest {
       java.io.File("/tmp/madinah/$fixture.svg").copyTo(java.io.File(cache, "%03d.svg".format(java.util.Locale.ROOT, page)), overwrite = true)
     }
     val prefs = app.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE)
-    prefs.edit().putInt("last_page", 50).remove("page_bookmarks").apply()
+    prefs.edit().putInt("last_page", 50).putBoolean("download_prompt_seen", true).remove("page_bookmarks").apply()
     val requestedPage = androidx.compose.runtime.mutableIntStateOf(50)
     val manager = com.example.data.mushaf.MushafPdfManager(app)
     composeTestRule.setContent { MyApplicationTheme {
@@ -180,7 +182,7 @@ class GreetingScreenshotTest {
         Surface { com.example.ui.components.MushafPdfViewer(manager, jumpToPage = requestedPage.intValue) }
       }
     } }
-    composeTestRule.onAllNodesWithTag("mushaf_page")[0].performClick()
+    composeTestRule.onRoot().performTouchInput { click(center) }
     composeTestRule.waitForIdle()
     composeTestRule.mainClock.advanceTimeBy(1_500)
     composeTestRule.waitForIdle()
