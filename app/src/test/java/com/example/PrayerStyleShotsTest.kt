@@ -128,9 +128,10 @@ class PrayerStyleShotsTest {
         val card = composeTestRule.onNodeWithTag("prayer_times_card")
         val longBounds = card.getUnclippedBoundsInRoot()
         val longHeight = longBounds.bottom - longBounds.top
-        val settings = if (style == PrayerStyles.CLASSIC) "prayer_settings_icon_button" else "prayer_style_settings"
+        // الفوانيس بقت بترسم نفس كارت الشكل العادي، فزرار الإعدادات بتاعه هو
+        val settings = if (style == PrayerStyles.CRESCENT) "prayer_style_settings" else "prayer_settings_icon_button"
         composeTestRule.onNodeWithTag(settings).assertExists()
-        if (style == PrayerStyles.CLASSIC) {
+        if (style != PrayerStyles.CRESCENT) {
             val date = composeTestRule.onNodeWithTag("classic_prayer_hijri_date").getUnclippedBoundsInRoot()
             val dateWidth = date.right - date.left
             val dateHeight = date.bottom - date.top
