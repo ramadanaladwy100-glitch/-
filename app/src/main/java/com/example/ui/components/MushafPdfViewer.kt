@@ -1340,24 +1340,6 @@ private fun MushafPdfPage(
                     ),
                 contentScale = androidx.compose.ui.layout.ContentScale.FillWidth
             )
-            // إطار أخضر رفيع على الورق السمني (رسم بالكود، مش صورة)
-            if (!nightMode) {
-                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                    val outer = 3.dp.toPx()
-                    val inner = 9.dp.toPx()
-                    drawRect(
-                        color = Color(0xFF1F6B3A),
-                        topLeft = androidx.compose.ui.geometry.Offset(outer, outer),
-                        size = androidx.compose.ui.geometry.Size(size.width - outer * 2, size.height - outer * 2),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx())
-                    )
-                    drawRect(
-                        color = Color(0xFFC9A227).copy(alpha = 0.85f),
-                        topLeft = androidx.compose.ui.geometry.Offset(inner, inner),
-                        size = androidx.compose.ui.geometry.Size(size.width - inner * 2, size.height - inner * 2),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
-                    )
-                }
             }
         } else if (failed) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {

@@ -34,12 +34,9 @@ class MushafQualityShotsTest {
     private fun shoot(high: Boolean, file: String) {
         val app = ApplicationProvider.getApplicationContext<Application>()
         com.example.data.quran.QuranSurahTextProvider.init(app)
-        val cache = File(app.filesDir, "madinah_svg").apply { mkdirs() }
-        for (page in 49..53) {
-            File("/tmp/madinah/050.svg").copyTo(File(cache, "%03d.svg".format(java.util.Locale.ROOT, page)), overwrite = true)
-        }
+        File(app.filesDir, "madinah_svg").mkdirs()
         app.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE)
-            .edit().putInt("last_page", 50).putBoolean("download_prompt_seen", true).apply()
+            .edit().putInt("last_page", 503).putBoolean("download_prompt_seen", true).apply()
         PageQualityPrefs.set(app, high)
         val manager = MushafPdfManager(app)
         composeTestRule.setContent {
@@ -50,7 +47,7 @@ class MushafQualityShotsTest {
             }
         }
         composeTestRule.waitForIdle()
-        Thread.sleep(2500)
+        Thread.sleep(6000)
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/$file.png")
     }
 
