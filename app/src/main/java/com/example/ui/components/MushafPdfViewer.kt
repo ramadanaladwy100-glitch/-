@@ -1285,7 +1285,7 @@ private fun MushafPdfPage(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFE9F2EA))
+            .background(if (nightMode) Color(0xFF101010) else Color(0xFFF7EDD6))
             .pointerInput(pageIndex) {
                 detectTapGestures(
                     onTap = { onTap() },
@@ -1320,7 +1320,15 @@ private fun MushafPdfPage(
                     androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
                         -1f,0f,0f,0f,255f, 0f,-1f,0f,0f,255f, 0f,0f,-1f,0f,255f, 0f,0f,0f,1f,0f
                     ))
-                ) else null,
+                ) else androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+                    // ورق سمني: بنضرب كل قناة في رقم، فالأبيض يبقى سمني والأسود يفضل أسود
+                    androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
+                        0.973f,0f,0f,0f,0f,
+                        0f,0.933f,0f,0f,0f,
+                        0f,0f,0.839f,0f,0f,
+                        0f,0f,0f,1f,0f
+                    ))
+                ),
                 contentDescription = "صفحة المصحف ${pageIndex + 1}",
                 modifier = Modifier
                     .fillMaxSize()
