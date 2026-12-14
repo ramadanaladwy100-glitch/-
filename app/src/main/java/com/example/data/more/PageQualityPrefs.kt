@@ -11,10 +11,10 @@ object PageQualityPrefs {
     private const val PREFS = "tarteeli_mushaf"
     private const val KEY = "page_quality_high"
 
-    val high = MutableStateFlow(false)
+    val high = MutableStateFlow(true)
 
     fun load(c: Context) {
-        high.value = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, false)
+        high.value = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, true)
     }
 
     fun set(c: Context, on: Boolean) {
