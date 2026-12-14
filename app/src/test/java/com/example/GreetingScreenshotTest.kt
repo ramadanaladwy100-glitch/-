@@ -160,6 +160,7 @@ class GreetingScreenshotTest {
         Surface { com.example.ui.components.MushafPdfViewer(manager, jumpToPage = requestedPage.intValue) }
       }
     } }
+    composeTestRule.onRoot().performClick()
     composeTestRule.onNodeWithTag("mushaf_menu_إضافة علامة").performClick()
     composeTestRule.onNodeWithTag("mushaf_bookmark_ribbon").assertExists()
     composeTestRule.runOnIdle { requestedPage.intValue = 22 }

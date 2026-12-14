@@ -277,7 +277,8 @@ private fun MushafPdfPager(
         prefs.edit().putFloat(KEY_PAGE_SCALE, baseScale).apply()
     }
 
-    var uiVisible by remember { mutableStateOf(true) }
+    // الصفحة بتفتح على طول كاملة بعرض الشاشة، والأزرار بتظهر بلمسة فوقها
+    var uiVisible by remember { mutableStateOf(false) }
     val highQuality by com.example.data.more.PageQualityPrefs.high.collectAsState()
     var topBarPx by remember { mutableIntStateOf(0) }
     var bottomBarPx by remember { mutableIntStateOf(0) }
