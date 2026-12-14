@@ -1284,6 +1284,28 @@ private fun MushafPdfPage(
     var offset by remember { mutableStateOf(Offset.Zero) }
     val scale = baseScale * pinchScale
 
+    // سطر علوي بسيط: الجزء + رقم الصفحة + السورة (زي الصفحة المطبوعة بس من غير إطار)
+    val pageMeta = remember(pageIndex) { mushafPageMeta(pageIndex + 1) }
+    val juzLabel = pageMeta.first
+    val surahLabel = pageMeta.second
+
+    Column(Modifier.fillMaxSize()) {
+        if (!nightMode) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .testTag("mushaf_page_header"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(juzLabel, fontSize = 11.sp, color = Color(0xFF1F4A34), modifier = Modifier.weight(1f))
+                Text("${pageIndex + 1}", fontSize = 11.sp, color = Color(0xFF1F4A34), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Text(surahLabel, fontSize = 11.sp, color = Color(0xFF1F4A34), modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            }
+        }
+        Box(
+            modifier = Modifier.weight(1f)
+        ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1360,4 +1382,17 @@ private fun MushafPdfPage(
             CircularProgressIndicator(color = GoldAccent)
         }
     }
+        }
+    }
+}
+
+/** الجزء والسورة لصفحة معيّنة — بيتكتبوا في السطر العلوي بدل اللي كان جوه إطار الصفحة المطبوعة. */
+private fun mushafPageMeta(page: Int): Pair<String, String> {
+    val juz = com.example.data.quran.QuranDataProvider.juzList.lastOrNull { it.startPage <= page }
+    val juzName = juz?.nameArabic?.substringBefore(" (") ?: "الجزء"
+    val start = try { com.example.data.quran.QuranSurahTextProvider.pageStart(page) } catch (_: Throwable) { null }
+    val surahName = start?.let { (sn, _) ->
+        com.example.data.quran.QuranDataProvider.surahList.firstOrNull { it.number == sn }?.name
+    } ?: ""
+    return juzName to (if (surahName.isNotBlank()) "سورة $surahName" else "")
 }

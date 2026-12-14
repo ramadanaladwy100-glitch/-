@@ -3,6 +3,7 @@ package com.example.data.mushaf
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Build
@@ -17,6 +18,18 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.util.concurrent.TimeUnit
+
+/**
+ * حدود القص على صفحات مصحف المدينة المطبوعة (الملف اللي بنقرا منه): بنشيل الإطار المزخرف
+ * والهوامش البيضاء اللي حواليه، والباقي هو مساحة النص نفسها، فالصفحة تاخد عرض الشاشة.
+ * النسب مقيسة على الملف نفسه (quran.pdf) وثابتة في كل الصفحات ما عدا أول صفحتين.
+ */
+object MushafPageCrop {
+    /** left, top, right, bottom كنِسَب من أبعاد الصفحة. */
+    private val STANDARD = floatArrayOf(0.2140f, 0.1222f, 0.8996f, 0.8761f)
+    private val OPENING = floatArrayOf(0.2914f, 0.2564f, 0.7074f, 0.7214f)
+    fun of(page: Int): FloatArray = if (page <= 2) OPENING else STANDARD
+}
 
 sealed class MushafState {
     object NotDownloaded : MushafState()
@@ -122,12 +135,21 @@ class MushafPdfManager(private val context: Context) {
                 }
                 if (page < 1 || page > r.pageCount) return null
                 r.openPage(page - 1).use { p ->
-                    val ratio = if (p.width > 0) p.height.toFloat() / p.width.toFloat() else 550f / 345f
-                    val w = widthPx.coerceIn(400, 1600)
-                    val h = (w * ratio).toInt().coerceAtLeast(1)
+                    val c = MushafPageCrop.of(page)
+                    val pw = if (p.width > 0) p.width.toFloat() else 345f
+                    val ph = if (p.height > 0) p.height.toFloat() else 550f
+                    val cropW = ((c[2] - c[0]) * pw).coerceAtLeast(1f)
+                    val cropH = ((c[3] - c[1]) * ph).coerceAtLeast(1f)
+                    val w = widthPx.coerceIn(400, 2400)
+                    val h = ((w * cropH) / cropW).toInt().coerceAtLeast(1)
                     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                     bmp.eraseColor(android.graphics.Color.WHITE)
-                    p.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    // بنكبّر الجزء الداخلي بس وبنحطه على الصورة كلها، فالإطار والهوامش مش بيظهروا خالص
+                    val scale = w / cropW
+                    val matrix = Matrix()
+                    matrix.setScale(scale, scale)
+                    matrix.postTranslate(-c[0] * pw * scale, -c[1] * ph * scale)
+                    p.render(bmp, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                     bmp
                 }
             } catch (e: Throwable) {
