@@ -166,7 +166,12 @@ class GreetingScreenshotTest {
     Thread.sleep(3000)
     composeTestRule.onNodeWithTag("mushaf_bottom_menu").assertExists()
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-359-page94-toolbar-shown.png")
-    composeTestRule.onRoot().performTouchInput { click(center) }
+    composeTestRule.onRoot().performTouchInput {
+      click(androidx.compose.ui.geometry.Offset(center.x, center.y * 0.6f))
+    }
+    // A single tap is delivered after the double-tap timeout.
+    composeTestRule.mainClock.advanceTimeBy(1000)
+    Thread.sleep(700)
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("mushaf_bottom_menu").assertDoesNotExist()
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-359-page94-toolbar-hidden.png")
