@@ -242,4 +242,20 @@ class TarteeliFeaturesTest {
         assertTrue(com.example.data.qisas.QisasDataProvider.byGroup(com.example.data.qisas.QissaGroup.ANBIYA).isNotEmpty())
         assertTrue(com.example.data.qisas.QisasDataProvider.byGroup(com.example.data.qisas.QissaGroup.SAHABA).isNotEmpty())
     }
+
+    @Test fun hajjStepsHaveSourcesAndOrder() {
+        val all = com.example.data.hajj.HajjDataProvider.all
+        assertTrue("لازم ١٤ خطوة على الأقل", all.size >= 14)
+        assertEquals(all.size, all.map { it.id }.toSet().size)
+        all.forEach { st ->
+            assertTrue("عنوان فاضي: ${st.id}", st.title.isNotBlank())
+            assertTrue("مصدر فاضي: ${st.id}", st.source.isNotBlank())
+            assertTrue("تفاصيل قصيرة: ${st.id}", st.details.size >= 2 && st.details.all { it.isNotBlank() })
+            assertTrue("رقم غلط: ${st.id}", st.order >= 1)
+        }
+        val umrah = com.example.data.hajj.HajjDataProvider.byTrack(com.example.data.hajj.HajjTrack.UMRAH)
+        val hajj = com.example.data.hajj.HajjDataProvider.byTrack(com.example.data.hajj.HajjTrack.HAJJ)
+        assertEquals((1..umrah.size).toList(), umrah.map { it.order })
+        assertEquals((1..hajj.size).toList(), hajj.map { it.order })
+    }
 }
