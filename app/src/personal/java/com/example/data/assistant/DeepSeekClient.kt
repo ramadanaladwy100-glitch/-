@@ -22,9 +22,10 @@ object DeepSeekClient {
 
     data class Message(val role: String, val content: String)
 
-    suspend fun reply(proxyBaseUrl: String, messages: List<Message>): String = withContext(Dispatchers.IO) {
+    suspend fun reply(proxyBaseUrl: String, accessKey: String, messages: List<Message>): String = withContext(Dispatchers.IO) {
         val base = proxyBaseUrl.trim().trimEnd('/')
         require(base.startsWith("https://", ignoreCase = true)) { "عنوان الخادم لازم يبدأ بـ https://" }
+        require(accessKey.isNotBlank()) { "مفتاح الوصول مطلوب." }
         require(messages.isNotEmpty()) { "اكتب رسالتك الأول." }
 
         val jsonMessages = JSONArray()
@@ -42,6 +43,7 @@ object DeepSeekClient {
         val request = Request.Builder()
             .url("$base/v1/chat/completions")
             .header("Accept", "application/json")
+            .header("X-App-Key", accessKey.trim())
             .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
             .build()
 

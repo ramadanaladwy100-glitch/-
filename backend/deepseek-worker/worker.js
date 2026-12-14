@@ -6,24 +6,34 @@ const SYSTEM_PROMPT = `أنت مساعد ترتيلي داخل تطبيق إسل
 - لا تدّعِ أنك قرأت بيانات التطبيق أو تعرف مواقيت الصلاة أو موقع المستخدم ما لم تُعرض لك صراحة في المحادثة.
 - أجب بالعربية الواضحة وباختصار، وكن صريحاً عند عدم المعرفة.`;
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
-  "Content-Type": "application/json; charset=utf-8",
-};
+// مفيش CORS خالص: التطبيق أندرويد مش محتاج CORS، وأي طلب من متصفح (فيه Origin) بيترفض.
+const NO_CORS = { "Content-Type": "application/json; charset=utf-8" };
 
 function json(data, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: cors });
+  return new Response(JSON.stringify(data), { status, headers: NO_CORS });
+}
+
+/** مقارنة ثابتة الزمن عشان مفتاح الوصول ما يتسربش بالتوقيت. */
+function sameKey(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 
 export default {
   async fetch(request, env) {
-    if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+    // أي طلب جاي من متصفح (فيه Origin) مرفوض
+    if (request.headers.get("Origin")) return json({ error: "غير مسموح." }, 403);
+    if (request.method === "OPTIONS") return json({ error: "غير مسموح." }, 403);
     const url = new URL(request.url);
     if (url.pathname !== "/v1/chat/completions") return json({ error: "Not found" }, 404);
     if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-    if (!env.DEEPSEEK_API_KEY) return json({ error: "الخادم غير مكتمل الإعداد." }, 503);
+    // لو أي مفتاح من الاتنين مش متظبط، الخادم يرفض كل حاجة (مش يفتح)
+    if (!env.APP_ACCESS_KEY || !env.DEEPSEEK_API_KEY) return json({ error: "الخادم غير مكتمل الإعداد." }, 503);
+    if (!sameKey(request.headers.get("X-App-Key") || "", env.APP_ACCESS_KEY)) {
+      return json({ error: "مفتاح الوصول غلط." }, 401);
+    }
 
     // Cloudflare Rate Limiting binding: configured in wrangler.toml.
     if (env.RATE_LIMITER) {

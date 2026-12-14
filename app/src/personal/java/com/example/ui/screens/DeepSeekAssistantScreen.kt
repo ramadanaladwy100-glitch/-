@@ -33,8 +33,10 @@ fun DeepSeekAssistantScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("tarteeli_deepseek", android.content.Context.MODE_PRIVATE) }
     var proxyUrl by remember { mutableStateOf(prefs.getString("proxy_url", "").orEmpty()) }
+    var accessKey by remember { mutableStateOf(prefs.getString("app_key", "").orEmpty()) }
     var editingUrl by remember { mutableStateOf(proxyUrl) }
-    var showSettings by remember { mutableStateOf(proxyUrl.isBlank()) }
+    var editingKey by remember { mutableStateOf(accessKey) }
+    var showSettings by remember { mutableStateOf(proxyUrl.isBlank() || accessKey.isBlank()) }
     var input by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -56,11 +58,11 @@ fun DeepSeekAssistantScreen(onBack: () -> Unit) {
 
     if (showSettings) {
         AlertDialog(
-            onDismissRequest = { if (proxyUrl.isNotBlank()) showSettings = false },
+            onDismissRequest = { if (proxyUrl.isNotBlank() && accessKey.isNotBlank()) showSettings = false },
             title = { Text("إعداد اتصال المساعد") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("أدخل رابط خادم DeepSeek الآمن الذي نشرته. لا تضع مفتاح API هنا.", style = MaterialTheme.typography.bodyMedium)
+                    Text("أدخل رابط الخادم اللي نشرته، ومفتاح الوصول اللي ظبطته في الخادم. متحطش مفتاح DeepSeek هنا أبدًا.", style = MaterialTheme.typography.bodyMedium)
                     OutlinedTextField(
                         value = editingUrl,
                         onValueChange = { editingUrl = it.trim(); error = null },
@@ -71,18 +73,35 @@ fun DeepSeekAssistantScreen(onBack: () -> Unit) {
                         supportingText = { if (error?.contains("رابط") == true) Text(error.orEmpty()) },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Text("المفتاح السري محفوظ على الخادم فقط، وليس داخل التطبيق.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = editingKey,
+                        onValueChange = { editingKey = it.trim(); error = null },
+                        label = { Text("مفتاح الوصول (X-App-Key)") },
+                        placeholder = { Text("المفتاح اللي ظبطته في الخادم") },
+                        singleLine = true,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("مفتاح DeepSeek نفسه محفوظ على الخادم فقط. مفتاح الوصول بيتحفظ على تليفونك وبيتبعت مع كل طلب.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     val candidate = editingUrl.trim().trimEnd('/')
-                    if (candidate.startsWith("https://") && candidate.length < 240) {
-                        proxyUrl = candidate
-                        prefs.edit().putString("proxy_url", candidate).apply()
-                        showSettings = false
-                        error = null
-                    } else error = "اكتب رابطًا صحيحًا يبدأ بـ https://"
+                    val key = editingKey.trim()
+                    when {
+                        !(candidate.startsWith("https://") && candidate.length < 240) ->
+                            error = "اكتب رابطًا صحيحًا يبدأ بـ https://"
+                        key.length < 8 ->
+                            error = "مفتاح الوصول لازم 8 حروف على الأقل"
+                        else -> {
+                            proxyUrl = candidate
+                            accessKey = key
+                            prefs.edit().putString("proxy_url", candidate).putString("app_key", key).apply()
+                            showSettings = false
+                            error = null
+                        }
+                    }
                 }) { Text("حفظ") }
             },
             dismissButton = {
@@ -107,7 +126,7 @@ fun DeepSeekAssistantScreen(onBack: () -> Unit) {
                         messages.add(AssistantChatMessage("assistant", "أهلًا بيك. أقدر أساعدك في استخدام ترتيلي وتنظيم وردك، لكن لا أقدّم فتاوى أو إجابات شرعية مولّدة."))
                         error = null
                     }) { Icon(Icons.Default.DeleteOutline, "مسح المحادثة") }
-                    IconButton(onClick = { editingUrl = proxyUrl; showSettings = true }) { Icon(Icons.Default.Settings, "إعدادات الاتصال") }
+                    IconButton(onClick = { editingUrl = proxyUrl; editingKey = accessKey; showSettings = true }) { Icon(Icons.Default.Settings, "إعدادات الاتصال") }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
@@ -129,8 +148,9 @@ fun DeepSeekAssistantScreen(onBack: () -> Unit) {
                             onClick = {
                                 val text = input.trim()
                                 if (text.isNotBlank() && !sending) {
-                                    if (proxyUrl.isBlank()) {
-                                        editingUrl = ""
+                                    if (proxyUrl.isBlank() || accessKey.isBlank()) {
+                                        editingUrl = proxyUrl
+                                        editingKey = accessKey
                                         showSettings = true
                                     } else {
                                         input = ""
@@ -141,7 +161,7 @@ fun DeepSeekAssistantScreen(onBack: () -> Unit) {
                                             try {
                                                 val history = messages.filter { it.role == "user" || it.role == "assistant" }
                                                     .takeLast(12).map { DeepSeekClient.Message(it.role, it.content) }
-                                                val answer = DeepSeekClient.reply(proxyUrl, history)
+                                                val answer = DeepSeekClient.reply(proxyUrl, accessKey, history)
                                                 messages.add(AssistantChatMessage("assistant", answer))
                                             } catch (t: Throwable) {
                                                 error = t.message ?: "حصل خطأ غير متوقع."
@@ -199,8 +219,8 @@ fun DeepSeekAssistantScreen(onBack: () -> Unit) {
             error?.let { message ->
                 Text(message, Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.errorContainer).padding(10.dp), color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 12.sp)
             }
-            if (proxyUrl.isBlank()) {
-                TextButton(onClick = { editingUrl = ""; showSettings = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            if (proxyUrl.isBlank() || accessKey.isBlank()) {
+                TextButton(onClick = { editingUrl = proxyUrl; editingKey = accessKey; showSettings = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text("إعداد اتصال المساعد لأول مرة", color = GoldAccent)
                 }
             }

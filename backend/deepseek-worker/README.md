@@ -8,11 +8,16 @@
 2. ثبّت Wrangler محلياً وسجّل الدخول: `npx wrangler login`.
 3. أنشئ Rate Limiting namespace من لوحة Cloudflare، ثم استبدل `namespace_id` في `wrangler.toml` بالمعرّف الذي أنشأته.
 4. من مجلد `backend/deepseek-worker` نفّذ: `npx wrangler secret put DEEPSEEK_API_KEY`، ثم الصق مفتاح DeepSeek عند الطلب. لا تضع المفتاح في ملفات المشروع أو التطبيق.
+   وكمان نفّذ: `npx wrangler secret put APP_ACCESS_KEY` وحط فيه مفتاح وصول طويل من اختيارك (32 حرف عشوائي مثلًا). المفتاح ده هو اللي المستخدم بيدخله في إعدادات التطبيق، ولو مش متظبط الخادم بيرفض كل الطلبات.
 5. انشر الخادم: `npx wrangler deploy`.
 6. انسخ عنوان Worker الناتج (مثل `https://tarteeli-deepseek-proxy.<account>.workers.dev`) وضعه في إعدادات مساعد ترتيلي داخل التطبيق.
 
 ## حدود الحماية
 
+- لازم `APP_ACCESS_KEY` و`DEEPSEEK_API_KEY` الاتنين متظبطين كـSecrets، وإلا الخادم بيرفض كل الطلبات (503).
+- كل طلب لازم يجيب هيدر `X-App-Key` مطابق لـ`APP_ACCESS_KEY`، وإلا الرد 401.
+- مفيش CORS: أي طلب فيه هيدر `Origin` (يعني جاي من متصفح) بيترفض 403.
+- لازم تعمل Rate Limiting namespace حقيقي وتحط الـid في `wrangler.toml`؛ من غيره مفيش حد للمعدل خالص.
 - المفتاح السري يبقى في Cloudflare ولا يصل إلى APK.
 - حد افتراضي 12 طلباً في الدقيقة لكل عنوان IP عبر Rate Limiting binding.
 - يقتصر سجل المحادثة على 12 رسالة، ويُقص كل محتوى إلى 4000 حرف.
