@@ -61,7 +61,8 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     TOOLS("أدوات القارئ", "المؤقت والنسخ الاحتياطي وحجم الخط", Icons.Default.SettingsBackupRestore),
     LIBRARY("المكتبة", "كتب إسلامية مجانية بمصادرها وترخيصها", Icons.Default.MenuBook),
     LECTURES("محاضرات وخطب", "روابط للمصادر الرسمية للمشايخ", Icons.Default.Headphones),
-    FONTS("الخطوط", "اختار خط التطبيق وخط نص المصحف", Icons.Default.TextFields)
+    FONTS("الخطوط", "اختار خط التطبيق وخط نص المصحف", Icons.Default.TextFields),
+    GUIDE("دليل الاستخدام", "شرح مبسّط لكل قسم في التطبيق", Icons.Default.HelpOutline)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

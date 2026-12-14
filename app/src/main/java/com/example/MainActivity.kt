@@ -88,7 +88,18 @@ class MainActivity : ComponentActivity() {
                         ?: androidx.compose.ui.text.font.FontFamily.Serif)
                 ) {
                     // التطبيق بيفتح على الشاشة الرئيسية على طول — مفيش أنيميشن افتتاحي
-                    TarteeliMainApp(viewModel = viewModel)
+                    var showGuide by androidx.compose.runtime.saveable.rememberSaveable {
+                        androidx.compose.runtime.mutableStateOf(!com.example.data.more.GuidePrefs.seen(this@MainActivity))
+                    }
+                    Box(Modifier.fillMaxSize()) {
+                        TarteeliMainApp(viewModel = viewModel)
+                        if (showGuide) {
+                            com.example.ui.screens.GuideScreen(onDone = {
+                                showGuide = false
+                                com.example.data.more.GuidePrefs.markSeen(this@MainActivity)
+                            })
+                        }
+                    }
                 }
             }
         }
@@ -293,5 +304,9 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
         MoreSub.LIBRARY -> LibraryScreen(onBack = { viewModel.openMore(null) })
         MoreSub.LECTURES -> LecturesScreen(onBack = { viewModel.openMore(null) })
         MoreSub.FONTS -> FontsScreen(onBack = { viewModel.openMore(null) })
+        MoreSub.GUIDE -> com.example.ui.screens.GuideScreen(
+            showBack = true,
+            onDone = { viewModel.openMore(null) }
+        )
     }
 }
