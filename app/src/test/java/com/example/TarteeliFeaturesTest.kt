@@ -302,4 +302,13 @@ class TarteeliFeaturesTest {
         assertTrue(com.example.data.more.HijriUtils.occasionsOfMonth(8).any { it.title.contains("رمضان") })
         assertTrue(com.example.data.more.HijriUtils.occasionOn(9, 11)?.title?.contains("عرفة") == true)
     }
+
+    @Test fun rewardTextsHaveSources() {
+        val items = com.example.data.reward.RewardShareData.items
+        assertTrue("نصوص قليلة", items.size >= 6)
+        items.forEach {
+            assertTrue("نص فاضي: ${it.id}", it.text.isNotBlank())
+            assertTrue("مصدر فاضي: ${it.id}", it.source.isNotBlank())
+        }
+    }
 }

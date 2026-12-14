@@ -72,6 +72,7 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
                 Feature("قصص الأنبياء والصحابة", Icons.Default.AutoStories) { onOpen(MoreSub.QISAS) },
                 Feature("دليل الحج والعمرة", Icons.Default.Mosque) { onOpen(MoreSub.HAJJ) },
                 Feature("الفقه الميسر", Icons.Default.Gavel) { onOpen(MoreSub.FIQH) },
+                Feature("مشاركة الأجر", Icons.Default.Share) { onOpen(MoreSub.REWARD) },
                 Feature("كتب الحديث PDF", Icons.Default.PictureAsPdf) { onOpen(MoreSub.HADITH_PDF) },
                 Feature("المكتبة", Icons.Default.LocalLibrary) { onOpen(MoreSub.LIBRARY) },
                 Feature("محاضرات وخطب", Icons.Default.Headphones) { onOpen(MoreSub.LECTURES) },
