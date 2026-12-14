@@ -3,7 +3,6 @@ package com.example.data.mushaf
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Build
@@ -27,8 +26,6 @@ sealed class MushafState {
 }
 
 class MushafPdfManager(private val context: Context) {
-
-    private companion object { val FULL_PAGE = floatArrayOf(0f, 0f, 1f, 1f) }
 
     // مصحف المدينة - حفص عن عاصم (604 صفحات) من موقع إسلام ويب التابع لوزارة الأوقاف والشؤون الإسلامية بقطر
     private val pdfUrl = "https://dl2.islamweb.net/Audio_Path/quran_list/hafs/quran.pdf"
@@ -112,27 +109,6 @@ class MushafPdfManager(private val context: Context) {
     private var renderer: PdfRenderer? = null
     private var rendererPfd: ParcelFileDescriptor? = null
     private val renderLock = Any()
-    private var knownEdition = false
-    private val pageCrops by lazy {
-        context.assets.open("mushaf-crops.txt").bufferedReader().useLines { lines ->
-            lines.map { row -> row.split(' ').map(String::toFloat).toFloatArray() }.toList()
-        }
-    }
-
-    private fun matchesCropEdition(file: File): Boolean {
-        val digest = java.security.MessageDigest.getInstance("SHA-256")
-        file.inputStream().buffered().use { input ->
-            val bytes = ByteArray(256 * 1024)
-            while (true) {
-                val n = input.read(bytes)
-                if (n < 0) break
-                digest.update(bytes, 0, n)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) } ==
-            "f66dc0ebc88b172f7167019b86723def155b8f82ba92024413513417ce935622"
-    }
-
 
     /** يرسم صفحة (1..604) من الملف المحفوظ. null لو الملف مش موجود أو الرسم فشل. */
     fun renderPage(page: Int, widthPx: Int): Bitmap? {
@@ -140,29 +116,18 @@ class MushafPdfManager(private val context: Context) {
             if (!isReady()) return null
             return try {
                 val r = renderer ?: run {
-                    knownEdition = matchesCropEdition(pdfFile())
                     val pfd = ParcelFileDescriptor.open(pdfFile(), ParcelFileDescriptor.MODE_READ_ONLY)
                     rendererPfd = pfd
                     PdfRenderer(pfd).also { renderer = it }
                 }
                 if (page < 1 || page > r.pageCount) return null
                 r.openPage(page - 1).use { p ->
-                    // A different edition must never be cropped with these coordinates.
-                    val c = if (knownEdition) pageCrops.getOrNull(page - 1) ?: FULL_PAGE else FULL_PAGE
-                    val pw = if (p.width > 0) p.width.toFloat() else 345f
-                    val ph = if (p.height > 0) p.height.toFloat() else 550f
-                    val cropW = ((c[2] - c[0]) * pw).coerceAtLeast(1f)
-                    val cropH = ((c[3] - c[1]) * ph).coerceAtLeast(1f)
-                    val w = widthPx.coerceIn(400, 2400)
-                    val h = ((w * cropH) / cropW).toInt().coerceAtLeast(1)
+                    val ratio = if (p.width > 0) p.height.toFloat() / p.width.toFloat() else 550f / 345f
+                    val w = widthPx.coerceIn(400, 1600)
+                    val h = (w * ratio).toInt().coerceAtLeast(1)
                     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                     bmp.eraseColor(android.graphics.Color.WHITE)
-                    // بنكبّر الجزء الداخلي بس وبنحطه على الصورة كلها، فالإطار والهوامش مش بيظهروا خالص
-                    val scale = w / cropW
-                    val matrix = Matrix()
-                    matrix.setScale(scale, scale)
-                    matrix.postTranslate(-c[0] * pw * scale, -c[1] * ph * scale)
-                    p.render(bmp, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    p.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                     bmp
                 }
             } catch (e: Throwable) {

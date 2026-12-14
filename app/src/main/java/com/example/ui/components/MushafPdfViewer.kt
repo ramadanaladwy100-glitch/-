@@ -2,8 +2,6 @@ package com.example.ui.components
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.pdf.PdfRenderer
-import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,8 +11,6 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -58,7 +54,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -128,7 +123,7 @@ fun MushafPdfViewer(
     /** بيتنادى كل ما الصفحة تتغير — الختمة بتستخدمه تتابع القراءة لوحدها */
     onPageChange: ((Int) -> Unit)? = null
 ) {
-    // المصحف الكامل المخزّن أولاً، وصفحات SVG المحتفظ بها كبديل
+    // مسار العرض الأصلي من نسخة 255: SVG من مصحف المدينة، صفحة كاملة في المنتصف.
     Box(modifier = modifier.fillMaxSize()) {
         MushafPdfPager(
             pdfManager = manager,
@@ -269,12 +264,6 @@ private fun MushafPdfPager(
             )
         )
     }
-    // مرة واحدة: بنصفّر إعداد حجم الصفحة القديم عشان الصفحة تفتح بعرض الشاشة بالظبط
-    remember {
-        if (!prefs.getBoolean("page_scale_reset_frameless_v2", false)) {
-            prefs.edit().putFloat(KEY_PAGE_SCALE, 1f).putBoolean("page_scale_reset_frameless_v2", true).apply()
-        }
-    }
     var baseScale by remember { mutableStateOf(prefs.getFloat(KEY_PAGE_SCALE, 1f).coerceIn(0.6f, 1f)) }
 
     fun setBaseScale(v: Float) {
@@ -282,11 +271,7 @@ private fun MushafPdfPager(
         prefs.edit().putFloat(KEY_PAGE_SCALE, baseScale).apply()
     }
 
-    // الصفحة بتفتح على طول كاملة بعرض الشاشة، والأزرار بتظهر بلمسة فوقها
-    var uiVisible by remember { mutableStateOf(false) }
-    val highQuality by com.example.data.more.PageQualityPrefs.high.collectAsState()
-    var topBarPx by remember { mutableIntStateOf(0) }
-    var bottomBarPx by remember { mutableIntStateOf(0) }
+    var uiVisible by remember { mutableStateOf(true) }
     // أول مرة يفتح المصحف ومفيش ملف كامل: نسأله ينزّله (مرة واحدة بس، والباقي من «المزيد»)
     var showDownloadPrompt by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -490,7 +475,7 @@ private fun MushafPdfPager(
             title = { Text("نزّل المصحف كامل؟", fontWeight = FontWeight.Bold) },
             text = {
                 Column {
-                    Text("صفحات المصحف بتيجي من النت صفحة صفحة. نزّله كامل مرة واحدة (حوالي ٦٦ ميجا) ويفتح بعد كده بدون إنترنت وفي وضع الطيران.")
+                    Text("صفحات المصحف بتيجي من النت صفحة صفحة. نزّله كامل مرة واحدة (حوالي ٦٦ ميجا) وتقدر تحفظ الملف أو تفتحه بقارئ PDF من غير إنترنت.")
                     when (val st = pdfState) {
                         is MushafState.Downloading -> {
                             Spacer(Modifier.height(10.dp))
@@ -521,20 +506,14 @@ private fun MushafPdfPager(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val density = androidx.compose.ui.platform.LocalDensity.current
-        val topPad = if (uiVisible) with(density) { topBarPx.toDp() } else 0.dp
-        val bottomPad = if (uiVisible) with(density) { bottomBarPx.toDp() } else 0.dp
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize().padding(top = topPad, bottom = bottomPad),
+            modifier = Modifier.fillMaxSize(),
             beyondViewportPageCount = 1
         ) { pageIndex ->
             Box(Modifier.fillMaxSize()) {
                 MushafPdfPage(
                     svgPages = svgPages,
-                    pdfManager = pdfManager,
-                    pdfReady = pdfState is MushafState.Ready,
-                    highQuality = highQuality,
                     pageIndex = pageIndex,
                     baseScale = baseScale,
                     nightMode = nightMode,
@@ -562,8 +541,7 @@ private fun MushafPdfPager(
         ) {
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                shadowElevation = 6.dp,
-                modifier = Modifier.onSizeChanged { topBarPx = it.height }
+                shadowElevation = 6.dp
             ) {
                 Row(
                     modifier = Modifier
@@ -592,7 +570,6 @@ private fun MushafPdfPager(
                 shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                 shadowElevation = 10.dp,
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .onSizeChanged { bottomBarPx = it.height }
                     .testTag("mushaf_bottom_menu")
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp).navigationBarsPadding()) {
@@ -1148,44 +1125,6 @@ private fun MushafPdfPager(
                     }
                     HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
                     HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
-                    Text("جودة الصفحات", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(false to "عادية", true to "عالية").forEach { (on, label) ->
-                            val sel = highQuality == on
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (sel) EmeraldPrimary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                                border = if (sel) androidx.compose.foundation.BorderStroke(1.5.dp, EmeraldPrimary) else null,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { com.example.data.more.PageQualityPrefs.set(context, on) }
-                                    .testTag(if (on) "mushaf_quality_high" else "mushaf_quality_normal")
-                            ) {
-                                Text(
-                                    label,
-                                    fontSize = 12.sp,
-                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (sel) EmeraldPrimary else MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
-                                )
-                            }
-                        }
-                    }
-                    Text(
-                        "الصفحات متجهة، فالجودة العالية مش بتنزّل حجم أكبر — بس الخط بيبقى أنضف لما تكبّر.",
-                        fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("الوضع الليلي")
-                        Switch(
-                            checked = nightMode,
-                            onCheckedChange = { nightMode = it; prefs.edit().putBoolean("night_mode", it).apply() },
-                            colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary),
-                            modifier = Modifier.testTag("mushaf_night_switch")
-                        )
-                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text("حجم الصفحة ${(baseScale * 100).toInt()}٪")
                         Row {
@@ -1256,32 +1195,19 @@ private fun Context.findActivity(): android.app.Activity? {
 @Composable
 private fun MushafPdfPage(
     svgPages: com.example.data.mushaf.MadinahSvgPages,
-    pdfManager: com.example.data.mushaf.MushafPdfManager,
-    pdfReady: Boolean,
-    highQuality: Boolean,
     pageIndex: Int,
     baseScale: Float,
     nightMode: Boolean,
     onTap: () -> Unit
 ) {
-    val screenWidthPx = with(androidx.compose.ui.platform.LocalDensity.current) {
-        androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.roundToPx()
-    }
-    // الجودة العالية بترسم الصفحة بضعف عرض الشاشة وبعدين تتصغّر — خط أنضف من غير أي تحميل زيادة
-    val renderWidth = if (highQuality) (screenWidthPx * 2).coerceAtMost(2400) else screenWidthPx
     var attempt by remember { mutableStateOf(0) }
     var failed by remember { mutableStateOf(false) }
-    // لو المصحف الكامل على الجهاز بنقرا منه على طول (شغل أوفلاين). لو لأ، بنجيب الصفحة من النت.
-    val bitmap by produceState<Bitmap?>(initialValue = null, pageIndex, attempt, pdfReady, renderWidth) {
+    val bitmap by produceState<Bitmap?>(initialValue = null, pageIndex, attempt) {
         failed = false
-        value = null
-        value = withContext(Dispatchers.IO) {
-            if (pdfReady) pdfManager.renderPage(pageIndex + 1, renderWidth) ?: svgPages.render(pageIndex + 1, renderWidth)
-            else svgPages.render(pageIndex + 1, renderWidth)
-        }
+        value = withContext(Dispatchers.IO) { svgPages.render(pageIndex + 1, 1400) }
         if (value == null) failed = true
-        // حمّل الصفحتين التاليتين مسبقًا ليكون التقليب سريعًا (بس لو مفيش ملف كامل)
-        if (!pdfReady) withContext(Dispatchers.IO) {
+        // حمّل الصفحتين التاليتين مسبقًا ليكون التقليب سريعًا
+        withContext(Dispatchers.IO) {
             for (n in pageIndex + 2..minOf(pageIndex + 3, com.example.data.mushaf.MadinahSvgPages.PAGES)) svgPages.ensure(n)
         }
     }
@@ -1290,32 +1216,10 @@ private fun MushafPdfPage(
     var offset by remember { mutableStateOf(Offset.Zero) }
     val scale = baseScale * pinchScale
 
-    // سطر علوي بسيط: الجزء + رقم الصفحة + السورة (زي الصفحة المطبوعة بس من غير إطار)
-    val pageMeta = remember(pageIndex) { mushafPageMeta(pageIndex + 1) }
-    val juzLabel = pageMeta.first
-    val surahLabel = pageMeta.second
-
-    Column(Modifier.fillMaxSize()) {
-        if (!nightMode) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-                    .testTag("mushaf_page_header"),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(juzLabel, fontSize = 11.sp, color = Color(0xFF1F4A34), modifier = Modifier.weight(1f))
-                Text("${pageIndex + 1}", fontSize = 11.sp, color = Color(0xFF1F4A34), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                Text(surahLabel, fontSize = 11.sp, color = Color(0xFF1F4A34), modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
-            }
-        }
-        Box(
-            modifier = Modifier.weight(1f)
-        ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (nightMode) Color(0xFF101010) else Color(0xFFF7EDD6))
+            .background(Color(0xFFE9F2EA))
             .testTag("mushaf_page")
             .pointerInput(pageIndex) {
                 detectTapGestures(
@@ -1341,69 +1245,36 @@ private fun MushafPdfPage(
                     }
                 } else Modifier
             ),
-        contentAlignment = Alignment.TopCenter
+        contentAlignment = Alignment.Center
     ) {
         val bmp = bitmap
         if (bmp != null) {
-            // Keep the page at reading width. If the viewport is short (toolbar,
-            // landscape or split screen), scroll vertically rather than hiding lines.
-            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), enabled = pinchScale <= 1f)) {
-                Image(
-                    bitmap = bmp.asImageBitmap(),
-                    colorFilter = if (nightMode) androidx.compose.ui.graphics.ColorFilter.colorMatrix(
-                        androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
-                            -1f,0f,0f,0f,255f, 0f,-1f,0f,0f,255f, 0f,0f,-1f,0f,255f, 0f,0f,0f,1f,0f
-                        ))
-                    ) else androidx.compose.ui.graphics.ColorFilter.colorMatrix(
-                        // ورق سمني: بنضرب كل قناة في رقم، فالأبيض يبقى سمني والأسود يفضل أسود
-                        androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
-                            0.96862745f,0f,0f,0f,0f,
-                            0f,0.92941177f,0f,0f,0f,
-                            0f,0f,0.8392157f,0f,0f,
-                            0f,0f,0f,1f,0f
-                        ))
+            Image(
+                bitmap = bmp.asImageBitmap(),
+                colorFilter = if (nightMode) androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+                    androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
+                        -1f,0f,0f,0f,255f, 0f,-1f,0f,0f,255f, 0f,0f,-1f,0f,255f, 0f,0f,0f,1f,0f
+                    ))
+                ) else null,
+                contentDescription = "صفحة المصحف ${pageIndex + 1}",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(
+                        scaleX = scale,
+                        scaleY = scale,
+                        translationX = offset.x,
+                        translationY = offset.y
                     ),
-                    contentDescription = "صفحة المصحف ${pageIndex + 1}",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(bmp.width.toFloat() / bmp.height)
-                        .graphicsLayer(
-                            scaleX = scale,
-                            scaleY = scale,
-                            translationX = offset.x,
-                            translationY = offset.y
-                        ),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Fit
-                )
-            }
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit
+            )
         } else if (failed) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("تعذر تحميل الصفحة. تأكد من الإنترنت ثم أعد المحاولة.", textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = { attempt++ }, modifier = Modifier.testTag("mushaf_page_retry")) { Text("إعادة المحاولة") }
-                if (!pdfReady) {
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = { pdfManager.download() },
-                        modifier = Modifier.testTag("mushaf_page_download")
-                    ) { Text("نزّل المصحف كامل (يفتح بدون إنترنت)") }
-                }
+                Button(onClick = { attempt++ }) { Text("إعادة المحاولة") }
             }
         } else {
             CircularProgressIndicator(color = GoldAccent)
         }
     }
-        }
-    }
-}
-
-/** الجزء والسورة لصفحة معيّنة — بيتكتبوا في السطر العلوي بدل اللي كان جوه إطار الصفحة المطبوعة. */
-private fun mushafPageMeta(page: Int): Pair<String, String> {
-    val juz = com.example.data.quran.QuranDataProvider.juzList.lastOrNull { it.startPage <= page }
-    val juzName = juz?.nameArabic?.substringBefore(" (") ?: "الجزء"
-    val start = try { com.example.data.quran.QuranSurahTextProvider.pageStart(page) } catch (_: Throwable) { null }
-    val surahName = start?.let { (sn, _) ->
-        com.example.data.quran.QuranDataProvider.surahList.firstOrNull { it.number == sn }?.name
-    } ?: ""
-    return juzName to (if (surahName.isNotBlank()) "سورة $surahName" else "")
 }

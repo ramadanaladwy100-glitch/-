@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** المصحف أوفلاين: الصفحات بتيجي من الملف اللي على الجهاز، والزرار بيظهر لو الملف مش موجود. */
+/** تنزيل ملف PDF مستقل عن مسار عرض SVG الخاص بنسخة 255. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [28])
@@ -61,6 +61,8 @@ class MushafOfflineTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         com.example.data.quran.QuranSurahTextProvider.init(app)
         val manager = MushafPdfManager(app)
+        app.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE)
+            .edit().putBoolean("download_prompt_seen", true).apply()
         var opened = 0
         composeTestRule.setContent {
             MyApplicationTheme {
@@ -69,7 +71,6 @@ class MushafOfflineTest {
                 }
             }
         }
-        composeTestRule.onAllNodesWithTag("mushaf_page")[0].performClick()
         composeTestRule.waitForIdle()
         composeTestRule.mainClock.advanceTimeBy(1_500)
         composeTestRule.waitForIdle()
@@ -78,10 +79,10 @@ class MushafOfflineTest {
     }
 
     @Test
-    fun downloaded_file_hides_the_button_and_is_the_page_source() {
+    fun downloaded_pdf_hides_the_bulk_download_prompt() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         com.example.data.quran.QuranSurahTextProvider.init(app)
-        // ملف كبير على الجهاز: القارئ لازم يحاول يقرا منه بدل النت، والفشل بيرجع null مش استثناء
+        // مدير PDF يتعامل مع الملف بشكل مستقل عن عرض صفحات SVG.
         File(app.filesDir, "mushaf_hafs.pdf").writeBytes(ByteArray(1_100_000))
         val manager = MushafPdfManager(app)
         assertTrue(manager.isReady())
