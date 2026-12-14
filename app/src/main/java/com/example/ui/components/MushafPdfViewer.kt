@@ -124,6 +124,7 @@ fun MushafPdfViewer(
     downloadProgress: ((String, Int) -> Float?)? = null,
     /** صفحة نفتحها فورًا (من الختمة مثلًا) */
     jumpToPage: Int? = null,
+    initialAyahReciter: String? = null,
     /** بيتنادى كل ما الصفحة تتغير — الختمة بتستخدمه تتابع القراءة لوحدها */
     onPageChange: ((Int) -> Unit)? = null
 ) {
@@ -137,6 +138,7 @@ fun MushafPdfViewer(
             localSurahPath = localSurahPath,
             downloadProgress = downloadProgress,
             jumpToPage = jumpToPage,
+            initialAyahReciter = initialAyahReciter,
             onPageChange = onPageChange
         )
     }
@@ -223,6 +225,7 @@ private fun MushafPdfPager(
     localSurahPath: ((String, Int) -> String?)? = null,
     downloadProgress: ((String, Int) -> Float?)? = null,
     jumpToPage: Int? = null,
+    initialAyahReciter: String? = null,
     onPageChange: ((Int) -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -351,7 +354,7 @@ private fun MushafPdfPager(
     var readingTotal by remember { mutableStateOf(0) }
     var readError by remember { mutableStateOf(false) }
     var showReciterDialog by remember { mutableStateOf(false) }
-    var ayahReciter by remember { mutableStateOf(prefs.getString("ayah_reciter", "Alafasy_128kbps") ?: "Alafasy_128kbps") }
+    var ayahReciter by remember { mutableStateOf(initialAyahReciter ?: prefs.getString("ayah_reciter", "Alafasy_128kbps") ?: "Alafasy_128kbps") }
     var playingPage by remember { mutableStateOf(currentPage) }
     val playingPageState = rememberUpdatedState(playingPage)
     val currentPageState = rememberUpdatedState(currentPage)

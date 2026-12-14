@@ -425,7 +425,11 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                 com.example.ui.components.MushafPdfViewer(
                     manager = viewModel.mushafManager,
                     modifier = Modifier.fillMaxSize(),
-                    jumpToPage = readerPage
+                    jumpToPage = readerPage,
+                    initialAyahReciter = viewModel.khatmaReaderReciter(),
+                    onDownloadSurah = { folder, surah -> viewModel.downloadSurahForAyahFolder(folder, surah) },
+                    localSurahPath = viewModel::downloadedSurahPath,
+                    downloadProgress = viewModel::surahDownloadProgress
                 )
                 Row(
                     modifier = Modifier

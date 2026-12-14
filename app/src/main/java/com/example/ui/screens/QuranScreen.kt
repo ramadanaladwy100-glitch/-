@@ -266,6 +266,7 @@ fun QuranScreen(
                         (dlStates[id + "_" + surah] as? com.example.data.download.SurahDownloadStatus.Downloading)?.progress
                     },
                     jumpToPage = jumpPage,
+                    initialAyahReciter = viewModel.khatmaReaderReciter(),
                     onPageChange = { viewModel.goToPage(it) }
                 )
                 // التفسير بقى في الشريط السفلي بتاع المصحف (شوف MushafPdfViewer)

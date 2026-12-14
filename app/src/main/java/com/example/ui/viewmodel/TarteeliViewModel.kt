@@ -50,7 +50,18 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     val hadithRepo = HadithRepository(dao)
     val audioManager = AppAudioManager(application)
     val mushafManager = MushafPdfManager(application)
-    val downloadManager = SurahDownloadManager(application)
+    val downloadManager = SurahDownloadManager.get(application)
+    val khatmaDownloads = com.example.data.download.KhatmaDownloads(application)
+    val khatmaReciters: List<Reciter> by lazy {
+        audioRepo.recitersList.filter { it.id in khatmaDownloads.sizes }
+    }
+    fun khatmaJobs(id: String) = khatmaDownloads.jobs(id)
+    fun chosenKhatmaReciter(id: String)
+        = getApplication<Application>().getSharedPreferences("surah_dl_names", 0).edit().putString("khatma_playback_id", id).apply()
+    fun khatmaReaderReciter(): String? {
+        val id = getApplication<Application>().getSharedPreferences("surah_dl_names", 0).getString("khatma_playback_id", null)
+        return id?.let { com.example.data.audio.AyahReciters.FROM_APP_ID[it] }
+    }
 
     // Navigation state
     private val _currentTab = MutableStateFlow(AppNavTab.HOME)
