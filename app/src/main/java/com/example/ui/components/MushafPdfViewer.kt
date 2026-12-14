@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -1340,7 +1341,6 @@ private fun MushafPdfPage(
                     ),
                 contentScale = androidx.compose.ui.layout.ContentScale.FillWidth
             )
-            }
         } else if (failed) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                 Text("تعذر تحميل الصفحة. تأكد من الإنترنت ثم أعد المحاولة.", textAlign = androidx.compose.ui.text.style.TextAlign.Center)
