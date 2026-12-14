@@ -28,8 +28,8 @@ class DuasShotsTest {
         composeTestRule.setContent { MyApplicationTheme { DuasLibraryScreen(onBack = {}, modifier = Modifier.fillMaxSize()) } }
         composeTestRule.onNodeWithTag("duas_screen").assertExists()
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/duas-all.png")
-        composeTestRule.onNodeWithTag("duas_cat_4").performClick()
+        composeTestRule.onNodeWithTag("duas_cat_1").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/duas-hamm.png")
+        composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/duas-sabah.png")
     }
 }
