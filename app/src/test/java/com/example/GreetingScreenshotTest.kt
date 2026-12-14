@@ -151,7 +151,10 @@ class GreetingScreenshotTest {
     val app = ApplicationProvider.getApplicationContext<Application>()
     com.example.data.quran.QuranSurahTextProvider.init(app)
     java.io.File(app.filesDir, "madinah_svg").mkdirs()
-    java.io.File("/tmp/madinah/093.svg").copyTo(java.io.File(app.filesDir, "madinah_svg/093.svg"), overwrite = true)
+    for (page in 92..96) {
+      val name = "%03d.svg".format(java.util.Locale.ROOT, page)
+      java.io.File("/tmp/madinah/$name").copyTo(java.io.File(app.filesDir, "madinah_svg/$name"), overwrite = true)
+    }
     app.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE).edit().putInt("last_page", 93).putBoolean("download_prompt_seen", true).apply()
     val manager = com.example.data.mushaf.MushafPdfManager(app)
     composeTestRule.setContent { MyApplicationTheme {
