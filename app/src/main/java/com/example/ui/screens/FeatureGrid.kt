@@ -25,12 +25,17 @@ import com.example.ui.viewmodel.TarteeliViewModel
 private val Emerald: Color get() = com.example.ui.theme.Brand.primary
 private val Gold = Color(0xFFC9972C)
 
-private data class Feature(val title: String, val icon: ImageVector, val glyph: String? = null, val action: () -> Unit)
+internal data class Feature(val title: String, val icon: ImageVector, val glyph: String? = null, val action: () -> Unit)
 
-private data class FeatureSection(val title: String, val features: List<Feature>)
+internal data class FeatureSection(val title: String, val features: List<Feature>)
 
 @Composable
-fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
+fun FeatureGrid(
+    viewModel: TarteeliViewModel,
+    onOpen: (MoreSub) -> Unit,
+    showAssistant: Boolean = false,
+    onOpenAssistant: () -> Unit = {}
+) {
     val context = LocalContext.current
     val sections = listOf(
         FeatureSection(
@@ -81,8 +86,8 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
             )
         ),
         FeatureSection(
-            "أدوات ومساعد ذكي", listOf(
-                Feature("مساعد ترتيلي", Icons.Default.AutoAwesome) { onOpen(MoreSub.DEEPSEEK) },
+            if (showAssistant) "أدوات ومساعد ذكي" else "أدوات",
+            (if (showAssistant) assistantGridEntries(onOpenAssistant) else emptyList()) + listOf(
                 Feature("مسجل الصوت", Icons.Default.Mic) { onOpen(MoreSub.RECORDER) },
                 Feature("أدوات القارئ", Icons.Default.SettingsBackupRestore) { onOpen(MoreSub.TOOLS) }
             )

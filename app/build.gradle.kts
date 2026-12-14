@@ -26,6 +26,19 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
+  // نسختين: public للناس (من غير المساعد الذكي)، personal لرمضان (بالمساعد)
+  flavorDimensions += "edition"
+  productFlavors {
+    create("public") {
+      dimension = "edition"
+      buildConfigField("boolean", "ASSISTANT_ENABLED", "false")
+    }
+    create("personal") {
+      dimension = "edition"
+      buildConfigField("boolean", "ASSISTANT_ENABLED", "true")
+    }
+  }
+
   signingConfigs {
     create("release") {
       val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"

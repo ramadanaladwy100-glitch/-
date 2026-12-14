@@ -66,20 +66,19 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     FIQH("الفقه الميسر", "أبواب عمدة الفقه بشرح مبسّط ومصطلحات", Icons.Default.Gavel),
     HAJJ("دليل الحج والعمرة", "خطوات المناسك ومتابعة إنجازك", Icons.Default.Mosque),
     QISAS("قصص الأنبياء والصحابة", "قصص الأنبياء وسير الصحابة بمصادرها", Icons.Default.AutoStories),
-    GUIDE("دليل الاستخدام", "شرح مبسّط لكل قسم في التطبيق", Icons.Default.HelpOutline),
-    DEEPSEEK("مساعد ترتيلي الذكي", "مساعد للتنقل داخل التطبيق وتنظيم وردك، مدعوم من DeepSeek", Icons.Default.AutoAwesome)
+    GUIDE("دليل الاستخدام", "شرح مبسّط لكل قسم في التطبيق", Icons.Default.HelpOutline)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MoreHubScreen(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
+fun MoreHubScreen(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit, onOpenAssistant: () -> Unit = {}) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text("المزيد", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)) },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
         )
         androidx.compose.foundation.lazy.LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 90.dp)) {
-            item { FeatureGrid(viewModel, onOpen) }
+            item { FeatureGrid(viewModel, onOpen, showAssistant = true, onOpenAssistant = onOpenAssistant) }
         }
     }
 }

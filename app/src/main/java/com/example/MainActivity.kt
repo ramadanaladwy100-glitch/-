@@ -279,10 +279,20 @@ fun TarteeliMainApp(
 @Composable
 fun MoreScreenHost(viewModel: TarteeliViewModel) {
     val sub by viewModel.moreDestination.collectAsState()
+    // الشاشة دي موجودة في النسخة الشخصية بس؛ في النسخة العامة AssistantHost فاضي
+    var assistantOpen by remember { mutableStateOf(false) }
+    if (assistantOpen) {
+        AssistantHost(onBack = { assistantOpen = false })
+        return
+    }
     val current = sub?.let { n -> MoreSub.entries.firstOrNull { it.name == n } }
     if (current != null) BackHandler { viewModel.openMore(null) }
     when (current) {
-        null -> MoreHubScreen(viewModel = viewModel, onOpen = { viewModel.openMore(it.name) })
+        null -> MoreHubScreen(
+            viewModel = viewModel,
+            onOpen = { viewModel.openMore(it.name) },
+            onOpenAssistant = { assistantOpen = true }
+        )
         MoreSub.RAMADAN -> RamadanScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
         MoreSub.PRAYER_TRACKER -> PrayerTrackerScreen(onBack = { viewModel.openMore(null) })
         MoreSub.WIRD -> WirdScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
@@ -310,6 +320,5 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
             showBack = true,
             onDone = { viewModel.openMore(null) }
         )
-        MoreSub.DEEPSEEK -> DeepSeekAssistantScreen(onBack = { viewModel.openMore(null) })
     }
 }
