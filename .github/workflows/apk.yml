@@ -47,7 +47,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Tarteeli-public-apk
-          path: app/build/outputs/apk/*/*.apk
+          path: app/build/outputs/apk/**/*.apk
           retention-days: 1
       - name: Download mushaf visual fixture
         run: mkdir -p /tmp/madinah && curl -fsSL --max-time 120 'https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/050.svg' -o /tmp/madinah/050.svg && curl -fsSL --max-time 120 'https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/022.svg' -o /tmp/madinah/022.svg && curl -fsSL --max-time 120 'https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/029.svg' -o /tmp/madinah/029.svg
