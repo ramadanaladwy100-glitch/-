@@ -1,20 +1,13 @@
 package com.example
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.more.FontPrefs
-import com.example.ui.components.BrandSplash
 import com.example.ui.screens.FontsScreen
 import com.example.ui.theme.MyApplicationTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -47,22 +40,5 @@ class FontsAndSplashTest {
         // نرجّع الافتراضي عشان باقي اللقطات متتأثرش
         FontPrefs.setApp(app, "system")
         FontPrefs.setQuran(app, "system")
-    }
-
-    @Test
-    fun splash_animation_frames() {
-        composeTestRule.setContent {
-            MyApplicationTheme {
-                Row(Modifier.fillMaxSize()) {
-                    listOf(0.10f, 0.40f, 0.65f, 0.95f).forEach { t ->
-                        Box(Modifier.weight(1f).fillMaxHeight()) {
-                            BrandSplash(progressOverride = t)
-                        }
-                    }
-                }
-            }
-        }
-        composeTestRule.waitForIdle()
-        composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/splash-frames.png")
     }
 }

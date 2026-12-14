@@ -87,18 +87,8 @@ class MainActivity : ComponentActivity() {
                     com.example.ui.theme.LocalQuranFont provides (com.example.ui.theme.fontById(quranFontId).family
                         ?: androidx.compose.ui.text.font.FontFamily.Serif)
                 ) {
-                    // مقدمة اللوجو المتحركة أول ما التطبيق يفتح (بتتخطى بأي لمسة، والتطبيق بيحمّل وراها)
-                    var showIntro by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
-                    Box(Modifier.fillMaxSize()) {
-                        TarteeliMainApp(viewModel = viewModel)
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = showIntro,
-                            enter = androidx.compose.animation.EnterTransition.None,
-                            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(260))
-                        ) {
-                            com.example.ui.components.BrandSplash(onDone = { showIntro = false })
-                        }
-                    }
+                    // التطبيق بيفتح على الشاشة الرئيسية على طول — مفيش أنيميشن افتتاحي
+                    TarteeliMainApp(viewModel = viewModel)
                 }
             }
         }
