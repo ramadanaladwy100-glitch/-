@@ -159,6 +159,55 @@ fun PrayerTrackerScreen(onBack: () -> Unit) {
             }
         }
         Text("اضغط على الدائرة لتعليم الصلاة. تقدر تعدّل الأيام السابقة كمان.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+        // ملخص آخر 30 يوم + خريطة أيام
+        val last30 = (0..29).map { MoreStore.prayerMask(ctx, MoreStore.dayKey(it)) }
+        val total30 = last30.sumOf { MoreStore.countBits(it) }
+        val full30 = last30.count { MoreStore.countBits(it) == 5 }
+        var best = 0
+        var run = 0
+        last30.reversed().forEach { m -> if (MoreStore.countBits(m) == 5) { run++; best = maxOf(best, run) } else run = 0 }
+        Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))) {
+            Column(Modifier.padding(14.dp)) {
+                Text("آخر 30 يوم", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    listOf(
+                        "الصلوات" to "$total30 من 150",
+                        "أيام كاملة" to "$full30",
+                        "أطول سلسلة" to "$best"
+                    ).forEach { (k, v) ->
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(v, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = EmeraldPrimary)
+                            Text(k, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text("خريطة الشهر (كل مربع يوم، ولونه على قد الصلوات)", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    (0 until 3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            (0 until 10).forEach { col ->
+                                val idx = row * 10 + col
+                                val bits = MoreStore.countBits(last30[idx])
+                                val alpha = if (bits == 0) 0.10f else 0.18f + 0.16f * bits
+                                Box(
+                                    Modifier
+                                        .weight(1f)
+                                        .height(16.dp)
+                                        .background(
+                                            if (bits == 5) GoldAccent else EmeraldPrimary.copy(alpha = alpha),
+                                            RoundedCornerShape(4.dp)
+                                        )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
