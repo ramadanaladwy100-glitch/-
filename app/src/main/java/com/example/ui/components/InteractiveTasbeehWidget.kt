@@ -6,6 +6,8 @@ import android.media.ToneGenerator
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -36,6 +38,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -85,6 +89,7 @@ fun InteractiveTasbeehWidget(
     onSelectPreset: ((TasbeehPreset) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val prefs = remember { context.getSharedPreferences("tarteeli_tasbeeh", Context.MODE_PRIVATE) }
 
     var themeIdx by remember { mutableIntStateOf(prefs.getInt("theme_idx", 0).coerceIn(0, TASBEEH_THEMES.size - 1)) }
@@ -311,37 +316,37 @@ fun InteractiveTasbeehWidget(
                 targetValue = if (isPressed) 0.93f else 1f,
                 label = "tasbeehBtnScale"
             )
-            // السبحة حوالين الزرار الدائري: ٣٣ حبة بتلف مع كل دوسة
-            val beadPhase by animateFloatAsState(
-                targetValue = if (target > 0) (currentCount % target).toFloat() / target
-                else (currentCount % 33).toFloat() / 33f,
-                animationSpec = tween(320),
-                label = "tasbeehBeadPhase"
-            )
+            // السبحة حوالين الزرار: نفس حركة عدّاد «الصلاة على النبي» — كل دوسة بيلفّ حبة واحدة
+            val beadRotation = remember { Animatable(0f) }
+            val beadsCount = 33f
+            val beadStep = 360f / beadsCount
             Box(
                 modifier = Modifier
                     .size(232.dp)
                     .testTag("tasbeeh_bead_ring"),
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
+                Canvas(modifier = Modifier.fillMaxSize().testTag("tasbeeh_bead_canvas")) {
                     val beads = 33
                     val ringR = size.minDimension / 2f - 7.dp.toPx()
                     val beadR = 6.dp.toPx()
-                    val start = -90f + beadPhase * (360f / beads)
-                    for (i in 0 until beads) {
-                        val a = Math.toRadians((start + i * 360f / beads).toDouble())
-                        val c = Offset(
-                            center.x + ringR * cos(a).toFloat(),
-                            center.y + ringR * sin(a).toFloat()
-                        )
-                        drawCircle(color = theme.string.copy(alpha = 0.30f), radius = beadR + 1.4.dp.toPx(), center = c)
-                        drawCircle(color = theme.bead, radius = beadR, center = c)
-                        drawCircle(
-                            color = theme.beadSheen,
-                            radius = beadR * 0.34f,
-                            center = Offset(c.x - beadR * 0.3f, c.y - beadR * 0.35f)
-                        )
+                    rotate(beadRotation.value) {
+                        for (i in 0 until beads) {
+                            val a = Math.toRadians((-90.0 + i * 360.0 / beads))
+                            val c = Offset(
+                                center.x + ringR * cos(a).toFloat(),
+                                center.y + ringR * sin(a).toFloat()
+                            )
+                            // حبة مميزة عند علامة البداية عشان اللف يبان
+                            val marked = i == 0
+                            drawCircle(color = theme.string.copy(alpha = 0.30f), radius = beadR + 1.4.dp.toPx(), center = c)
+                            drawCircle(color = if (marked) GoldAccent else theme.bead, radius = if (marked) beadR * 1.35f else beadR, center = c)
+                            drawCircle(
+                                color = theme.beadSheen,
+                                radius = beadR * 0.34f,
+                                center = Offset(c.x - beadR * 0.3f, c.y - beadR * 0.35f)
+                            )
+                        }
                     }
                 }
                 Box(
@@ -358,6 +363,8 @@ fun InteractiveTasbeehWidget(
                             interactionSource = pressInteraction,
                             indication = null
                         ) {
+                            // اللفة بتبدأ مع اللمسة نفسها، والعداد بيتزوّد بعده
+                            scope.launch { beadRotation.animateTo(beadRotation.value + beadStep, tween(320, easing = FastOutSlowInEasing)) }
                             tick()
                             onTap()
                         }
