@@ -509,12 +509,12 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     QuickShortcutItem(
-                        title = "الأسئلة الدينية",
-                        subtitle = "منتدى وتدبر ديني",
-                        icon = Icons.Default.Forum,
+                        title = "مواقيت الصلاة",
+                        subtitle = "الأذان ومواقيت اليوم",
+                        icon = Icons.Default.Schedule,
                         color = Color(0xFF28547A),
                         modifier = Modifier.weight(1f),
-                        onClick = { viewModel.setTab(AppNavTab.COMMUNITY) }
+                        onClick = { viewModel.setTab(AppNavTab.ADHAN) }
                     )
                     QuickShortcutItem(
                         title = "الإحصائيات",

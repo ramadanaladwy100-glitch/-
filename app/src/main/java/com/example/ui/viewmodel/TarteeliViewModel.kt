@@ -30,7 +30,6 @@ enum class AppNavTab(val title: String, val icon: String) {
     AUDIO("القراء والتلاوات", "radio"),
     ADHAN("الأذان", "campaign"),
     AZKAR("الأذكار والتسبيح", "favorite"),
-    COMMUNITY("الأسئلة الدينية", "forum"),
     STATS("الإحصائيات", "analytics"),
     MORE("المزيد", "apps")
 }
@@ -48,7 +47,6 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     val prayerRepo = PrayerRepository(dao)
     val audioRepo = AudioRepository(dao)
     val azkarRepo = AzkarRepository(dao)
-    val communityRepo = CommunityRepository(dao)
     val hadithRepo = HadithRepository(dao)
     val audioManager = AppAudioManager(application)
     val mushafManager = MushafPdfManager(application)
@@ -242,24 +240,6 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
 
     private val _currentTasbeehCount = MutableStateFlow(0)
     val currentTasbeehCount: StateFlow<Int> = _currentTasbeehCount.asStateFlow()
-
-    // Community State
-    private val _communitySortByMostActive = MutableStateFlow(false)
-    val communitySortByMostActive: StateFlow<Boolean> = _communitySortByMostActive.asStateFlow()
-
-    val communityQuestions: StateFlow<List<CommunityQuestion>> = _communitySortByMostActive
-        .flatMapLatest { mostActive ->
-            if (mostActive) communityRepo.getQuestionsMostActive() else communityRepo.getQuestionsNewest()
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    private val _selectedCommunityQuestion = MutableStateFlow<CommunityQuestion?>(null)
-    val selectedCommunityQuestion: StateFlow<CommunityQuestion?> = _selectedCommunityQuestion.asStateFlow()
-
-    val questionAnswers: StateFlow<List<CommunityAnswer>> = _selectedCommunityQuestion
-        .flatMapLatest { question ->
-            if (question != null) communityRepo.getAnswersForQuestion(question.id)
-            else flowOf(emptyList())
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Stats
     val khatmat: StateFlow<List<KhatmaEntity>> = quranRepo.khatmat
@@ -734,88 +714,6 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     private fun incrementTasbeehQuick(amount: Int = 1) {
         viewModelScope.launch {
             quranRepo.incrementTasbeeh(amount)
-        }
-    }
-
-    // Community Actions
-    fun setCommunitySort(byMostActive: Boolean) {
-        _communitySortByMostActive.value = byMostActive
-    }
-
-    private val islamQaService = com.example.data.network.IslamQaService()
-    private val _islamQaResult = MutableStateFlow<com.example.data.network.IslamQaResult?>(null)
-    val islamQaResult: StateFlow<com.example.data.network.IslamQaResult?> = _islamQaResult.asStateFlow()
-    private val _islamQaLoading = MutableStateFlow(false)
-    val islamQaLoading: StateFlow<Boolean> = _islamQaLoading.asStateFlow()
-
-    fun selectCommunityQuestion(question: CommunityQuestion?) {
-        _selectedCommunityQuestion.value = question
-        _islamQaResult.value = null
-        if (question != null) {
-            fetchIslamQaAnswer(question.title)
-        }
-    }
-
-    fun retryIslamQa() {
-        _selectedCommunityQuestion.value?.let { fetchIslamQaAnswer(it.title) }
-    }
-
-    private fun fetchIslamQaAnswer(query: String) {
-        if (query.isBlank()) return
-        _islamQaLoading.value = true
-        viewModelScope.launch {
-            try {
-                _islamQaResult.value = islamQaService.searchAnswer(query.trim())
-            } catch (_: Exception) {
-                _islamQaResult.value = com.example.data.network.IslamQaResult.NetworkError
-            } finally {
-                _islamQaLoading.value = false
-            }
-        }
-    }
-
-    fun askQuestion(title: String, content: String, category: String, authorName: String) {
-        viewModelScope.launch {
-            val id = communityRepo.askQuestion(title, content, category, authorName)
-            val inserted = dao.getQuestionById(id)
-            if (inserted != null) {
-                _selectedCommunityQuestion.value = CommunityQuestion(
-                    id = inserted.id,
-                    authorName = inserted.authorName,
-                    authorAvatarSeed = inserted.authorAvatarSeed,
-                    title = inserted.title,
-                    content = inserted.content,
-                    category = inserted.category,
-                    timestamp = inserted.timestamp,
-                    likesCount = inserted.likesCount,
-                    isLikedByMe = inserted.isLikedByMe,
-                    isSolved = inserted.isSolved
-                )
-            }
-        }
-    }
-
-    fun postAnswer(questionId: Long, content: String, authorName: String, authorTitle: String) {
-        viewModelScope.launch {
-            communityRepo.postAnswer(questionId, content, authorName, authorTitle)
-        }
-    }
-
-    fun toggleQuestionLike(questionId: Long) {
-        viewModelScope.launch {
-            communityRepo.toggleQuestionLike(questionId)
-        }
-    }
-
-    fun toggleAnswerLike(answer: CommunityAnswer) {
-        viewModelScope.launch {
-            communityRepo.toggleAnswerLike(answer)
-        }
-    }
-
-    fun markBestAnswer(questionId: Long, answerId: Long, currentStatus: Boolean) {
-        viewModelScope.launch {
-            communityRepo.markBestAnswer(questionId, answerId, currentStatus)
         }
     }
 

@@ -172,28 +172,6 @@ class TarteeliFeaturesTest {
         target.delete()
         assertEquals(com.example.data.adhan.AdhanDownloadStatus.NotDownloaded, mgr.status("test_dl"))
     }
-    @Test fun islamQaParserExtractsAnswer() {
-        val ld = """
-            <html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"QAPage","mainEntity":{"@type":"Question","name":"ما حكم صلاة الجماعة؟","text":"نص السؤال","acceptedAnswer":{"@type":"Answer","text":"&lt;p&gt;الجواب الأول&lt;/p&gt;&lt;p&gt;والدليل قوله تعالى&lt;/p&gt;","url":"https://islamqa.info/ar/answers/8918"}}}</script></head><body></body></html>
-        """.trimIndent()
-        val a = com.example.data.network.IslamQaParser.extractAnswer(ld, "https://islamqa.info/ar/answers/8918")
-        assertNotNull(a)
-        assertEquals("ما حكم صلاة الجماعة؟", a!!.questionTitle)
-        assertTrue(a.answerText.contains("الجواب الأول"))
-        assertTrue(a.answerText.contains("والدليل قوله تعالى"))
-        assertFalse(a.answerText.contains("<p>"))
-        assertEquals("https://islamqa.info/ar/answers/8918", a.sourceUrl)
-    }
-    @Test fun islamQaParserFindsFirstAnswerLink() {
-        val html = """
-            <div><a href="https://example.com/x">x</a>
-            <a href="https://islamqa.info/ar/answers/8918/%D8%AD%D9%83%D9%85">t</a>
-            <a href="https://islamqa.info/ar/answers/120/y">u</a></div>
-        """.trimIndent()
-        assertEquals("https://islamqa.info/ar/answers/8918", com.example.data.network.IslamQaParser.extractFirstAnswerUrl(html))
-        assertNull(com.example.data.network.IslamQaParser.extractFirstAnswerUrl("<div>no links</div>"))
-        assertNull(com.example.data.network.IslamQaParser.extractAnswer("<html>no ld</html>", "https://islamqa.info/ar/answers/1"))
-    }
     @Test fun prayerTrackerTracksFiveSeparatePrayers() {
         val key = "test-day"
         val before = MoreStore.prayerMask(ctx, key)

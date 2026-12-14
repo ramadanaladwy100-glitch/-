@@ -182,7 +182,7 @@ fun TarteeliMainApp(
         }
         AsmaUlHusnaScreen(onClose = { viewModel.closeAsma() })
     } else {
-        if (currentTab in listOf(AppNavTab.HADITH, AppNavTab.AUDIO, AppNavTab.COMMUNITY, AppNavTab.STATS)) {
+        if (currentTab in listOf(AppNavTab.HADITH, AppNavTab.AUDIO, AppNavTab.STATS)) {
             BackHandler { viewModel.setTab(AppNavTab.MORE) }
         }
         Scaffold(
@@ -207,7 +207,7 @@ fun TarteeliMainApp(
                         modifier = Modifier.testTag("main_navigation_bar")
                     ) {
                         listOf(AppNavTab.HOME, AppNavTab.QURAN, AppNavTab.ADHAN, AppNavTab.AZKAR, AppNavTab.MORE).forEach { tab ->
-                            val isSelected = currentTab == tab || (tab == AppNavTab.MORE && currentTab in listOf(AppNavTab.HADITH, AppNavTab.AUDIO, AppNavTab.COMMUNITY, AppNavTab.STATS))
+                            val isSelected = currentTab == tab || (tab == AppNavTab.MORE && currentTab in listOf(AppNavTab.HADITH, AppNavTab.AUDIO, AppNavTab.STATS))
                             NavigationBarItem(
                                 selected = isSelected,
                                 onClick = { viewModel.setTab(tab) },
@@ -220,7 +220,6 @@ fun TarteeliMainApp(
                                             AppNavTab.AUDIO -> if (isSelected) Icons.Default.Radio else Icons.Default.Headphones
                                             AppNavTab.ADHAN -> if (isSelected) Icons.Default.Campaign else Icons.Default.Campaign
                                             AppNavTab.AZKAR -> if (isSelected) Icons.Default.Favorite else Icons.Default.FavoriteBorder
-                                            AppNavTab.COMMUNITY -> if (isSelected) Icons.Default.Forum else Icons.Default.ChatBubbleOutline
                                             AppNavTab.STATS -> if (isSelected) Icons.Default.Analytics else Icons.Default.BarChart
                                             AppNavTab.MORE -> Icons.Default.Apps
                                         },
@@ -268,7 +267,6 @@ fun TarteeliMainApp(
                         AppNavTab.AUDIO -> AudioScreen(viewModel = viewModel)
                         AppNavTab.ADHAN -> AdhanScreen(viewModel = viewModel)
                         AppNavTab.AZKAR -> AzkarScreen(viewModel = viewModel)
-                        AppNavTab.COMMUNITY -> CommunityScreen(viewModel = viewModel)
                         AppNavTab.STATS -> StatsScreen(viewModel = viewModel)
                         AppNavTab.MORE -> MoreScreenHost(viewModel = viewModel)
                     }

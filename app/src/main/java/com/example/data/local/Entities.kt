@@ -54,33 +54,6 @@ data class FavoriteTrackEntity(
     val timestamp: Long = System.currentTimeMillis()
 )
 
-@Entity(tableName = "community_questions")
-data class CommunityQuestionEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val authorName: String,
-    val authorAvatarSeed: String,
-    val title: String,
-    val content: String,
-    val category: String,
-    val timestamp: Long = System.currentTimeMillis(),
-    val likesCount: Int = 0,
-    val isLikedByMe: Boolean = false,
-    val isSolved: Boolean = false
-)
-
-@Entity(tableName = "community_answers")
-data class CommunityAnswerEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val questionId: Long,
-    val authorName: String,
-    val authorTitle: String,
-    val content: String,
-    val timestamp: Long = System.currentTimeMillis(),
-    val likesCount: Int = 0,
-    val isLikedByMe: Boolean = false,
-    val isBestAnswer: Boolean = false
-)
-
 @Entity(tableName = "tasbeeh_logs")
 data class TasbeehLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
