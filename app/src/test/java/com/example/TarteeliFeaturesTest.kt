@@ -273,4 +273,21 @@ class TarteeliFeaturesTest {
         }
         assertTrue(com.example.data.dua.DuaDataProvider.search("ربنا آتنا").isNotEmpty())
     }
+
+    @Test fun fiqhChaptersHaveMatnExplanationAndSource() {
+        val chapters = com.example.data.fiqh.FiqhDataProvider.chapters
+        assertTrue("لازم ٥ أبواب على الأقل", chapters.size >= 5)
+        assertEquals(chapters.size, chapters.map { it.id }.toSet().size)
+        chapters.forEach { c ->
+            assertTrue("عنوان فاضي: ${c.id}", c.title.isNotBlank())
+            assertTrue("متن قصير: ${c.id}", c.matn.length > 200)
+            assertTrue("شرح ناقص: ${c.id}", c.explanation.size >= 3)
+            assertTrue("مسائل ناقصة: ${c.id}", c.masaail.size >= 4)
+            assertTrue("مصدر فاضي: ${c.id}", c.source.contains("عمدة الفقه"))
+        }
+        val ids = com.example.data.fiqh.FiqhDataProvider.allMasaail().map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        assertTrue("المصطلحات قليلة", com.example.data.fiqh.FiqhDataProvider.terms.size >= 15)
+        assertTrue(com.example.data.fiqh.FiqhDataProvider.searchTerms("النصاب").isNotEmpty())
+    }
 }
