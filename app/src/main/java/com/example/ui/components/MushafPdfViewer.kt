@@ -1288,6 +1288,7 @@ private fun MushafPdfPage(
         modifier = Modifier
             .fillMaxSize()
             .background(if (nightMode) Color(0xFF101010) else Color(0xFFF7EDD6))
+            .testTag("mushaf_page")
             .pointerInput(pageIndex) {
                 detectTapGestures(
                     onTap = { onTap() },

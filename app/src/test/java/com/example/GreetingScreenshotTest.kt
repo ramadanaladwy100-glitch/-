@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -160,7 +161,7 @@ class GreetingScreenshotTest {
         Surface { com.example.ui.components.MushafPdfViewer(manager, jumpToPage = requestedPage.intValue) }
       }
     } }
-    composeTestRule.onRoot().performClick()
+    composeTestRule.onAllNodesWithTag("mushaf_page")[0].performClick()
     composeTestRule.onNodeWithTag("mushaf_menu_إضافة علامة").performClick()
     composeTestRule.onNodeWithTag("mushaf_bookmark_ribbon").assertExists()
     composeTestRule.runOnIdle { requestedPage.intValue = 22 }
