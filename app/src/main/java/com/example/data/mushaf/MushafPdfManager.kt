@@ -26,8 +26,9 @@ import java.util.concurrent.TimeUnit
  */
 object MushafPageCrop {
     /** left, top, right, bottom كنِسَب من أبعاد الصفحة. */
-    private val STANDARD = floatArrayOf(0.2140f, 0.1222f, 0.8996f, 0.8761f)
-    private val OPENING = floatArrayOf(0.2914f, 0.2564f, 0.7074f, 0.7214f)
+    private val STANDARD = floatArrayOf(0.0943f, 0.1231f, 0.7776f, 0.8751f)
+    /** صفحة الفاتحة وأول البقرة تصميم كامل مزخرف، فمنقصّش منهم حاجة. */
+    private val OPENING = floatArrayOf(0f, 0f, 1f, 1f)
     fun of(page: Int): FloatArray = if (page <= 2) OPENING else STANDARD
 }
 
