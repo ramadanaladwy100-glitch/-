@@ -290,4 +290,16 @@ class TarteeliFeaturesTest {
         assertTrue("المصطلحات قليلة", com.example.data.fiqh.FiqhDataProvider.terms.size >= 15)
         assertTrue(com.example.data.fiqh.FiqhDataProvider.searchTerms("النصاب").isNotEmpty())
     }
+
+    @Test fun hijriOccasionsAreSane() {
+        val occ = com.example.data.more.HijriUtils.OCCASIONS
+        assertTrue("مناسبات قليلة", occ.size >= 10)
+        occ.forEach {
+            assertTrue("شهر غلط", it.month in 0..11)
+            assertTrue("يوم غلط: ${it.title}", it.day in 1..30)
+            assertTrue("عنوان فاضي", it.title.isNotBlank())
+        }
+        assertTrue(com.example.data.more.HijriUtils.occasionsOfMonth(8).any { it.title.contains("رمضان") })
+        assertTrue(com.example.data.more.HijriUtils.occasionOn(9, 11)?.title?.contains("عرفة") == true)
+    }
 }

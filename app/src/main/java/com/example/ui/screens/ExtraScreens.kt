@@ -74,6 +74,21 @@ fun HijriCalendarScreen(onBack: () -> Unit) {
                 }
             }
         }
+        val monthOccasions = com.example.data.more.HijriUtils.occasionsOfMonth(cal.get(Calendar.MONTH))
+        if (monthOccasions.isNotEmpty()) {
+            Text("مناسبات الشهر", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+            monthOccasions.forEach { oc ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${oc.day}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(oc.title, fontSize = 13.sp)
+                        if (oc.note.isNotBlank()) Text(oc.note, fontSize = 11.sp)
+                    }
+                }
+            }
+            Text("التواريخ حسابية على أم القرى، وقد تختلف يومًا بحسب رؤية الهلال في بلدك.", fontSize = 11.sp)
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("تصحيح عرض تاريخ اليوم: $adjust يوم", Modifier.weight(1f))
             TextButton(onClick = { adjust = (adjust - 1).coerceAtLeast(-2); pref.edit().putInt("hijri_adjust", adjust).apply() }) { Text("−") }
