@@ -151,15 +151,15 @@ class GreetingScreenshotTest {
     val app = ApplicationProvider.getApplicationContext<Application>()
     com.example.data.quran.QuranSurahTextProvider.init(app)
     java.io.File(app.filesDir, "madinah_svg").mkdirs()
-    java.io.File("/tmp/madinah/050.svg").copyTo(java.io.File(app.filesDir, "madinah_svg/050.svg"), overwrite = true)
-    app.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE).edit().putInt("last_page", 50).apply()
+    java.io.File("/tmp/madinah/093.svg").copyTo(java.io.File(app.filesDir, "madinah_svg/093.svg"), overwrite = true)
+    app.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE).edit().putInt("last_page", 93).putBoolean("download_prompt_seen", true).apply()
     val manager = com.example.data.mushaf.MushafPdfManager(app)
     composeTestRule.setContent { MyApplicationTheme {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { com.example.ui.components.MushafPdfViewer(manager) } }
     } }
     composeTestRule.waitForIdle()
     Thread.sleep(3000)
-    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf.png")
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-359-page93.png")
   }
   @Config(sdk = [28])
   @Test fun mushaf_bookmark_ribbon_moves_to_the_new_page() {
