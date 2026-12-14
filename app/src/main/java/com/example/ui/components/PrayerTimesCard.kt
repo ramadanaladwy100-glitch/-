@@ -31,8 +31,52 @@ import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
 import java.util.Calendar
 
+/** كارت المواقيت: بيوزّع على الشكل اللي المستخدم اختاره (الحالي / فوانيس / هلال). */
 @Composable
 fun PrayerTimesCard(
+    prayerData: PrayerTimesData,
+    modifier: Modifier = Modifier,
+    onOpenSettings: (() -> Unit)? = null
+) {
+    val ctx = LocalContext.current
+    val now = rememberNowTicker()
+    val adhanOrder = listOf(prayerData.fajr, prayerData.dhuhr, prayerData.asr, prayerData.maghrib, prayerData.isha)
+    var nextIdx = -1
+    var nextAt = 0L
+    for (i in adhanOrder.indices) {
+        val t = todayAt(adhanOrder[i].hour24, adhanOrder[i].minute, now, false)
+        if (t > now) { nextIdx = i; nextAt = t; break }
+    }
+    if (nextIdx < 0) {
+        nextIdx = 0
+        nextAt = todayAt(adhanOrder[0].hour24, adhanOrder[0].minute, now, true)
+    }
+    when (PrayerStyles.get(ctx)) {
+        PrayerStyles.LANTERN -> PrayerTimesCardLantern(
+            prayerData = prayerData,
+            nextName = "صلاة ${adhanOrder[nextIdx].nameArabic}",
+            remaining = formatRemaining(nextAt - now),
+            onOpenSettings = onOpenSettings,
+            modifier = modifier
+        )
+        PrayerStyles.CRESCENT -> PrayerTimesCardCrescent(
+            prayerData = prayerData,
+            nextName = "صلاة ${adhanOrder[nextIdx].nameArabic}",
+            remaining = formatRemaining(nextAt - now),
+            onOpenSettings = onOpenSettings,
+            modifier = modifier
+        )
+        else -> PrayerTimesCardClassic(
+            prayerData = prayerData,
+            modifier = modifier,
+            onOpenSettings = onOpenSettings
+        )
+    }
+}
+
+/** الشكل العادي (الأخضر). الفوانيس والهلال بيستخدموه هو نفسه عشان التوزيع وأحجام الخط تبقى واحدة. */
+@Composable
+fun PrayerTimesCardClassic(
     prayerData: PrayerTimesData,
     modifier: Modifier = Modifier,
     onOpenSettings: (() -> Unit)? = null,
@@ -56,30 +100,6 @@ fun PrayerTimesCard(
     }
     val storedAdhan = AlarmClock.get(ctx, AlarmClock.adhanKey(nextIdx))
     val adhanScheduled = storedAdhan != null && kotlin.math.abs(storedAdhan - nextAt) <= 120_000L
-
-    // شكل الكارت حسب اختيار المستخدم (الحالي / فوانيس / هلال)
-    when (PrayerStyles.get(ctx)) {
-        PrayerStyles.LANTERN -> {
-            PrayerTimesCardLantern(
-                prayerData = prayerData,
-                nextName = "صلاة ${adhanOrder[nextIdx].nameArabic}",
-                remaining = formatRemaining(nextAt - now),
-                onOpenSettings = onOpenSettings,
-                modifier = modifier
-            )
-            return
-        }
-        PrayerStyles.CRESCENT -> {
-            PrayerTimesCardCrescent(
-                prayerData = prayerData,
-                nextName = "صلاة ${adhanOrder[nextIdx].nameArabic}",
-                remaining = formatRemaining(nextAt - now),
-                onOpenSettings = onOpenSettings,
-                modifier = modifier
-            )
-            return
-        }
-    }
 
     Card(
         modifier = modifier

@@ -169,9 +169,14 @@ object FiqhDataProvider {
 
     fun allMasaail(): List<FiqhMasala> = chapters.flatMap { it.masaail }
 
+    private fun norm(t: String): String {
+        val harakat = "\u0610\u0611\u0612\u0613\u0614\u0615\u0616\u0617\u0618\u0619\u061A\u064B\u064C\u064D\u064E\u064F\u0650\u0651\u0652\u0653\u0654\u0655\u0656\u0657\u0658\u0670\u0640"
+        return t.filterNot { harakat.contains(it) }.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ى', 'ي').replace('ة', 'ه')
+    }
+
     fun searchTerms(query: String): List<FiqhTerm> {
-        val q = query.trim()
+        val q = norm(query.trim())
         if (q.isBlank()) return terms
-        return terms.filter { it.term.contains(q) || it.meaning.contains(q) }
+        return terms.filter { norm(it.term).contains(q) || norm(it.meaning).contains(q) }
     }
 }

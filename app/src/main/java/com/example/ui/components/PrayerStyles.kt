@@ -153,7 +153,7 @@ fun PrayerTimesCardLantern(
     modifier: Modifier = Modifier
 ) {
     // نفس كارت الشكل العادي بالظبط (نفس التوزيع وأحجام الخط)، وبس الفوانيس والقمر ديكور فوق
-    PrayerTimesCard(
+    PrayerTimesCardClassic(
         prayerData = prayerData,
         modifier = modifier,
         onOpenSettings = onOpenSettings,

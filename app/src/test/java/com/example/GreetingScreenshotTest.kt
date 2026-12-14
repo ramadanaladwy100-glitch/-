@@ -181,11 +181,18 @@ class GreetingScreenshotTest {
       }
     } }
     composeTestRule.onAllNodesWithTag("mushaf_page")[0].performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.mainClock.advanceTimeBy(1_500)
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("mushaf_menu_إضافة علامة").performClick()
     composeTestRule.onNodeWithTag("mushaf_bookmark_ribbon").assertExists()
     composeTestRule.runOnIdle { requestedPage.intValue = 22 }
     composeTestRule.onNodeWithTag("mushaf_bookmark_ribbon").assertDoesNotExist()
+    composeTestRule.waitForIdle()
+    composeTestRule.mainClock.advanceTimeBy(1_500)
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("mushaf_menu_إضافة علامة").performClick()
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("mushaf_bookmark_ribbon").assertExists()
     Thread.sleep(2500)
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-bookmark.png")

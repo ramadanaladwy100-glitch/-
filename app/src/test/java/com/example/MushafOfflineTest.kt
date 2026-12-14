@@ -70,6 +70,9 @@ class MushafOfflineTest {
             }
         }
         composeTestRule.onAllNodesWithTag("mushaf_page")[0].performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(1_500)
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("mushaf_menu_التفسير").assertExists().performClick()
         composeTestRule.runOnIdle { org.junit.Assert.assertEquals(1, opened) }
     }
