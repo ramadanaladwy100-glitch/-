@@ -81,7 +81,8 @@ fun FeatureGrid(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit) {
             )
         ),
         FeatureSection(
-            "أدوات", listOf(
+            "أدوات ومساعد ذكي", listOf(
+                Feature("مساعد ترتيلي", Icons.Default.AutoAwesome) { onOpen(MoreSub.DEEPSEEK) },
                 Feature("مسجل الصوت", Icons.Default.Mic) { onOpen(MoreSub.RECORDER) },
                 Feature("أدوات القارئ", Icons.Default.SettingsBackupRestore) { onOpen(MoreSub.TOOLS) }
             )

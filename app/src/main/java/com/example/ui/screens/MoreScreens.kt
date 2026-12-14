@@ -66,7 +66,8 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     FIQH("الفقه الميسر", "أبواب عمدة الفقه بشرح مبسّط ومصطلحات", Icons.Default.Gavel),
     HAJJ("دليل الحج والعمرة", "خطوات المناسك ومتابعة إنجازك", Icons.Default.Mosque),
     QISAS("قصص الأنبياء والصحابة", "قصص الأنبياء وسير الصحابة بمصادرها", Icons.Default.AutoStories),
-    GUIDE("دليل الاستخدام", "شرح مبسّط لكل قسم في التطبيق", Icons.Default.HelpOutline)
+    GUIDE("دليل الاستخدام", "شرح مبسّط لكل قسم في التطبيق", Icons.Default.HelpOutline),
+    DEEPSEEK("مساعد ترتيلي الذكي", "مساعد للتنقل داخل التطبيق وتنظيم وردك، مدعوم من DeepSeek", Icons.Default.AutoAwesome)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -1,0 +1,10 @@
+name = "tarteeli-deepseek-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Create a Cloudflare Rate Limiting namespace and replace namespace_id with its ID.
+[[unsafe.bindings]]
+name = "RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 12, period = 60 }

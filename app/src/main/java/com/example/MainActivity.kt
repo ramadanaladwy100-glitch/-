@@ -310,5 +310,6 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
             showBack = true,
             onDone = { viewModel.openMore(null) }
         )
+        MoreSub.DEEPSEEK -> DeepSeekAssistantScreen(onBack = { viewModel.openMore(null) })
     }
 }
