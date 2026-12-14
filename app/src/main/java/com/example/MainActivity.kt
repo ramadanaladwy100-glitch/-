@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
         com.example.data.quran.QuranSurahTextProvider.init(this)
         com.example.data.more.FontPrefs.load(this)
         com.example.data.more.CardBackgroundPrefs.load(this)
+        com.example.data.more.PageQualityPrefs.load(this)
         try { viewModel.checkForUpdate() } catch (_: Exception) {}
         try { intent?.getStringExtra("open_tab")?.let { viewModel.setTab(com.example.ui.viewmodel.AppNavTab.valueOf(it)) } } catch (_: Exception) {}
         enableEdgeToEdge()

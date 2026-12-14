@@ -263,6 +263,12 @@ private fun MushafPdfPager(
             )
         )
     }
+    // مرة واحدة: بنصفّر إعداد حجم الصفحة القديم عشان الصفحة تفتح بعرض الشاشة بالظبط
+    remember {
+        if (!prefs.getBoolean("page_scale_reset_2026_12", false)) {
+            prefs.edit().putFloat(KEY_PAGE_SCALE, 1f).putBoolean("page_scale_reset_2026_12", true).apply()
+        }
+    }
     var baseScale by remember { mutableStateOf(prefs.getFloat(KEY_PAGE_SCALE, 1f).coerceIn(0.6f, 1f)) }
 
     fun setBaseScale(v: Float) {
@@ -271,6 +277,9 @@ private fun MushafPdfPager(
     }
 
     var uiVisible by remember { mutableStateOf(true) }
+    val highQuality by com.example.data.more.PageQualityPrefs.high.collectAsState()
+    var topBarPx by remember { mutableIntStateOf(0) }
+    var bottomBarPx by remember { mutableIntStateOf(0) }
     // أول مرة يفتح المصحف ومفيش ملف كامل: نسأله ينزّله (مرة واحدة بس، والباقي من «المزيد»)
     var showDownloadPrompt by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -505,9 +514,12 @@ private fun MushafPdfPager(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val topPad = if (uiVisible) with(density) { topBarPx.toDp() } else 0.dp
+        val bottomPad = if (uiVisible) with(density) { bottomBarPx.toDp() } else 0.dp
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().padding(top = topPad, bottom = bottomPad),
             beyondViewportPageCount = 1
         ) { pageIndex ->
             Box(Modifier.fillMaxSize()) {
@@ -515,6 +527,7 @@ private fun MushafPdfPager(
                     svgPages = svgPages,
                     pdfManager = pdfManager,
                     pdfReady = pdfState is MushafState.Ready,
+                    highQuality = highQuality,
                     pageIndex = pageIndex,
                     baseScale = baseScale,
                     nightMode = nightMode,
@@ -542,7 +555,8 @@ private fun MushafPdfPager(
         ) {
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                shadowElevation = 6.dp
+                shadowElevation = 6.dp,
+                modifier = Modifier.onSizeChanged { topBarPx = it.height }
             ) {
                 Row(
                     modifier = Modifier
@@ -570,7 +584,9 @@ private fun MushafPdfPager(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
                 shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                 shadowElevation = 10.dp,
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().testTag("mushaf_bottom_menu")
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .onSizeChanged { bottomBarPx = it.height }
+                    .testTag("mushaf_bottom_menu")
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp).navigationBarsPadding()) {
                     // شريط الاستماع
@@ -1125,6 +1141,35 @@ private fun MushafPdfPager(
                     }
                     HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
                     HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
+                    Text("جودة الصفحات", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(false to "عادية", true to "عالية").forEach { (on, label) ->
+                            val sel = highQuality == on
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (sel) EmeraldPrimary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                border = if (sel) androidx.compose.foundation.BorderStroke(1.5.dp, EmeraldPrimary) else null,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { com.example.data.more.PageQualityPrefs.set(context, on) }
+                                    .testTag(if (on) "mushaf_quality_high" else "mushaf_quality_normal")
+                            ) {
+                                Text(
+                                    label,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (sel) EmeraldPrimary else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        "الصفحات متجهة، فالجودة العالية مش بتنزّل حجم أكبر — بس الخط بيبقى أنضف لما تكبّر.",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text("الوضع الليلي")
                         Switch(
@@ -1206,19 +1251,25 @@ private fun MushafPdfPage(
     svgPages: com.example.data.mushaf.MadinahSvgPages,
     pdfManager: com.example.data.mushaf.MushafPdfManager,
     pdfReady: Boolean,
+    highQuality: Boolean,
     pageIndex: Int,
     baseScale: Float,
     nightMode: Boolean,
     onTap: () -> Unit
 ) {
+    val screenWidthPx = with(androidx.compose.ui.platform.LocalDensity.current) {
+        androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.roundToPx()
+    }
+    // الجودة العالية بترسم الصفحة بضعف عرض الشاشة وبعدين تتصغّر — خط أنضف من غير أي تحميل زيادة
+    val renderWidth = if (highQuality) (screenWidthPx * 2).coerceAtMost(2400) else screenWidthPx
     var attempt by remember { mutableStateOf(0) }
     var failed by remember { mutableStateOf(false) }
     // لو المصحف الكامل على الجهاز بنقرا منه على طول (شغل أوفلاين). لو لأ، بنجيب الصفحة من النت.
-    val bitmap by produceState<Bitmap?>(initialValue = null, pageIndex, attempt, pdfReady) {
+    val bitmap by produceState<Bitmap?>(initialValue = null, pageIndex, attempt, pdfReady, renderWidth) {
         failed = false
         value = withContext(Dispatchers.IO) {
-            if (pdfReady) pdfManager.renderPage(pageIndex + 1, 1100) ?: svgPages.render(pageIndex + 1, 1400)
-            else svgPages.render(pageIndex + 1, 1400)
+            if (pdfReady) pdfManager.renderPage(pageIndex + 1, renderWidth) ?: svgPages.render(pageIndex + 1, renderWidth)
+            else svgPages.render(pageIndex + 1, renderWidth)
         }
         if (value == null) failed = true
         // حمّل الصفحتين التاليتين مسبقًا ليكون التقليب سريعًا (بس لو مفيش ملف كامل)
@@ -1259,7 +1310,7 @@ private fun MushafPdfPage(
                     }
                 } else Modifier
             ),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.TopCenter
     ) {
         val bmp = bitmap
         if (bmp != null) {
@@ -1279,7 +1330,7 @@ private fun MushafPdfPage(
                         translationX = offset.x,
                         translationY = offset.y
                     ),
-                contentScale = androidx.compose.ui.layout.ContentScale.Fit
+                contentScale = androidx.compose.ui.layout.ContentScale.FillWidth
             )
         } else if (failed) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
