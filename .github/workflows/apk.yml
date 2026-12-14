@@ -41,7 +41,7 @@ jobs:
           for p in 092 093 094 095 096; do
             curl -fsSL --max-time 30 "https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/$p.svg" -o "/tmp/madinah/$p.svg"
           done
-      - name: Capture page 93 using the 359 app source
+      - name: Capture page 94 with the toolbar shown and hidden
         run: gradle :app:testPublicDebugUnitTest --tests com.example.GreetingScreenshotTest.mushaf_screenshot --no-daemon --no-configuration-cache -Proborazzi.test.record=true
       - uses: actions/upload-artifact@v4
         if: always()

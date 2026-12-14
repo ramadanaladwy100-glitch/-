@@ -17,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.LayoutDirection
@@ -155,14 +157,19 @@ class GreetingScreenshotTest {
       val name = "%03d.svg".format(java.util.Locale.ROOT, page)
       java.io.File("/tmp/madinah/$name").copyTo(java.io.File(app.filesDir, "madinah_svg/$name"), overwrite = true)
     }
-    app.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE).edit().putInt("last_page", 93).putBoolean("download_prompt_seen", true).apply()
+    app.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE).edit().putInt("last_page", 94).putBoolean("download_prompt_seen", true).apply()
     val manager = com.example.data.mushaf.MushafPdfManager(app)
     composeTestRule.setContent { MyApplicationTheme {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { com.example.ui.components.MushafPdfViewer(manager) } }
     } }
     composeTestRule.waitForIdle()
     Thread.sleep(3000)
-    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-359-page93.png")
+    composeTestRule.onNodeWithTag("mushaf_bottom_menu").assertExists()
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-359-page94-toolbar-shown.png")
+    composeTestRule.onRoot().performTouchInput { click(center) }
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("mushaf_bottom_menu").assertDoesNotExist()
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-359-page94-toolbar-hidden.png")
   }
   @Config(sdk = [28])
   @Test fun mushaf_bookmark_ribbon_moves_to_the_new_page() {
