@@ -532,7 +532,9 @@ fun PrayerSettingsScreen(
                                         ) {
                                             Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                             Text(
-                                                text = "الموقع الحالي المعتمد: ${settings.cityArabic} (${String.format("%.4f", settings.latitude)}, ${String.format("%.4f", settings.longitude)})",
+                                                text = if (settings.cityArabic == "موقعك الحالي" || settings.cityArabic.isBlank())
+                                                    "موقعك الحالي معروف بالإحداثيات بس — اختار مدينتك من تحت عشان الاسم يظهر في كارت المواقيت"
+                                                else "الموقع الحالي المعتمد: ${settings.cityArabic} (${String.format("%.4f", settings.latitude)}, ${String.format("%.4f", settings.longitude)})",
                                                 style = MaterialTheme.typography.bodySmall.copy(
                                                     fontWeight = FontWeight.Medium,
                                                     color = MaterialTheme.colorScheme.primary

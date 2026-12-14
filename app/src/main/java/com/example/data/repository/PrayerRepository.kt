@@ -142,7 +142,8 @@ class PrayerRepository(private val dao: TarteeliDao) {
                 val gregorianFormatted = gregorianFormat.format(Date())
 
                 val locationLabel = if (settings.isAutoLocation) {
-                    "${settings.cityArabic} (الموقع التلقائي)"
+                    if (settings.cityArabic.isBlank() || settings.cityArabic == "موقعك الحالي") "موقعك الحالي (تلقائي)"
+                    else "${settings.cityArabic} (تلقائي)"
                 } else {
                     "${settings.cityArabic}، ${settings.countryArabic}"
                 }
@@ -466,20 +467,28 @@ class PrayerRepository(private val dao: TarteeliDao) {
                 val lng = bestLocation.longitude
 
                 // Reverse Geocoding to get City & Country
-                var cityArabic = "موقعي الحالي"
+                var cityArabic = "موقعك الحالي"
                 var countryArabic = ""
                 var cityEnglish = "Current Location"
                 var countryEnglish = ""
 
                 try {
+                    // جوجل بترجع فاضي أول مرة كتير، فبنجرب مرتين وبناخد أول حقل فيه اسم مدينة
                     val geocoder = Geocoder(context, Locale("ar"))
-                    val addresses = geocoder.getFromLocation(lat, lng, 1)
-                    if (!addresses.isNullOrEmpty()) {
-                        val addr = addresses[0]
-                        val locality = addr.locality ?: addr.subAdminArea ?: addr.adminArea
+                    var addr: android.location.Address? = null
+                    for (attempt in 1..2) {
+                        val addresses = try { geocoder.getFromLocation(lat, lng, 1) } catch (_: Exception) { null }
+                        if (!addresses.isNullOrEmpty()) { addr = addresses[0]; break }
+                        if (attempt == 1) try { Thread.sleep(250) } catch (_: Exception) {}
+                    }
+                    if (addr != null) {
+                        val locality = addr.locality
+                            ?: addr.subAdminArea
+                            ?: addr.adminArea
+                            ?: addr.subLocality
                         val country = addr.countryName
-                        if (locality != null) cityArabic = locality
-                        if (country != null) countryArabic = country
+                        if (!locality.isNullOrBlank()) cityArabic = locality
+                        if (!country.isNullOrBlank()) countryArabic = country
                     }
 
                     val geocoderEn = Geocoder(context, Locale.US)

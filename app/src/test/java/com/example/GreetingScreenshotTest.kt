@@ -105,6 +105,25 @@ class GreetingScreenshotTest {
     } }
     composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/adhan.png")
   }
+  /** كل المؤذنين لازم يظهروا في القائمة، وفيهم «أذان المسجد النبوي» (المدينة) */
+  @Test fun adhan_voice_list_has_every_voice() {
+    val app = ApplicationProvider.getApplicationContext<Application>()
+    com.example.data.notifications.NotificationPrefs.setVoice(app, "egypt")
+    val vm = TarteeliViewModel(app)
+    composeTestRule.setContent { MyApplicationTheme {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { Surface { AdhanScreen(vm) } }
+    } }
+    composeTestRule.waitForIdle()
+    try {
+      composeTestRule.onNode(androidx.compose.ui.test.hasScrollAction())
+        .performScrollToNode(androidx.compose.ui.test.hasTestTag("voice_row_madinah"))
+    } catch (_: Throwable) { }
+    composeTestRule.onNodeWithTag("voice_row_madinah").assertExists()
+    composeTestRule.onNodeWithTag("voice_row_makkah").assertExists()
+    composeTestRule.onNodeWithTag("voice_row_alimulla").assertExists()
+    composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/adhan-voices.png")
+  }
+
   @Test fun adhan_per_prayer_screenshot() {
     val app = ApplicationProvider.getApplicationContext<Application>()
     com.example.data.notifications.NotificationPrefs.setVoice(app, "egypt")
