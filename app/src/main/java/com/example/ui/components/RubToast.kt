@@ -33,7 +33,8 @@ import kotlinx.coroutines.delay
 
 /**
  * مربع أسود صغير بيظهر ثانية عند أول ما القراية توصل لبداية ربع أو حزب أو جزء.
- * الربع مرسوم ككسر حقيقي (بسط فوق، خط، مقام تحت) وجنبه رقم الحزب. الأرقام إنجليزي.
+ * الربع مرسوم ككسر حقيقي (بسط فوق، خط، مقام تحت) وجنبه اسم الربع بنفس لفظ الشريط
+ * اللي تحت الصفحة (QuranRub.quarterNameAtPage). الأرقام إنجليزي.
  */
 @Composable
 fun RubBoundaryToast(
@@ -69,6 +70,8 @@ fun RubBoundaryToast(
         val m = shown ?: mark ?: return@AnimatedVisibility
         val pos = (m.quarter - 1) % 4 // 0 = بداية حزب، 1 ربع، 2 نصف، 3 ثلاثة أرباع
         val juzStart = pos == 0 && m.hizb % 2 == 1
+        val fraction = quarterFraction(pos)
+        val quarterName = remember(page) { QuranRub.quarterNameAtPage(page) }
 
         Row(
             modifier = Modifier
@@ -78,12 +81,12 @@ fun RubBoundaryToast(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (pos != 0) {
-                FractionBadge(numerator = pos, denominator = 4)
+            if (fraction != null) {
+                FractionBadge(numerator = fraction.first, denominator = fraction.second)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = if (juzStart) "الجزء ${m.juz}" else "الحزب ${m.hizb}",
+                    text = if (juzStart) "الجزء ${m.juz}" else quarterName,
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
@@ -99,6 +102,17 @@ fun RubBoundaryToast(
             }
         }
     }
+}
+
+/**
+ * كسر الربع بأبسط صورة زي المطبوع: الربع 1/4، النص 1/2، التلات أرباع 3/4.
+ * بداية الحزب/الجزء من غير كسر (null).
+ */
+internal fun quarterFraction(pos: Int): Pair<Int, Int>? = when (pos) {
+    1 -> 1 to 4
+    2 -> 1 to 2
+    3 -> 3 to 4
+    else -> null
 }
 
 /** كسر حقيقي: البسط فوق الخط والمقام تحته. */
