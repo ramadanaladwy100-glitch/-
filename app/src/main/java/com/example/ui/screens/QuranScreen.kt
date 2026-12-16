@@ -66,6 +66,13 @@ fun QuranScreen(
         showDedication = false
     }
 
+    // الشاشة تفضل صاحية طول ما قارئ المصحف مفتوح، وترجع طبيعية أول ما يخرج
+    val keepOnView = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(keepOnView) {
+        keepOnView.keepScreenOn = true
+        onDispose { keepOnView.keepScreenOn = false }
+    }
+
     // Text-mode read-aloud (per-ayah) + current-verse highlight
     val context = LocalContext.current
     val mushafPrefs = remember { context.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE) }

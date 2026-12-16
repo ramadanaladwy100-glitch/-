@@ -53,7 +53,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -272,6 +276,21 @@ private fun MushafPdfPager(
     }
 
     var uiVisible by remember { mutableStateOf(true) }
+    // الشريط السفلي ما يغطيش آخر سطور الصفحة: بنقيس ارتفاع الشريطين
+    // وبنحجز مساحتهم من مساحة الصفحة، فالصفحة بتتحجم في النص بدل ما تتغطى.
+    var topBarPx by remember { mutableStateOf(0) }
+    var bottomBarPx by remember { mutableStateOf(0) }
+    val density = LocalDensity.current
+    val topInset by animateDpAsState(
+        targetValue = if (uiVisible) with(density) { topBarPx.toDp() } else 0.dp,
+        animationSpec = tween(180),
+        label = "mushafTopInset"
+    )
+    val bottomInset by animateDpAsState(
+        targetValue = if (uiVisible) with(density) { bottomBarPx.toDp() } else 0.dp,
+        animationSpec = tween(180),
+        label = "mushafBottomInset"
+    )
     // أول مرة يفتح المصحف ومفيش ملف كامل: نسأله ينزّله (مرة واحدة بس، والباقي من «المزيد»)
     var showDownloadPrompt by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -508,7 +527,7 @@ private fun MushafPdfPager(
     Box(modifier = Modifier.fillMaxSize()) {
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().padding(top = topInset, bottom = bottomInset),
             beyondViewportPageCount = 1
         ) { pageIndex ->
             Box(Modifier.fillMaxSize()) {
@@ -537,7 +556,7 @@ private fun MushafPdfPager(
         // الشريط العلوي: سورة، جزء، صفحة فقط
         androidx.compose.animation.AnimatedVisibility(
             visible = uiVisible,
-            modifier = Modifier.align(Alignment.TopCenter)
+            modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { topBarPx = it.height }
         ) {
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
@@ -570,6 +589,7 @@ private fun MushafPdfPager(
                 shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                 shadowElevation = 10.dp,
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .onSizeChanged { bottomBarPx = it.height }
                     .testTag("mushaf_bottom_menu")
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp).navigationBarsPadding()) {
