@@ -73,7 +73,7 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoreHubScreen(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit, onOpenAssistant: () -> Unit = {}) {
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().testTag("more_hub")) {
         TopAppBar(
             title = { Text("المزيد", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)) },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)

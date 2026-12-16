@@ -156,8 +156,28 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private val secondaryTabs = setOf(AppNavTab.HADITH, AppNavTab.AUDIO, AppNavTab.STATS)
+    private var secondaryTabParent = AppNavTab.MORE
+
     fun setTab(tab: AppNavTab) {
+        val old = _currentTab.value
+        if (tab in secondaryTabs && old !in secondaryTabs) secondaryTabParent = old
         _currentTab.value = tab
+    }
+
+    /** System Back follows the section's parent; leaving the app is Android's job at Home. */
+    fun goBackInApp() {
+        when {
+            _isPrayerSettingsOpen.value -> closePrayerSettings()
+            _isQiblaOpen.value -> closeQibla()
+            _isAsmaOpen.value -> closeAsma()
+            _currentTab.value == AppNavTab.MORE && _moreDestination.value != null -> openMore(null)
+            _currentTab.value in secondaryTabs -> _currentTab.value = secondaryTabParent
+            _currentTab.value != AppNavTab.HOME -> {
+                if (_currentTab.value == AppNavTab.QURAN) consumeMushafJump()
+                _currentTab.value = AppNavTab.HOME
+            }
+        }
     }
 
     fun openPrayerSettings() {

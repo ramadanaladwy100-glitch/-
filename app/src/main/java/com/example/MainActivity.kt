@@ -164,18 +164,16 @@ fun TarteeliMainApp(
         } catch (_: Exception) {}
     }
 
+    BackHandler(enabled = isPrayerSettingsOpen || isQiblaOpen || isAsmaOpen || currentTab != AppNavTab.HOME) {
+        viewModel.goBackInApp()
+    }
+
     if (isPrayerSettingsOpen) {
-        BackHandler {
-            viewModel.closePrayerSettings()
-        }
         PrayerSettingsScreen(
             viewModel = viewModel,
             onNavigateBack = { viewModel.closePrayerSettings() }
         )
     } else if (isQiblaOpen) {
-        BackHandler {
-            viewModel.closeQibla()
-        }
         QiblaCompassScreen(
             latitude = prayerSettings.latitude,
             longitude = prayerSettings.longitude,
@@ -183,14 +181,8 @@ fun TarteeliMainApp(
             onClose = { viewModel.closeQibla() }
         )
     } else if (isAsmaOpen) {
-        BackHandler {
-            viewModel.closeAsma()
-        }
         AsmaUlHusnaScreen(onClose = { viewModel.closeAsma() })
     } else {
-        if (currentTab in listOf(AppNavTab.HADITH, AppNavTab.AUDIO, AppNavTab.STATS)) {
-            BackHandler { viewModel.setTab(AppNavTab.MORE) }
-        }
         Scaffold(
             bottomBar = {
                 Column(
@@ -216,7 +208,7 @@ fun TarteeliMainApp(
                             val isSelected = currentTab == tab || (tab == AppNavTab.MORE && currentTab in listOf(AppNavTab.HADITH, AppNavTab.AUDIO, AppNavTab.STATS))
                             NavigationBarItem(
                                 selected = isSelected,
-                                onClick = { viewModel.setTab(tab) },
+                                onClick = { if (tab == AppNavTab.MORE) viewModel.openMore(null) else viewModel.setTab(tab) },
                                 icon = {
                                     Icon(
                                         imageVector = when (tab) {
@@ -288,11 +280,11 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
     // الشاشة دي موجودة في النسخة الشخصية بس؛ في النسخة العامة AssistantHost فاضي
     var assistantOpen by remember { mutableStateOf(false) }
     if (assistantOpen) {
+        BackHandler { assistantOpen = false }
         AssistantHost(onBack = { assistantOpen = false })
         return
     }
     val current = sub?.let { n -> MoreSub.entries.firstOrNull { it.name == n } }
-    if (current != null) BackHandler { viewModel.openMore(null) }
     when (current) {
         null -> MoreHubScreen(
             viewModel = viewModel,

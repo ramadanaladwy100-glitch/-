@@ -37,6 +37,7 @@ fun QisasScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var selected by remember { mutableStateOf<Qissa?>(null) }
     val current = selected
     if (current != null) {
+        androidx.activity.compose.BackHandler { selected = null }
         QissaDetailScreen(qissa = current, onBack = { selected = null })
     } else {
         QisasListScreen(onBack = onBack, onOpen = { selected = it })

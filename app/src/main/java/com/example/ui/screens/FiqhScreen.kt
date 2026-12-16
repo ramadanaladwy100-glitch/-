@@ -46,6 +46,7 @@ fun FiqhScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
     val chapter = openChapter
     if (chapter != null) {
+        androidx.activity.compose.BackHandler { openChapter = null }
         FiqhChapterDetail(
             chapter = chapter,
             saved = saved,
