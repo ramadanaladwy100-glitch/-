@@ -643,6 +643,13 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
             com.example.data.audio.AyahReciters.FROM_APP_ID[it.id] == folder
         }?.id
 
+    fun originalSurahStream(folder: String, surahNumber: Int): String? {
+        val id = reciterIdForAyahFolder(folder) ?: return null
+        if (surahNumber !in 1..114 || id !in khatmaDownloads.sizes) return null
+        val reciter = audioRepo.recitersList.firstOrNull { it.id == id } ?: return null
+        return reciter.serverUrl + String.format(java.util.Locale.ROOT, "%03d.mp3", surahNumber)
+    }
+
     /** ملف السورة المحمّل على الجهاز (لو موجود) */
     fun downloadedSurahPath(folder: String, surahNumber: Int): String? {
         val id = reciterIdForAyahFolder(folder) ?: return null

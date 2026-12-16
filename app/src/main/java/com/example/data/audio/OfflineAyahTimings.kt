@@ -6,16 +6,26 @@ import java.io.InputStream
 import kotlin.math.abs
 
 /** Millisecond start positions for the original MP3Quran Hafs files used by Khatma Downloads. */
-internal class OfflineAyahTimings private constructor(private val records: Map<String, List<Recording>>) {
-    private data class Recording(val durationMs: Int, val fileBytes: Int, val starts: IntArray)
+internal data class AyahSegment(val startMs: Int, val endMs: Int)
 
-    fun startMs(reciterId: String, surah: Int, ayah: Int, fileBytes: Long, durationMs: Int): Int? {
+internal class OfflineAyahTimings private constructor(private val records: Map<String, List<Recording>>) {
+    private data class Recording(val durationMs: Int, val fileBytes: Int, val ranges: IntArray)
+
+    fun startMs(reciterId: String, surah: Int, ayah: Int, fileBytes: Long, durationMs: Int): Int? =
+        segment(reciterId, surah, ayah, fileBytes, durationMs)?.startMs
+
+    fun hasReciter(reciterId: String): Boolean = reciterId in records
+
+    // null fileBytes is reserved for the known original MP3Quran stream URL, not user files.
+    fun segment(reciterId: String, surah: Int, ayah: Int, fileBytes: Long?, durationMs: Int): AyahSegment? {
         val entry = records[reciterId]?.getOrNull(surah - 1) ?: return null
-        // Provider duration is rounded to seconds; avoid even an apparently close
-        // recording when the file size differs from the original audio download.
-        if (durationMs <= 0 || entry.fileBytes.toLong() != fileBytes ||
+        if (ayah !in 1..286 || durationMs <= 0 ||
+            (fileBytes != null && entry.fileBytes.toLong() != fileBytes) ||
             abs(durationMs.toLong() - entry.durationMs) > DURATION_TOLERANCE_MS) return null
-        return entry.starts.getOrNull(ayah - 1)?.takeIf { it in 0 until durationMs }
+        val offset = (ayah - 1) * 2
+        val start = entry.ranges.getOrNull(offset) ?: return null
+        val end = entry.ranges.getOrNull(offset + 1)?.coerceAtMost(durationMs) ?: return null
+        return if (start in 0 until end) AyahSegment(start, end) else null
     }
 
     companion object {
@@ -28,7 +38,7 @@ internal class OfflineAyahTimings private constructor(private val records: Map<S
         }
 
         internal fun read(stream: InputStream): OfflineAyahTimings = DataInputStream(stream.buffered()).use { data ->
-            check(data.readInt() == 0x5154494D && data.readInt() == 1)
+            check(data.readInt() == 0x5154494D && data.readInt() == 2)
             val count = data.readInt().also { check(it in 1..30) }
             OfflineAyahTimings(buildMap {
                 repeat(count) {
@@ -38,7 +48,7 @@ internal class OfflineAyahTimings private constructor(private val records: Map<S
                         val duration = data.readInt()
                         val bytes = data.readInt()
                         val length = data.readInt().also { check(it in 0..286) }
-                        Recording(duration, bytes, IntArray(length) { data.readInt() })
+                        Recording(duration, bytes, IntArray(length * 2) { data.readInt() })
                     })
                 }
             }).also { check(data.read() == -1) }

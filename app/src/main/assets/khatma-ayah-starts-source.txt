@@ -14,7 +14,7 @@ Recitations (Hafs, murattal, original audio):
 - hudhaifi: ali-hudhaifi/r1
 - ajmy: ahmad-ajmi/r1
 
-The index stores only millisecond starts, reference durations and original byte lengths.
+The index stores only millisecond starts and ends, reference durations and original byte lengths.
 When a verse is repeated, its first timestamp is used. No audio is included in this index.
 
 Measured final MP3 packet timestamps replace stale rounded duration metadata in

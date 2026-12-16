@@ -620,6 +620,7 @@ fun HifzScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
     var target by remember { mutableIntStateOf(MoreStore.hifzRepeatTarget(ctx)) }
     var tick by remember { mutableIntStateOf(0) }
     val surahs = viewModel.quranRepo.getSurahList()
+    androidx.activity.compose.BackHandler(enabled = step > 0) { step-- }
 
     if (step == 0) {
         SubScaffold("حفظ القرآن", onBack) {
@@ -800,45 +801,32 @@ fun HifzScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
     }
 
     // ---- خطوة الحفظ ----
-    val a = ayahs.getOrNull(ayahIdx)
+    val a = ayahs.firstOrNull { it.numberInSurah == ayahIdx + 1 }
     val done = MoreStore.hifzDone(ctx, surah).also { tick.let { _ -> } }
-    val localPath = viewModel.downloadedSurahPath(reciter, surah)
+    val dlStates by viewModel.surahDownloadStates.collectAsState()
+    val localPath = remember(reciter, surah, dlStates) { viewModel.downloadedSurahPath(reciter, surah) }
     val dlProgress = viewModel.surahDownloadProgress(reciter, surah)
     var listening by remember { mutableStateOf(false) }
-    var listenError by remember { mutableStateOf(false) }
-    var offlineRepeat by remember { mutableStateOf(false) }
-    var offlineStart by remember { mutableLongStateOf(0L) }
-    var offlineEnd by remember { mutableLongStateOf(0L) }
-    val playback by viewModel.playbackState.collectAsState()
+    var listenError by remember { mutableStateOf<String?>(null) }
+    val timedPlayer = remember { com.example.data.audio.AyahSegmentPlayer() }
     val repeatPlayer = remember(surah) {
         com.example.data.audio.PageAyahPlayer(
-            onAyah = { count = it + 1 },
-            onFinished = { listening = false },
-            onError = { listening = false; listenError = true },
+            onAyah = { count = it },
+            onFinished = { count = target; listening = false },
+            onError = { listening = false; listenError = "تعذر تحميل ملف الآية. تأكد من الإنترنت." },
             context = ctx,
             subtitle = "حفظ: ${sInfo.name}"
         )
     }
-    DisposableEffect(Unit) { onDispose { repeatPlayer.stop() } }
-    LaunchedEffect(ayahIdx) { repeatPlayer.stop(); listening = false; offlineRepeat = false }
-    // التكرار من الملف المحمّل: بنلفّ على نفس الآية من غير نت
-    LaunchedEffect(playback.currentPositionMs, playback.state, offlineRepeat, offlineEnd) {
-        if (!offlineRepeat || offlineEnd <= 0) return@LaunchedEffect
-        if (playback.state == com.example.data.model.PlayerState.PLAYING &&
-            playback.currentPositionMs >= offlineEnd - 200
-        ) {
-            val next = count + 1
-            if (next >= target) {
-                count = target
-                offlineRepeat = false
-                listening = false
-                viewModel.stopAudio()
-            } else {
-                count = next
-                viewModel.audioManager.seekTo(offlineStart)
-            }
-        }
+    fun stopListening() {
+        timedPlayer.stop()
+        repeatPlayer.stop()
+        listening = false
     }
+    DisposableEffect(ayahIdx, reciter) {
+        onDispose { timedPlayer.stop(); repeatPlayer.stop() }
+    }
+    LaunchedEffect(ayahIdx, reciter) { listening = false; listenError = null }
     SubScaffold("حفظ: ${sInfo.name}", { step = 2 }) {
         Text("حفظت ${done.size} من ${ayahs.size} آية", fontSize = 13.sp)
         LinearProgressIndicator(
@@ -855,7 +843,7 @@ fun HifzScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                         fontSize = 26.sp,
                         lineHeight = 46.sp,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(vertical = 12.dp)
+                        modifier = Modifier.padding(vertical = 12.dp).testTag("hifz_full_ayah_text")
                     )
                     if (a.numberInSurah in done) {
                         Text("محفوظة", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
@@ -881,47 +869,29 @@ fun HifzScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
             }
             OutlinedButton(onClick = {
                 if (listening) {
-                    repeatPlayer.stop()
-                    offlineRepeat = false
-                    viewModel.stopAudio()
-                    listening = false
+                    stopListening()
                 } else {
                     viewModel.stopAudio()
                     listening = true
-                    listenError = false
+                    listenError = null
                     count = 0
-                    if (localPath != null) {
-                        // السورة محمّلة على الجهاز: بنشغّل من الملف مباشرة، بدون نت
-                        try {
-                            val retr = android.media.MediaMetadataRetriever()
-                            retr.setDataSource(localPath)
-                            val dur = retr.extractMetadata(
-                                android.media.MediaMetadataRetriever.METADATA_KEY_DURATION
-                            )?.toLongOrNull() ?: 0L
-                            retr.release()
-                            if (dur > 0) {
-                                val total = ayahs.sumOf { it.text.length }.coerceAtLeast(1)
-                                val before = ayahs.take(ayahIdx).sumOf { it.text.length }
-                                offlineStart = dur * before / total
-                                offlineEnd = dur * (before + a.text.length) / total
-                                offlineRepeat = true
-                                viewModel.audioManager.playFile(
-                                    localPath,
-                                    "حفظ: ${sInfo.name}",
-                                    "الآية ${a.numberInSurah} — من الملف المحمّل بدون نت",
-                                    offlineStart
-                                )
-                            } else {
-                                listening = false
-                                listenError = true
-                            }
-                        } catch (_: Exception) {
+                    val id = viewModel.reciterIdForAyahFolder(reciter)
+                    val original = localPath ?: viewModel.originalSurahStream(reciter, a.surahNumber)
+                    if (original != null) {
+                        val originalBytes = localPath?.let { java.io.File(it).length() }
+                        timedPlayer.start(original, target, lookup = { duration ->
+                            id?.let { com.example.data.audio.OfflineAyahTimings.get(ctx)
+                                .segment(it, a.surahNumber, a.numberInSurah, originalBytes, duration) }
+                        }, onLoop = { count = it }, onFinished = { listening = false }, onError = { timing ->
                             listening = false
-                            listenError = true
-                        }
+                            listenError = when {
+                                timing -> "توقيت الآية مش متاح للتسجيل ده؛ مش هنشغّل جزء غلط منها."
+                                localPath != null -> "تعذر تشغيل ملف السورة المحمّل."
+                                else -> "تعذر تشغيل التلاوة. تأكد من الإنترنت."
+                            }
+                        })
                     } else {
-                        offlineRepeat = false
-                        repeatPlayer.start(reciter, List(target) { surah to a.numberInSurah })
+                        repeatPlayer.start(reciter, List(target) { a.surahNumber to a.numberInSurah })
                     }
                 }
             }, modifier = Modifier.fillMaxWidth().testTag("hifz_listen_btn")) {
@@ -929,7 +899,7 @@ fun HifzScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
             }
             Text(
                 when {
-                    listenError -> "تعذر الصوت. تأكد من الإنترنت."
+                    listenError != null -> listenError.orEmpty()
                     localPath != null -> "بيشتغل من السورة المحمّلة على تليفونك، بدون إنترنت."
                     dlProgress != null -> "بيتنزّل ${(dlProgress * 100).toInt()}%..."
                     else -> "التكرار الصوتي بقارئك المختار، ويحتاج إنترنت. حمّل السورة عشان تشتغل بدون نت."
@@ -945,6 +915,7 @@ fun HifzScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
             }
             Button(
                 onClick = { count++ },
+                enabled = !listening,
                 modifier = Modifier.fillMaxWidth().height(56.dp).testTag("hifz_repeat_btn")
             ) {
                 Text("كررت الآية: $count / $target", fontSize = 16.sp)
