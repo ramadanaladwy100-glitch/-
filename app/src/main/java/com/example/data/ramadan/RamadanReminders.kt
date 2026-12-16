@@ -1,6 +1,5 @@
 package com.example.data.ramadan
 
-import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -10,6 +9,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.R
+import com.example.data.notifications.SystemAlarm
 import com.example.data.local.TarteeliDatabase
 import com.example.data.repository.PrayerRepository
 import kotlinx.coroutines.runBlocking
@@ -37,7 +37,7 @@ object RamadanPrefs {
 /**
  * تنبيه قبل الإفطار وتنبيه قبل السحور، كل واحد بمدة يختارها المستخدم.
  * المواعيد بتتحسب من نفس حساب الإمساكية (مغرب اليوم للإفطار، وإمساك اليوم للسحور)،
- * والمنبه بيتظبط بـ setAlarmClock عشان يشتغل في وضع النوم العميق، وبعد ما يشتغل
+ * والمنبه بيتظبط مع السماح بالتنفيذ أثناء الخمول، وبعد ما يشتغل
  * بيتظبط لليوم اللي بعده.
  */
 object RamadanReminders {
@@ -72,22 +72,12 @@ object RamadanReminders {
         )
     }
 
+    fun alarmKey(iftar: Boolean) = if (iftar) "ramadan_iftar" else "ramadan_suhoor"
+
     private fun schedule(c: Context, iftar: Boolean, at: Long?) {
-        val am = c.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val p = pi(c, iftar)
-        if (at == null) {
-            am.cancel(p)
-            return
-        }
-        try {
-            val show = PendingIntent.getActivity(
-                c, (if (iftar) REQ_IFTAR else REQ_SUHOOR) + 100,
-                c.packageManager.getLaunchIntentForPackage(c.packageName),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), p)
-        } catch (_: Exception) {
-        }
+        val key = alarmKey(iftar)
+        if (at == null) SystemAlarm.cancel(c, key, pi(c, iftar))
+        else SystemAlarm.arm(c, key, at, pi(c, iftar))
     }
 
     /** أول موعد تنبيه جاي (اليوم أو في أيام رمضان الجاية). */

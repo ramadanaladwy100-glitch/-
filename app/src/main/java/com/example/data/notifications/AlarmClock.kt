@@ -1,6 +1,15 @@
 package com.example.data.notifications
 
 import android.content.Context
+import android.content.Intent
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import com.example.MainActivity
+import com.example.R
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -24,6 +33,7 @@ object AlarmClock {
     const val K_SALAWAT = "salawat"
     fun remKey(kind: String) = "rem_$kind"
     fun adhanKey(idx: Int) = "adhan_$idx"
+    fun prayerKey(req: Int) = if (req in 100..104) adhanKey(req - 100) else "prayer_$req"
 
     private val LABELS = mapOf(
         "rem_azkar_morning" to "أذكار الصباح",
@@ -36,7 +46,14 @@ object AlarmClock {
         "adhan_1" to "أذان الظهر",
         "adhan_2" to "أذان العصر",
         "adhan_3" to "أذان المغرب",
-        "adhan_4" to "أذان العشاء"
+        "adhan_4" to "أذان العشاء",
+        "prayer_105" to "أذكار الصباح بعد الفجر",
+        "prayer_106" to "أذكار المساء بعد العصر",
+        "ramadan_iftar" to "تنبيه الإفطار",
+        "ramadan_suhoor" to "تنبيه السحور",
+        "adhan_test" to "اختبار الأذان",
+        "iqama_test" to "اختبار الإقامة",
+        "salawat_test" to "اختبار الصلاة على النبي"
     )
 
     val ALL_KEYS: List<String> = listOf(
@@ -44,7 +61,15 @@ object AlarmClock {
         "adhan_0", "adhan_1", "adhan_2", "adhan_3", "adhan_4"
     )
 
-    fun label(key: String) = LABELS[key] ?: key
+    fun label(key: String): String {
+        val req = key.removePrefix("prayer_").toIntOrNull() ?: -1
+        val prayers = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+        return LABELS[key] ?: when (req) {
+            in 107..111 -> "تنبيه قبل ${prayers[req - 107]}"
+            in 112..116 -> "إقامة ${prayers[req - 112]}"
+            else -> "تنبيه"
+        }
+    }
 
     private fun p(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -68,7 +93,22 @@ object AlarmClock {
         if (d.contains("f_$key")) d.getLong("f_$key", 0L) else null
     } catch (_: Exception) { null }
 
+    /** Reject a stale queued broadcast after an alarm was replaced, or report one delivered too late. */
+    @Synchronized
+    fun acceptFire(c: Context, key: String, now: Long = System.currentTimeMillis()): Boolean {
+        val at = get(c, key) ?: return true // Legacy PendingIntent from a build before this alarm was tracked.
+        if (now < at - FIRE_TOLERANCE_MS) return false
+        if (now >= at + GRACE_MS) {
+            noteMiss(c, key, replacing = true)
+            return false
+        }
+        if ((firedAt(c, key) ?: 0L) >= at - FIRE_TOLERANCE_MS) return false
+        markFired(c, key)
+        return true
+    }
+
     /** التنبيه وصل فعلاً: نسجّل الوقت ونشيل أي سجل فوات لنفس الموعد. */
+    @Synchronized
     fun markFired(c: Context, key: String) {
         try {
             val at = get(c, key)
@@ -94,18 +134,50 @@ object AlarmClock {
     }
 
     /** يسجّل الفوات مرة واحدة لكل موعد، بدون تكرار. */
-    fun noteMiss(c: Context, key: String) {
+    @Synchronized
+    fun noteMiss(c: Context, key: String, replacing: Boolean = false) {
         try {
-            if (!isMissed(c, key)) return
             val at = get(c, key) ?: return
+            val now = System.currentTimeMillis()
+            if (!isMissed(c, key, now) && !(replacing && at <= now && (firedAt(c, key) ?: 0L) < at - FIRE_TOLERANCE_MS)) return
             val d = p(c)
             val old = d.getString(KEY_LOG, "") ?: ""
             val token = missToken(key, at)
             if (old.split('\n').any { it.startsWith(token) }) return
-            val line = "$token${System.currentTimeMillis()}"
+            val line = "$token$now"
             val lines = (listOf(line) + old.split('\n').filter { it.isNotBlank() }).take(MAX_LOG)
             d.edit().putString(KEY_LOG, lines.joinToString("\n")).apply()
+            publishMisses(c)
         } catch (_: Exception) {}
+    }
+
+    private const val MISSES_CHANNEL = "missed_reminders_v1"
+    private const val MISSES_NOTIFICATION = 8200
+
+    /** Retry after notification access is granted. No sound, no late Adhan playback. */
+    @Synchronized
+    fun publishMisses(c: Context) {
+        val recent = misses(c)
+        if (recent.isEmpty()) return
+        val newest = recent.first()
+        val token = missToken(newest.key, newest.scheduledAt)
+        val prefs = p(c)
+        if (prefs.getString("last_posted_miss", null) == token) return
+        val nm = c.getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(MISSES_CHANNEL, "التنبيهات الفايتة", NotificationManager.IMPORTANCE_LOW))
+        if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) return
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(MISSES_CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return
+        val open = PendingIntent.getActivity(c, MISSES_NOTIFICATION, Intent(c, MainActivity::class.java).putExtra("open_tab", "ADHAN"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val body = recent.joinToString("\n") { "${it.label} • ${stamp(it.scheduledAt)}" }
+        val notification = NotificationCompat.Builder(c, MISSES_CHANNEL)
+            .setSmallIcon(R.mipmap.ic_launcher).setContentTitle("تنبيه فات: ${newest.label}")
+            .setContentText("كان المفروض ${stamp(newest.scheduledAt)}")
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setSilent(true)
+            .setContentIntent(open).setAutoCancel(true).build()
+        try {
+            nm.notify(MISSES_NOTIFICATION, notification)
+            prefs.edit().putString("last_posted_miss", token).apply()
+        } catch (_: SecurityException) { /* Keep it in history for retry if permission is granted. */ }
     }
 
     data class MissLine(val key: String, val label: String, val scheduledAt: Long, val detectedAt: Long)

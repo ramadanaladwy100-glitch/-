@@ -1,6 +1,5 @@
 package com.example.data.notifications
 
-import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -216,37 +215,14 @@ object SalawatScheduler {
     }
 
     /** هل النظام سامح للمنبهات الدقيقة؟ (أندرويد ١٢+، ومن أندرويد ١٤ مرفوض افتراضيًا) */
-    fun exactAlarmsAllowed(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < 31) return true
-        return try {
-            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            am.canScheduleExactAlarms()
-        } catch (_: Exception) {
-            false
-        }
-    }
+    fun exactAlarmsAllowed(context: Context): Boolean = SystemAlarm.exactAllowed(context)
 
-    private fun set(context: Context, at: Long, pi: PendingIntent) {
-        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        try {
-            // setAlarmClock: exact, fires in Doze, no SCHEDULE_EXACT_ALARM needed (same as the adhan)
-            val show = PendingIntent.getActivity(
-                context, 302, Intent(context, com.example.MainActivity::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi)
-            SalawatDiag.record(context, "api", "منبه دقيق (alarm clock)")
-        } catch (e: Exception) {
-            SalawatDiag.record(context, "api", "alarm clock مرفوض: ${e.javaClass.simpleName}")
-            try {
-                if (exactAlarmsAllowed(context)) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-                    SalawatDiag.record(context, "api", "منبه دقيق (بديل)")
-                } else {
-                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-                    SalawatDiag.record(context, "api", "منبه غير دقيق! إذن المنبهات الدقيقة ناقص")
-                }
-            } catch (_: Exception) {}
+    private fun set(context: Context, at: Long, pi: PendingIntent, test: Boolean = false) {
+        val key = if (test) "salawat_test" else AlarmClock.K_SALAWAT
+        if (SystemAlarm.arm(context, key, at, pi, tracked = !test)) {
+            SalawatDiag.record(context, "api", if (exactAlarmsAllowed(context)) "منبه دقيق" else "منبه غير دقيق؛ الإذن ناقص")
+        } else {
+            SalawatDiag.record(context, "api", "تعذّرت جدولة التنبيه")
         }
     }
 
@@ -256,8 +232,7 @@ object SalawatScheduler {
     }
 
     fun cancel(context: Context) {
-        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        am.cancel(pending(context))
+        SystemAlarm.cancel(context, AlarmClock.K_SALAWAT, pending(context))
     }
 
     /**
@@ -268,7 +243,6 @@ object SalawatScheduler {
     fun reschedule(context: Context, force: Boolean = false) {
         if (!SalawatPrefs.isEnabled(context)) {
             cancel(context)
-            AlarmClock.clear(context, AlarmClock.K_SALAWAT)
             SalawatPrefs.clearNextAt(context)
             return
         }
@@ -277,30 +251,16 @@ object SalawatScheduler {
         var at = SalawatPrefs.nextAt(context)
         if (force || at <= 0L) {
             at = nextTrigger(context, now)
-            cancel(context)
-            AlarmClock.clear(context, AlarmClock.K_SALAWAT)
             store(context, at)
         } else if (at <= now) {
-            // مرّ الموعد: لو وصل فعلًا الـreceiver كان خدّم الموعد التالي، فالوصول هنا معناه إنه ماوصلش
-            if (AlarmClock.get(context, AlarmClock.K_SALAWAT) != at) AlarmClock.set(context, AlarmClock.K_SALAWAT, at)
-            AlarmClock.noteMiss(context, AlarmClock.K_SALAWAT)
-            val within = now < at + AlarmClock.GRACE_MS && AlarmClock.firedAt(context, AlarmClock.K_SALAWAT)?.let { it >= at - 90_000L } != true
-            if (within) {
-                // لسه في مهلة النظام: نسيب المنبه يشتغل (موعد فات = يشتغل فورًا)
-                set(context, at, pending(context)); return
-            }
             at = nextAfter(context, at, now)
-            cancel(context)
             store(context, at)
-        } else {
-            if (AlarmClock.get(context, AlarmClock.K_SALAWAT) != at) AlarmClock.set(context, AlarmClock.K_SALAWAT, at)
         }
         set(context, at, pending(context))
     }
 
     private fun store(context: Context, at: Long) {
         SalawatPrefs.setNextAt(context, at)
-        AlarmClock.set(context, AlarmClock.K_SALAWAT, at)
         SalawatDiag.record(context, "next", java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(at)))
     }
 
@@ -310,7 +270,6 @@ object SalawatScheduler {
         val now = System.currentTimeMillis()
         val base = SalawatPrefs.nextAt(context).takeIf { it > 0L } ?: now
         val at = nextAfter(context, base, now)
-        cancel(context)
         store(context, at)
         set(context, at, pending(context))
     }
@@ -326,6 +285,6 @@ object SalawatScheduler {
 
     fun scheduleTest(context: Context, seconds: Int = 8) {
         ensureChannels(context)
-        set(context, System.currentTimeMillis() + seconds * 1000L, pending(context, true))
+        set(context, System.currentTimeMillis() + seconds * 1000L, pending(context, true), test = true)
     }
 }

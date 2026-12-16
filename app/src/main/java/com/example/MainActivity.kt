@@ -1,5 +1,8 @@
 package com.example
 
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -55,6 +58,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // On returning from Settings, reconcile local alarms and retry the missed summary.
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            com.example.data.notifications.BootReceiver.rearmLocal(applicationContext)
+        }
         // كل مرة التطبيق يرجع للمقدمة (الفاصل ٦ ساعات جوه shouldCheck)
         try { viewModel.checkForUpdate() } catch (_: Exception) {}
     }
@@ -62,9 +69,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         com.example.data.notifications.CrashLog.install(applicationContext)
         super.onCreate(savedInstanceState)
-        try { com.example.data.notifications.SalawatScheduler.reschedule(this) } catch (_: Exception) {}
-        try { com.example.data.more.ReminderScheduler.rescheduleAll(this) } catch (_: Exception) {}
-        try { com.example.data.ramadan.RamadanReminders.reschedule(this) } catch (_: Exception) {}
         com.example.data.quran.QuranSurahTextProvider.init(this)
         com.example.data.more.FontPrefs.load(this)
         com.example.data.more.CardBackgroundPrefs.load(this)

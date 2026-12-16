@@ -8,6 +8,7 @@ import android.content.Intent
 class RamadanReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val iftar = intent.action != RamadanReminders.ACTION_SUHOOR
+        com.example.data.notifications.AlarmClock.markFired(context, RamadanReminders.alarmKey(iftar))
         RamadanReminders.show(context, iftar)
         RamadanReminders.reschedule(context)
     }

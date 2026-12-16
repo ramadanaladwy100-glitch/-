@@ -1,6 +1,5 @@
 package com.example.data.more
 
-import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -12,6 +11,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.R
 import com.example.data.notifications.AlarmClock
+import com.example.data.notifications.SystemAlarm
 import java.util.Calendar
 
 object ReminderScheduler {
@@ -47,30 +47,14 @@ object ReminderScheduler {
         return cal.timeInMillis
     }
 
-    private fun setAlarm(c: Context, at: Long, pi: PendingIntent) {
-        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        try {
-            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        } catch (_: Exception) {
-            try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) } catch (_: Exception) {}
-        }
-    }
-
     fun rescheduleAll(c: Context) {
-        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         ensureChannel(c)
         for (k in KINDS) {
-            am.cancel(pending(c, k))
             val key = AlarmClock.remKey(k)
-            // لو الموعد المخزّن عدّى ومشتغلش: نسجّله فايت قبل ما نكمّل للموعد التالي (مش نمسحه بصمت)
-            AlarmClock.noteMiss(c, key)
             if (MoreStore.remEnabled(c, k)) {
-                val at = nextAt(c, k)
-                setAlarm(c, at, pending(c, k))
-                AlarmClock.set(c, key, at)
+                SystemAlarm.arm(c, key, nextAt(c, k), pending(c, k))
             } else {
-                AlarmClock.clear(c, key)
+                SystemAlarm.cancel(c, key, pending(c, k))
             }
         }
     }
@@ -113,8 +97,7 @@ object ReminderScheduler {
 class MoreReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val kind = intent.getStringExtra(ReminderScheduler.EXTRA_KIND) ?: return
-        AlarmClock.markFired(context, AlarmClock.remKey(kind))
-        if (MoreStore.remEnabled(context, kind)) {
+        if (MoreStore.remEnabled(context, kind) && AlarmClock.acceptFire(context, AlarmClock.remKey(kind))) {
             when (kind) {
                 MoreStore.K_WIRD -> ReminderScheduler.notify(context, 421, "وردك اليومي", "لا تنسَ وردك من القرآن اليوم، ولو صفحة واحدة.")
                 MoreStore.K_MORNING -> ReminderScheduler.notify(context, 424, "أذكار الصباح", "أصبحنا وأصبح الملك لله. اقرأ أذكار الصباح الآن.", "AZKAR")

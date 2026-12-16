@@ -21,10 +21,15 @@ class AdhanReceiver : BroadcastReceiver() {
         if (kind == "adhan") FsDiag.record(context, "receiver", "وصل")
 
         if (kind == "adhan" && req in 100..104 && !NotificationPrefs.prayerEnabled(context, req - 100)) return
-        if (kind == "adhan" && req in 100..104) AlarmClock.markFired(context, AlarmClock.adhanKey(req - 100))
+
         val preTest = kind == "pre" && intent.getBooleanExtra("pre_test", false)
         val preIdx = if (preTest) intent.getIntExtra("pre_idx", 1) else req - AdhanNotificationScheduler.REQ_PRE_BASE
         if (kind == "pre" && !preTest && (!NotificationPrefs.prayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE) || !NotificationPrefs.prePrayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE))) return
+        if (!preTest && !intent.getBooleanExtra("iqama_test", false) && req in 100..116 &&
+            !AlarmClock.acceptFire(context, AlarmClock.prayerKey(req))) {
+            rescheduleAsync(context)
+            return
+        }
         if (kind == "iqama") {
             val i = req - AdhanNotificationScheduler.REQ_IQAMA_BASE
             IqamaDiag.record(context, "receiver", "fired idx=$i prayer=${NotificationPrefs.prayerEnabled(context, i)} iqama=${NotificationPrefs.iqamaEnabled(context, i)}")
@@ -135,7 +140,7 @@ class AdhanReceiver : BroadcastReceiver() {
                 }
             }
         if (foregroundAudio) builder.setSilent(true)
-        if (fullScreenPi != null) builder.setFullScreenIntent(fullScreenPi, true)
+        if (fullScreenPi != null && FullScreenAdhan.canUse(context)) builder.setFullScreenIntent(fullScreenPi, true)
         val notif = builder.build()
 
         if (kind == "pre" && NotificationPrefs.preVoiceEnabled(context)) {

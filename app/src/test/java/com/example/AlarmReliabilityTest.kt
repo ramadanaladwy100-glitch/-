@@ -1,0 +1,103 @@
+package com.example
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.Application
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.more.MoreStore
+import com.example.data.more.ReminderScheduler
+import com.example.data.notifications.AlarmClock
+import com.example.data.notifications.BootReceiver
+import com.example.data.notifications.SystemAlarm
+import com.example.ui.components.AlarmAccessCard
+import com.example.ui.theme.MyApplicationTheme
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowAlarmManager
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class AlarmReliabilityTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    private val app: Application get() = ApplicationProvider.getApplicationContext()
+    private val alarm: AlarmManager get() = app.getSystemService(AlarmManager::class.java)
+    private val key get() = AlarmClock.remKey(MoreStore.K_MORNING)
+    private fun operation(): PendingIntent = PendingIntent.getBroadcast(app, 919, Intent("test.tarteeli.ALARM").setPackage(app.packageName), PendingIntent.FLAG_IMMUTABLE)
+
+    @Test fun overdue_replaced_once_and_reported_even_inside_grace() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val old = System.currentTimeMillis() - 30_000
+        AlarmClock.set(app, key, old)
+        MoreStore.setRemEnabled(app, MoreStore.K_MORNING, true)
+        ReminderScheduler.rescheduleAll(app)
+        ReminderScheduler.rescheduleAll(app)
+        assertEquals(listOf(old), AlarmClock.misses(app).filter { it.key == key }.map { it.scheduledAt })
+        assertTrue(AlarmClock.get(app, key)!! > old)
+        assertTrue(app.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == 8200 })
+    }
+
+    @Test fun denied_permission_is_explicit_inexact_fallback_then_exact_on_grant() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        val whenDue = System.currentTimeMillis() + 30_000
+        val show = PendingIntent.getActivity(app, 1029, Intent(app, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val pi = operation()
+        assertTrue(SystemAlarm.arm(app, key, whenDue, pi, show))
+        assertNotNull(SystemAlarm.issues(app)[key])
+        assertNull(alarm.nextAlarmClock)
+        assertTrue(shadowOf(alarm).scheduledAlarms.single().isAllowWhileIdle)
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        assertTrue(SystemAlarm.arm(app, key, whenDue, pi, show))
+        assertNull(SystemAlarm.issues(app)[key])
+        assertEquals(whenDue, alarm.nextAlarmClock.triggerTime)
+        assertEquals(1, shadowOf(alarm).scheduledAlarms.size)
+    }
+
+    @Test fun boot_reinstalls_local_alarm_after_system_queue_is_cleared() {
+        assertTrue(BootReceiver.handles(Intent.ACTION_BOOT_COMPLETED))
+        assertTrue(BootReceiver.handles(Intent.ACTION_TIME_CHANGED))
+        assertTrue(BootReceiver.handles(Intent.ACTION_TIMEZONE_CHANGED))
+        assertTrue(BootReceiver.handles(AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED))
+        assertFalse(BootReceiver.handles("invalid"))
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        MoreStore.setRemEnabled(app, MoreStore.K_MORNING, true)
+        ReminderScheduler.rescheduleAll(app)
+        val scheduled = shadowOf(alarm).scheduledAlarms.single()
+        alarm.cancel(scheduled.operation)
+        assertTrue(shadowOf(alarm).scheduledAlarms.isEmpty())
+        BootReceiver.rearmLocal(app)
+        assertTrue(shadowOf(alarm).scheduledAlarms.any { it.operation == scheduled.operation })
+    }
+
+    @Test fun late_receiver_does_not_play_outdated_alarm() {
+        val old = System.currentTimeMillis() - 600_000
+        AlarmClock.set(app, key, old)
+        assertFalse(AlarmClock.acceptFire(app, key))
+        assertEquals(old, AlarmClock.misses(app).first().scheduledAt)
+    }
+
+    @Test fun alarm_permission_screen() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        System.setProperty("roborazzi.test.record", "true")
+        java.io.File("build/visual").mkdirs()
+        compose.setContent { MyApplicationTheme { AlarmAccessCard() } }
+        compose.onNodeWithTag("exact_alarm_btn").assertExists()
+        compose.onNodeWithTag("battery_exemption_btn").assertExists()
+        compose.onRoot().captureRoboImage(filePath = "build/visual/alarm-access-denied.png")
+    }
+}

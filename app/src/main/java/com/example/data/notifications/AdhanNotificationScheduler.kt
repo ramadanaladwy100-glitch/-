@@ -151,7 +151,8 @@ object AdhanNotificationScheduler {
         title: String,
         body: String,
         clock: String = "",
-        prayer: String = ""
+        prayer: String = "",
+        testIqama: Boolean = false
     ): PendingIntent {
         val intent = Intent(context, AdhanReceiver::class.java).apply {
             action = ACTION_ALARM
@@ -161,9 +162,10 @@ object AdhanNotificationScheduler {
             putExtra(EXTRA_REQ, reqCode)
             putExtra(EXTRA_CLOCK, clock)
             putExtra(EXTRA_PRAYER, prayer)
+            putExtra("iqama_test", testIqama)
         }
         return PendingIntent.getBroadcast(
-            context, reqCode, intent,
+            context, if (testIqama) 299 else reqCode, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
@@ -191,31 +193,12 @@ object AdhanNotificationScheduler {
     }
 
     /** هل النظام سامح للمنبهات الدقيقة؟ (مهم لوقت الأذان بالظبط) */
-    fun exactAlarmsAllowed(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < 31) return true
-        return try {
-            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            am.canScheduleExactAlarms()
-        } catch (_: Exception) {
-            false
-        }
-    }
+    fun exactAlarmsAllowed(context: Context): Boolean = SystemAlarm.exactAllowed(context)
 
-    private fun scheduleExact(context: Context, triggerAt: Long, pi: PendingIntent) {
-        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        try {
-            // setAlarmClock is exact, fires in Doze, and does not require SCHEDULE_EXACT_ALARM
-            am.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAt, showIntent(context)), pi)
-        } catch (e: Exception) {
-            try {
-                if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
-                } else {
-                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
-                }
-            } catch (_: Exception) {
-            }
-        }
+    private fun scheduleExact(context: Context, triggerAt: Long, pi: PendingIntent, req: Int = 199) {
+        val critical = req in 100..104 || req == 199
+        val key = if (req == 199) "adhan_test" else AlarmClock.prayerKey(req)
+        SystemAlarm.arm(context, key, triggerAt, pi, if (critical) showIntent(context) else null, tracked = req != 199)
     }
 
     /** جدولة تنبيه تجريبي بعد [secondsFromNow] ثانية حتى يتأكد المستخدم أن الأذان يعمل */
@@ -259,11 +242,9 @@ object AdhanNotificationScheduler {
         val names = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
         val triggerAt = System.currentTimeMillis() + secondsFromNow * 1000L
         IqamaDiag.record(context, "receiver", "test scheduled in ${secondsFromNow}s for ${names[idx]}")
-        scheduleExact(
-            context,
-            triggerAt,
-            alarmPendingIntent(context, REQ_IQAMA_BASE + idx, "iqama", "إقامة صلاة ${names[idx]}", "حيّ على الصلاة، حيّ على الفلاح")
-        )
+        SystemAlarm.arm(context, "iqama_test", triggerAt,
+            alarmPendingIntent(context, REQ_IQAMA_BASE + idx, "iqama", "إقامة صلاة ${names[idx]}", "حيّ على الصلاة، حيّ على الفلاح", testIqama = true),
+            tracked = false)
     }
 
     /** تجربة الأذان بعد [secondsFromNow] ثانية بنفس مسار المنبه الحقيقي، عشان تقدر تقفل الشاشة قبلها. */
@@ -311,11 +292,14 @@ object AdhanNotificationScheduler {
         )
     }
 
+    private fun cancel(context: Context, req: Int) {
+        val identity = Intent(context, AdhanReceiver::class.java).setAction(ACTION_ALARM)
+        val pending = PendingIntent.getBroadcast(context, req, identity, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+        SystemAlarm.cancel(context, AlarmClock.prayerKey(req), pending)
+    }
+
     fun cancelAll(context: Context) {
-        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        for (req in 100..116) {
-            am.cancel(alarmPendingIntent(context, req, "x", "", ""))
-        }
+        for (req in 100..116) cancel(context, req)
     }
 
     private val MORNING_TEXTS = listOf(
@@ -333,15 +317,14 @@ object AdhanNotificationScheduler {
 
     fun scheduleAll(context: Context, times: PrayerTimesData, adhanEnabled: Boolean, azkarEnabled: Boolean) {
         ensureChannels(context)
-        cancelAll(context)
-        for (i in 0..4) { AlarmClock.noteMiss(context, AlarmClock.adhanKey(i)); AlarmClock.clear(context, AlarmClock.adhanKey(i)) }
+        val armed = mutableSetOf<Int>()
 
         if (adhanEnabled) {
             val prayers = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
             prayers.forEachIndexed { idx, p ->
                 if (!NotificationPrefs.prayerEnabled(context, idx)) return@forEachIndexed
                 val at = nextOccurrence(p.hour24, p.minute)
-                AlarmClock.set(context, AlarmClock.adhanKey(idx), at)
+                armed += 100 + idx
                 scheduleExact(
                     context,
                     at,
@@ -351,7 +334,7 @@ object AdhanNotificationScheduler {
                         "حيّ على الصلاة، حيّ على الفلاح",
                         clock = clockOf(p.hour24, p.minute),
                         prayer = p.nameArabic
-                    )
+                    ), 100 + idx
                 )
             }
         }
@@ -361,10 +344,11 @@ object AdhanNotificationScheduler {
             prayers.forEachIndexed { idx, p ->
                 if (!NotificationPrefs.prayerEnabled(context, idx) || !NotificationPrefs.prePrayerEnabled(context, idx)) return@forEachIndexed
                 val preMin = NotificationPrefs.preMinutes(context, idx)
+                armed += REQ_PRE_BASE + idx
                 scheduleExact(
                     context,
                     nextOccurrence(p.hour24, p.minute, -preMin),
-                    alarmPendingIntent(context, REQ_PRE_BASE + idx, "pre", "صلاة ${p.nameArabic} بعد قليل", "باقي $preMin دقيقة على أذان ${p.nameArabic}. استعد للصلاة.")
+                    alarmPendingIntent(context, REQ_PRE_BASE + idx, "pre", "صلاة ${p.nameArabic} بعد قليل", "باقي $preMin دقيقة على أذان ${p.nameArabic}. استعد للصلاة."), REQ_PRE_BASE + idx
                 )
             }
         }
@@ -374,26 +358,30 @@ object AdhanNotificationScheduler {
             prayers.forEachIndexed { idx, p ->
                 if (!NotificationPrefs.prayerEnabled(context, idx) || !NotificationPrefs.iqamaEnabled(context, idx)) return@forEachIndexed
                 if (context.resources.getIdentifier("iqama_makkah", "raw", context.packageName) == 0) return@forEachIndexed
+                armed += REQ_IQAMA_BASE + idx
                 scheduleExact(
                     context,
                     nextOccurrence(p.hour24, p.minute, NotificationPrefs.iqamaDelay(context)),
-                    alarmPendingIntent(context, REQ_IQAMA_BASE + idx, "iqama", "إقامة صلاة ${p.nameArabic}", "حيّ على الصلاة، حيّ على الفلاح")
+                    alarmPendingIntent(context, REQ_IQAMA_BASE + idx, "iqama", "إقامة صلاة ${p.nameArabic}", "حيّ على الصلاة، حيّ على الفلاح"), REQ_IQAMA_BASE + idx
                 )
             }
         }
 
         if (azkarEnabled) {
+            armed += listOf(105, 106)
             // أذكار الصباح بعد الفجر بقليل، وأذكار المساء بعد العصر بقليل
             scheduleExact(
                 context,
                 nextOccurrence(times.fajr.hour24, times.fajr.minute, 25),
-                alarmPendingIntent(context, 105, "azkar", "أذكار الصباح", MORNING_TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % MORNING_TEXTS.size])
+                alarmPendingIntent(context, 105, "azkar", "أذكار الصباح", MORNING_TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % MORNING_TEXTS.size]), 105
             )
             scheduleExact(
                 context,
                 nextOccurrence(times.asr.hour24, times.asr.minute, 25),
-                alarmPendingIntent(context, 106, "azkar", "أذكار المساء", EVENING_TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % EVENING_TEXTS.size])
+                alarmPendingIntent(context, 106, "azkar", "أذكار المساء", EVENING_TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % EVENING_TEXTS.size]), 106
             )
         }
+        // Replace active alarms in place; cancel only reminders that were disabled.
+        for (req in 100..116) if (req !in armed) cancel(context, req)
     }
 }

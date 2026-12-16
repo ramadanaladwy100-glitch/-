@@ -1,0 +1,93 @@
+package com.example.ui.components
+
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.data.notifications.AlarmClock
+import com.example.data.notifications.SystemAlarm
+
+@Composable
+fun AlarmAccessCard(modifier: Modifier = Modifier) {
+    val c = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val prefs = remember(c) { c.getSharedPreferences("tarteeli_alarm_access_ui", Context.MODE_PRIVATE) }
+    val errors = remember(c) { c.getSharedPreferences(SystemAlarm.PREFS, Context.MODE_PRIVATE) }
+    val power = remember(c) { c.getSystemService(PowerManager::class.java) }
+    val pkg = Uri.fromParts("package", c.packageName, null)
+    var exact by remember(c) { mutableStateOf(SystemAlarm.exactAllowed(c)) }
+    var battery by remember(c) { mutableStateOf(power.isIgnoringBatteryOptimizations(c.packageName)) }
+    var notifications by remember(c) { mutableStateOf(NotificationManagerCompat.from(c).areNotificationsEnabled()) }
+    var issues by remember(c) { mutableStateOf(SystemAlarm.issues(c)) }
+    var settingsError by remember { mutableStateOf(false) }
+    DisposableEffect(lifecycle, c) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                exact = SystemAlarm.exactAllowed(c)
+                battery = power.isIgnoringBatteryOptimizations(c.packageName)
+                notifications = NotificationManagerCompat.from(c).areNotificationsEnabled()
+                issues = SystemAlarm.issues(c)
+            }
+        }
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> issues = SystemAlarm.issues(c) }
+        lifecycle.addObserver(observer)
+        errors.registerOnSharedPreferenceChangeListener(listener)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            errors.unregisterOnSharedPreferenceChangeListener(listener)
+        }
+    }
+    fun launch(intent: Intent): Boolean = runCatching { c.startActivity(intent) }.isSuccess
+    if (exact && battery && notifications && issues.isEmpty()) return
+    Surface(modifier.fillMaxWidth().testTag("alarm_access_card"), shape = MaterialTheme.shapes.medium, tonalElevation = 2.dp) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("إعدادات تشغيل التنبيهات", fontWeight = FontWeight.Bold)
+            if (Build.VERSION.SDK_INT >= 31 && !exact) {
+                Text("إذن المنبهات الدقيقة مقفول. الأذان والأذكار ممكن يتأخروا لحد ما تسمح لترتيلي من إعدادات المنبهات والتذكيرات.")
+                OutlinedButton(onClick = {
+                    settingsError = !launch(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg))
+                }, modifier = Modifier.testTag("exact_alarm_btn")) { Text("السماح بالمنبهات الدقيقة") }
+            }
+            if (!battery) {
+                Text("ترتيلي مش مستثنى من توفير البطارية. لو جهازك بيأخّر التنبيهات وإنت قافل الشاشة، جرّب السماح للتطبيق بالعمل في الخلفية.")
+                OutlinedButton(onClick = {
+                    val requested = prefs.getBoolean("battery_requested", false)
+                    val opened = !requested && launch(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg))
+                    if (opened) prefs.edit().putBoolean("battery_requested", true).apply()
+                    settingsError = !opened && !launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                }, modifier = Modifier.testTag("battery_exemption_btn")) { Text("إعدادات توفير البطارية") }
+            }
+            if (!notifications) {
+                Text("إشعارات ترتيلي مقفولة؛ التنبيهات الفايتة هتفضل في السجل، لكن مش هتظهر كإشعارات.")
+                OutlinedButton(onClick = {
+                    settingsError = !launch(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName))
+                }) { Text("فتح إعدادات الإشعارات") }
+            }
+            issues.filterValues { !it.contains("ممكن يتأخر") }.forEach { (key, error) ->
+                Text("${AlarmClock.label(key)}: $error", color = MaterialTheme.colorScheme.error)
+            }
+            if (settingsError) Text("تعذّر فتح الإعدادات. افتح إعدادات تطبيق ترتيلي من موبايلك.", color = MaterialTheme.colorScheme.error)
+        }
+    }
+}

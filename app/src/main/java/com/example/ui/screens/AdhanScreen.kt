@@ -87,6 +87,8 @@ fun AdhanScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp)
         ) {
+            item { com.example.ui.components.AlarmAccessCard() }
+
             // Today's prayer times with per-prayer on/off
             item {
                 Text(
@@ -377,14 +379,6 @@ fun AdhanScreen(
 
             // Instant adhan test + battery exemption
             item {
-                val powerManager = context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
-                var batteryIgnored by remember {
-                    mutableStateOf(powerManager.isIgnoringBatteryOptimizations(context.packageName))
-                }
-                var exactAlarmsOk by remember {
-                    mutableStateOf(com.example.data.notifications.AdhanNotificationScheduler.exactAlarmsAllowed(context))
-                }
-
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
@@ -630,67 +624,6 @@ fun AdhanScreen(
                             Text("اختبار الأذان الآن", color = Color.White)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        if (!exactAlarmsOk) {
-                            OutlinedButton(
-                                onClick = {
-                                    try {
-                                        context.startActivity(
-                                            android.content.Intent(
-                                                android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                                android.net.Uri.parse("package:${context.packageName}")
-                                            )
-                                        )
-                                    } catch (_: Exception) {
-                                    }
-                                    exactAlarmsOk = com.example.data.notifications.AdhanNotificationScheduler.exactAlarmsAllowed(context)
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("exact_alarm_btn")
-                            ) {
-                                Text("اسمح بالمنبهات الدقيقة (مهم جدًا لوقت الأذان)", color = MaterialTheme.colorScheme.primary)
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
-                        if (!batteryIgnored) {
-                            OutlinedButton(
-                                onClick = {
-                                    try {
-                                        context.startActivity(
-                                            android.content.Intent(
-                                                android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                                                android.net.Uri.parse("package:${context.packageName}")
-                                            )
-                                        )
-                                        batteryIgnored = true
-                                    } catch (_: Exception) {
-                                        try {
-                                            context.startActivity(
-                                                android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                                            )
-                                        } catch (_: Exception) {
-                                        }
-                                    }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("battery_exemption_btn")
-                            ) {
-                                Text("السماح للتطبيق بالعمل في الخلفية (مهم لاشتغال الأذان)", color = MaterialTheme.colorScheme.primary)
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                "بعض الأجهزة توقف التنبيهات لتوفير البطارية. اضغط الزر واختر «السماح» حتى يصلك الأذان في وقته.",
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            Text(
-                                "✓ التطبيق مستثنى من توفير البطارية، سيصلك الأذان في وقته إن شاء الله.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             "رفع صوت الإشعارات والسماح بالتنبيهات ضروري. بعض الأجهزة قد تقصر مدة صوت الإشعار.",
