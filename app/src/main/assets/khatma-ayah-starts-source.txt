@@ -1,0 +1,21 @@
+Ayah timing source: MP3Quran, API v4, reviewed 2026-12-16.
+https://docs.mp3quran.net/sync-with-timings.md
+
+Recitations (Hafs, murattal, original audio):
+- hussary: mahmoud-husary/r1
+- afasy: mishary-alafasy/r1
+- minshawi_murattal: muhammad-minshawi/r1
+- abdulbasit_murattal: abdulbasit-abdulsamad/r3
+
+- sudais: abdulrahman-sudais/r1
+- shuraim: saud-shuraim/r1
+- muaiqly: maher-muaiqly/r1
+- ghamdi: saad-ghamdi/r1
+- hudhaifi: ali-hudhaifi/r1
+- ajmy: ahmad-ajmi/r1
+
+The index stores only millisecond starts, reference durations and original byte lengths.
+When a verse is repeated, its first timestamp is used. No audio is included in this index.
+
+Measured final MP3 packet timestamps replace stale rounded duration metadata in
+sudais 58/109 and muaiqly 14/76/94/95. The original audio URLs are unchanged.

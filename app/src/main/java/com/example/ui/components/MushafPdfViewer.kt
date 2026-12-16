@@ -363,10 +363,15 @@ private fun MushafPdfPager(
     val playingPageState = rememberUpdatedState(playingPage)
     val currentPageState = rememberUpdatedState(currentPage)
     val reciterState = rememberUpdatedState(ayahReciter)
+    val savedAudioState = rememberUpdatedState(localSurahPath)
+    var localAudioError by remember { mutableStateOf<String?>(null) }
+    val reciterIdByFolder = remember { com.example.data.audio.AyahReciters.FROM_APP_ID.entries.associate { (id, folder) -> folder to id } }
     val playerHolder = remember { arrayOfNulls<com.example.data.audio.PageAyahPlayer>(1) }
 
     // ---- تشغيل السورة المحمّلة كاملة من الجهاز (بدون نت) ----
     var localPlaying by remember { mutableStateOf(false) }
+    var localPreparing by remember { mutableStateOf(false) }
+    var localAyah by remember { mutableStateOf<Int?>(null) }
     var localInForeground by remember { mutableStateOf(false) }
     var localTitle by remember { mutableStateOf("") }
     val localPlayer = remember { arrayOfNulls<android.media.MediaPlayer>(1) }
@@ -375,6 +380,8 @@ private fun MushafPdfPager(
         try { localPlayer[0]?.release() } catch (_: Exception) {}
         localPlayer[0] = null
         localPlaying = false
+        localPreparing = false
+        localAyah = null
         if (localInForeground) {
             localInForeground = false
             com.example.data.audio.PlaybackService.stop(context)
@@ -395,70 +402,96 @@ private fun MushafPdfPager(
         } catch (_: Exception) {
         }
     }
-    /**
-     * تشغيل ملف السورة المحمّل من الآية المختارة.
-     * ملف السورة كامل من غير علامات لكل آية، فبنقدّر مكان الآية بنسبة طول نصّها
-     * من إجمالي نص السورة. تقدير مش دقيق ١٠٠٪، بيقرب منه.
-     */
-    fun playLocal(path: String, surahNumber: Int, page: Int, fromIndex: Int) {
-        // لو فيه تلاوة أو إذاعة شغّالة في اللاعب العام، نقفلها الأول
+    /** Play the original recording from disk; do not guess or fall back to the network. */
+    fun playLocal(path: String, surahNumber: Int, ayahNumber: Int? = null) {
         try { com.example.data.audio.AppAudioManager.current?.stop() } catch (_: Exception) {}
+        playerHolder[0]?.stop()
+        isReading = false
         stopLocal()
+        val folder = reciterState.value
+        val file = File(path)
+        localAudioError = null
+        localAyah = ayahNumber
+        fun unavailable() {
+            stopLocal()
+            localAudioError = "مش متاح نحدد بداية الآية في التسجيل المحمّل ده. تقدر تشغّل السورة من أولها بدون نت."
+        }
         try {
             val mp = android.media.MediaPlayer()
             localPlayer[0] = mp
-            mp.setAudioAttributes(
-                android.media.AudioAttributes.Builder()
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                    .build()
-            )
-            mp.setDataSource(path)
-            mp.setOnCompletionListener { stopLocal() }
-            mp.setOnErrorListener { _, _, _ -> stopLocal(); true }
-            mp.prepare()
-            if (fromIndex > 0) {
+            localPreparing = true
+            fun begin(player: android.media.MediaPlayer) {
+                if (localPlayer[0] !== player || !localPreparing) return
                 try {
-                    val pageAyahs = com.example.data.quran.QuranSurahTextProvider.getPage(page).ayahs
-                    val target = pageAyahs.getOrNull(fromIndex)?.numberInSurah ?: 1
-                    val all = com.example.data.quran.QuranSurahTextProvider.getAyahsForSurah(surahNumber)
-                    val idx = all.indexOfFirst { it.numberInSurah == target }.coerceAtLeast(0)
-                    val total = all.sumOf { it.text.length }.coerceAtLeast(1)
-                    val before = all.take(idx).sumOf { it.text.length }
-                    val ms = (mp.duration.toLong() * before / total).toInt()
-                    if (ms > 0) mp.seekTo(ms)
-                } catch (_: Exception) {}
+                    player.start()
+                    localPreparing = false
+                    localPlaying = true
+                    val name = QuranDataProvider.surahList.firstOrNull { it.number == surahNumber }?.name.orEmpty()
+                    localTitle = "سورة $name"
+                    localInForeground = true
+                    com.example.data.audio.PlaybackService.start(
+                        context = context, title = localTitle, subtitle = "استماع من الجهاز بدون نت", playing = true,
+                        toggle = { toggleLocal() }, stop = { stopLocal() }
+                    )
+                } catch (_: Exception) {
+                    stopLocal()
+                    localAudioError = "تعذّر تشغيل ملف السورة المحمّل."
+                }
             }
-            mp.start()
-            localPlaying = true
-            // الخدمة بتخلّي الصوت كمّل بعد الخروج من التطبيق أو قفل الشاشة
-            localTitle = "سورة ${surahNameForPage(page)}"
-            localInForeground = true
-            com.example.data.audio.PlaybackService.start(
-                context = context,
-                title = localTitle,
-                subtitle = "استماع من الجهاز بدون نت",
-                playing = true,
-                toggle = { toggleLocal() },
-                stop = { stopLocal() }
-            )
+            mp.setAudioAttributes(android.media.AudioAttributes.Builder()
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                .setUsage(android.media.AudioAttributes.USAGE_MEDIA).build())
+            mp.setDataSource(path)
+            mp.setOnCompletionListener { if (localPlayer[0] === it) stopLocal() }
+            mp.setOnErrorListener { player, _, _ ->
+                if (localPlayer[0] === player) {
+                    stopLocal()
+                    localAudioError = "تعذّر تشغيل ملف السورة المحمّل."
+                }
+                true
+            }
+            mp.setOnSeekCompleteListener { begin(it) }
+            mp.setOnPreparedListener { player ->
+                if (localPlayer[0] !== player) return@setOnPreparedListener
+                if (ayahNumber == null) {
+                    begin(player)
+                } else {
+                    val start = runCatching {
+                        val id = reciterIdByFolder[folder] ?: return@runCatching null
+                        com.example.data.audio.OfflineAyahTimings.get(context)
+                            .startMs(id, surahNumber, ayahNumber, file.length(), player.duration)
+                    }.getOrNull()
+                    if (start == null) unavailable()
+                    else if (start == 0) begin(player)
+                    else try {
+                        if (android.os.Build.VERSION.SDK_INT >= 26) player.seekTo(start.toLong(), android.media.MediaPlayer.SEEK_CLOSEST)
+                        else player.seekTo(start)
+                    } catch (_: Exception) { unavailable() }
+                }
+            }
+            mp.prepareAsync()
         } catch (_: Exception) {
             stopLocal()
+            localAudioError = "تعذّر تشغيل ملف السورة المحمّل."
         }
     }
     DisposableEffect(Unit) { onDispose { stopLocal() } }
 
     var showAyahPicker by remember { mutableStateOf(false) }
-    // الآية اللي المستخدم اختارها في الصفحة (زرار "ابدأ من آية")
-    var startAyah by remember { mutableStateOf(0) }
-    LaunchedEffect(currentPage) { startAyah = 0 }
-
-    fun startReadingPage(page: Int, from: Int = 0) {
+    fun startReadingPage(page: Int, from: Int = 0, exactAyah: Boolean = false) {
+        val ayahs = com.example.data.quran.QuranSurahTextProvider.getPage(page).ayahs
+        val selected = ayahs.getOrNull(from)
+        if (exactAyah && selected != null) {
+            val local = savedAudioState.value?.invoke(reciterState.value, selected.surahNumber)
+            if (local != null) {
+                playLocal(local, selected.surahNumber, selected.numberInSurah)
+                return
+            }
+        }
         // التلاوة آية بآية هي اللي تشتغل لوحدها
         try { com.example.data.audio.AppAudioManager.current?.stop() } catch (_: Exception) {}
         stopLocal()
         playingPage = page
-        val ayahs = com.example.data.quran.QuranSurahTextProvider.getPage(page).ayahs
         val items = ayahs.map { it.surahNumber to it.numberInSurah }
         readingTotal = items.size
         readingAyah = 0
@@ -604,12 +637,14 @@ private fun MushafPdfPager(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = {
-                                if (!isReading) startReadingPage(currentPage)
+                                if (localInForeground) toggleLocal()
+                                else if (localPreparing) stopLocal()
+                                else if (!isReading) startReadingPage(currentPage)
                                 else if (readingPaused) { playerHolder[0]?.resume(); readingPaused = false }
                                 else { playerHolder[0]?.pause(); readingPaused = true }
                             }, modifier = Modifier.testTag("mushaf_listen_btn")) {
                                 Icon(
-                                    if (isReading && !readingPaused) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    if (localPlaying || (isReading && !readingPaused)) Icons.Default.Pause else Icons.Default.PlayArrow,
                                     contentDescription = "استمع للصفحة",
                                     tint = MaterialTheme.colorScheme.primary
                                 )
@@ -644,18 +679,16 @@ private fun MushafPdfPager(
                             val savedPath = localSurahPath?.invoke(ayahReciter, surahNo)
                             val dlProgress = downloadProgress?.invoke(ayahReciter, surahNo)
                             when {
-                                savedPath != null -> IconButton(
+                                localInForeground || localPreparing || savedPath != null -> IconButton(
                                     onClick = {
-                                        if (localPlaying) stopLocal() else {
-                                            playerHolder[0]?.stop(); isReading = false
-                                            playLocal(savedPath, surahNo, currentPage, startAyah)
-                                        }
+                                        if (localInForeground || localPreparing) stopLocal()
+                                        else savedPath?.let { playLocal(it, surahNo) }
                                     },
                                     modifier = Modifier.testTag("mushaf_play_downloaded")
                                 ) {
                                     Icon(
-                                        if (localPlaying) Icons.Default.Stop else Icons.Default.PlayCircle,
-                                        contentDescription = if (startAyah > 0) "تشغيل السورة المحمّلة بدون نت من الآية المختارة" else "تشغيل السورة المحمّلة بدون نت",
+                                        if (localInForeground || localPreparing) Icons.Default.Stop else Icons.Default.PlayCircle,
+                                        contentDescription = if (localInForeground || localPreparing) "إيقاف تشغيل السورة المحمّلة" else "تشغيل السورة المحمّلة من أولها بدون نت",
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -678,6 +711,17 @@ private fun MushafPdfPager(
                                 }
                             }
                         }
+                    }
+                    if (localInForeground || localPreparing) {
+                        val ayah = localAyah
+                        Text(
+                            text = if (localPreparing) "جارٍ تجهيز التسجيل المحمّل…"
+                                else if (ayah != null) "تشغيل من الآية $ayah بدون نت"
+                                else "تشغيل السورة المحمّلة بدون نت",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 5.dp).testTag("mushaf_local_audio_status")
+                        )
                     }
                     HorizontalDivider(color = GoldAccent.copy(alpha = 0.35f))
                     val openTafsir = onOpenTafsir
@@ -734,6 +778,15 @@ private fun MushafPdfPager(
             }
         }
 
+        localAudioError?.let { message ->
+            AlertDialog(
+                onDismissRequest = { localAudioError = null },
+                title = { Text("التشغيل بدون نت") },
+                text = { Text(message, modifier = Modifier.testTag("mushaf_local_audio_error")) },
+                confirmButton = { TextButton(onClick = { localAudioError = null }) { Text("تمام") } }
+            )
+        }
+
         if (showAyahPicker) {
             val pageAyahs = com.example.data.quran.QuranSurahTextProvider.getPage(currentPage).ayahs
             AlertDialog(
@@ -748,10 +801,9 @@ private fun MushafPdfPager(
                             TextButton(
                                 onClick = {
                                     showAyahPicker = false
-                                    startAyah = i
-                                    startReadingPage(currentPage, i)
+                                    startReadingPage(currentPage, i, exactAyah = true)
                                 },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth().testTag("mushaf_ayah_${a.surahNumber}_${a.numberInSurah}")
                             ) {
                                 Text("${a.surahName} ${a.numberInSurah}: $preview ...", fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Start, modifier = Modifier.fillMaxWidth())
                             }

@@ -35,7 +35,8 @@ object AyahReciters {
         "muaiqly" to "MaherAlMuaiqly128kbps",
         "ajmy" to "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net",
         "ghamdi" to "Ghamadi_40kbps",
-        "qatami" to "Nasser_Alqatami_128kbps"
+        "qatami" to "Nasser_Alqatami_128kbps",
+        "hudhaifi" to "Hudhaify_128kbps"
     )
 
     fun nameOf(folder: String) = LIST.firstOrNull { it.first == folder }?.second ?: folder

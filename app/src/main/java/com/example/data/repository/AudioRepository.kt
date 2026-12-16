@@ -146,6 +146,14 @@ class AudioRepository(private val dao: TarteeliDao) {
             serverUrl = "https://server10.mp3quran.net/ajm/"
         ),
         Reciter(
+            id = "hudhaifi",
+            name = "الشيخ علي الحذيفي",
+            nationality = "المملكة العربية السعودية",
+            riwayah = "حفص عن عاصم",
+            isEgyptian = false,
+            serverUrl = "https://server9.mp3quran.net/hthfi/"
+        ),
+        Reciter(
             id = "qatami",
             name = "الشيخ ناصر القطامي",
             nationality = "المملكة العربية السعودية",
