@@ -66,6 +66,7 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     FIQH("الفقه الميسر", "أبواب عمدة الفقه بشرح مبسّط ومصطلحات", Icons.Default.Gavel),
     HAJJ("دليل الحج والعمرة", "خطوات المناسك ومتابعة إنجازك", Icons.Default.Mosque),
     QISAS("قصص الأنبياء والصحابة", "قصص الأنبياء وسير الصحابة بمصادرها", Icons.Default.AutoStories),
+    OUR_APPS("تطبيقاتنا", "تطبيقات تانية من نفس المطوّر", Icons.Default.Apps),
     GUIDE("دليل الاستخدام", "شرح مبسّط لكل قسم في التطبيق", Icons.Default.HelpOutline)
 }
 
@@ -112,7 +113,7 @@ private fun HubRow(title: String, subtitle: String, icon: ImageVector, onClick: 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SubScaffold(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun SubScaffold(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)) },

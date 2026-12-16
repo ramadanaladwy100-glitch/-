@@ -89,7 +89,8 @@ fun FeatureGrid(
             if (showAssistant) "أدوات ومساعد ذكي" else "أدوات",
             (if (showAssistant) assistantGridEntries(onOpenAssistant) else emptyList()) + listOf(
                 Feature("مسجل الصوت", Icons.Default.Mic) { onOpen(MoreSub.RECORDER) },
-                Feature("أدوات القارئ", Icons.Default.SettingsBackupRestore) { onOpen(MoreSub.TOOLS) }
+                Feature("أدوات القارئ", Icons.Default.SettingsBackupRestore) { onOpen(MoreSub.TOOLS) },
+                Feature("تطبيقاتنا", Icons.Default.Apps) { onOpen(MoreSub.OUR_APPS) }
             )
         )
     )

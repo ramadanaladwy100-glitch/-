@@ -78,7 +78,7 @@ class AlarmReliabilityTest {
         MoreStore.setRemEnabled(app, MoreStore.K_MORNING, true)
         ReminderScheduler.rescheduleAll(app)
         val scheduled = shadowOf(alarm).scheduledAlarms.single()
-        alarm.cancel(scheduled.operation)
+        alarm.cancel(requireNotNull(scheduled.operation))
         assertTrue(shadowOf(alarm).scheduledAlarms.isEmpty())
         BootReceiver.rearmLocal(app)
         assertTrue(shadowOf(alarm).scheduledAlarms.any { it.operation == scheduled.operation })
