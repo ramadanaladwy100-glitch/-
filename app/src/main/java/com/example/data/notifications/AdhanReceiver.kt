@@ -33,14 +33,13 @@ class AdhanReceiver : BroadcastReceiver() {
         if (kind == "iqama") {
             val i = req - AdhanNotificationScheduler.REQ_IQAMA_BASE
             IqamaDiag.record(context, "receiver", "fired idx=$i prayer=${NotificationPrefs.prayerEnabled(context, i)} iqama=${NotificationPrefs.iqamaEnabled(context, i)}")
-            if (NotificationPrefs.prayerEnabled(context, i) && NotificationPrefs.iqamaEnabled(context, i)) {
+            if (NotificationPrefs.prayerEnabled(context, i) && NotificationPrefs.iqamaEnabled(context, i) && IqamaAudio.selected(context) != null) {
                 AdhanNotificationScheduler.ensureChannels(context)
                 val started = AdhanPlayerService.start(context, iqama = true)
                 IqamaDiag.record(context, "service_start", if (started) "ok" else "فشل تشغيل الخدمة ⚠")
-                val hasClip = context.resources.getIdentifier("iqama_makkah", "raw", context.packageName) != 0
-                if (hasClip) {
+                run {
                     // لو الخدمة اشتغلت الصوت منها والإشعار صامت، ولو فشلت الإشعار نفسه بيحمّل الصوت
-                    val channel = if (started) AdhanNotificationScheduler.CHANNEL_IQAMA_SILENT else AdhanNotificationScheduler.CHANNEL_IQAMA_SOUND
+                    val channel = if (started) AdhanNotificationScheduler.CHANNEL_IQAMA_SILENT else AdhanNotificationScheduler.iqamaSoundChannel(context)
                     val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
                     val contentPi = PendingIntent.getActivity(
                         context, req, launch,

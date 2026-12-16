@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import com.example.data.adhan.AdhanDownloadStatus
 import com.example.data.notifications.AdhanNotificationScheduler
 import com.example.data.notifications.NotificationPrefs
+import com.example.data.notifications.IqamaAudio
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -83,7 +84,7 @@ fun AdhanScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = 14.dp).testTag("adhan_content"),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp)
         ) {
@@ -446,7 +447,7 @@ fun AdhanScreen(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
 
-                if (!com.example.BuildConfig.PUBLIC_BUILD && context.resources.getIdentifier("iqama_makkah", "raw", context.packageName) != 0) Surface(
+                if (IqamaAudio.available(context)) Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 1.dp,
@@ -456,16 +457,17 @@ fun AdhanScreen(
                         Text("الإقامة بعد الأذان", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                         Text("تسجيل حقيقي للإقامة (حيّ على الصلاة، حيّ على الفلاح) بعد الأذان بمدة تختارها.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         var iqamaDiag by remember { mutableStateOf<String?>(null) }
-                        var iqamaCustom by remember { mutableStateOf(NotificationPrefs.iqamaCustomPath(context)) }
+                        var sourceLabel by remember { mutableStateOf(IqamaAudio.selected(context)?.label) }
+                        fun refreshIqama() {
+                            sourceLabel = IqamaAudio.selected(context)?.label
+                            AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders)
+                        }
                         val iqamaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                             if (uri != null) {
                                 try {
-                                    val dst = java.io.File(context.filesDir, "iqama_custom.mp3")
-                                    context.contentResolver.openInputStream(uri)?.use { input ->
-                                        dst.outputStream().use { out -> input.copyTo(out) }
-                                    }
-                                    NotificationPrefs.setIqamaCustomPath(context, dst.absolutePath)
-                                    iqamaCustom = dst.absolutePath
+                                    val input = checkNotNull(context.contentResolver.openInputStream(uri))
+                                    val dst = IqamaAudio.importRecording(context, input)
+                                    refreshIqama()
                                     iqamaDiag = "تم اختيار صوت الإقامة من الجهاز (${dst.length() / 1024} كيلو)"
                                 } catch (e: Exception) {
                                     iqamaDiag = "تعذر نسخ الملف: ${e.javaClass.simpleName}"
@@ -473,7 +475,7 @@ fun AdhanScreen(
                             }
                         }
                         Text(
-                            if (iqamaCustom != null) "صوت الإقامة: ملف من جهازك" else "صوت الإقامة: التسجيل المدمج",
+                            "صوت الإقامة: ${sourceLabel ?: "اختار تسجيل"}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
@@ -483,14 +485,16 @@ fun AdhanScreen(
                             OutlinedButton(onClick = { iqamaPicker.launch(arrayOf("audio/*")) }, modifier = Modifier.testTag("iqama_pick_btn")) {
                                 Text("صوت الإقامة من الجهاز", fontSize = 12.sp)
                             }
-                            if (iqamaCustom != null) TextButton(onClick = {
-                                NotificationPrefs.setIqamaCustomPath(context, null)
-                                iqamaCustom = null
-                                iqamaDiag = "رجعنا للتسجيل المدمج"
-                            }) { Text("استخدام المدمج", fontSize = 12.sp) }
+                            if (IqamaAudio.selected(context)?.file != null && IqamaAudio.legacy(context) != 0) {
+                                TextButton(onClick = {
+                                    NotificationPrefs.setIqamaCustomPath(context, null)
+                                    refreshIqama()
+                                    iqamaDiag = "رجعنا للتسجيل المدمج"
+                                }) { Text("استخدام المدمج", fontSize = 12.sp) }
+                            }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                            OutlinedButton(onClick = {
+                            OutlinedButton(enabled = sourceLabel != null, onClick = {
                                 com.example.data.notifications.IqamaDiag.clear(context)
                                 com.example.data.notifications.AdhanNotificationScheduler.testIqama(context, 1, 15)
                                 iqamaDiag = "استنى ١٥ ثانية (تقدر تقفل الشاشة)، وبعدين اضغط اعرض النتيجة."

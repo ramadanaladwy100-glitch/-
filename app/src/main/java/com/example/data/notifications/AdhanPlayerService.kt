@@ -108,18 +108,17 @@ class AdhanPlayerService : Service() {
             )
             mp.setVolume(1f, 1f)
             if (iqama) {
-                // صوت الإقامة: ملف اختاره المستخدم من جهازه، وإلا التسجيل المدمج، وإلا صوت الأذان
-                val customPath = NotificationPrefs.iqamaCustomPath(this)
-                val customFile = if (customPath != null) java.io.File(customPath) else null
-                if (customFile != null && customFile.exists() && customFile.length() > 1000) {
-                    mp.setDataSource(customFile.absolutePath)
-                    IqamaDiag.record(this, "clip", "custom ${customFile.name} ${customFile.length() / 1024}KB")
-                } else {
-                    val iqamaRes = resources.getIdentifier("iqama_makkah", "raw", packageName)
-                    val resId = if (iqamaRes != 0) iqamaRes else NotificationPrefs.voiceRaw(this)
-                    mp.setDataSource(this, android.net.Uri.parse("android.resource://$packageName/$resId"))
-                    IqamaDiag.record(this, "clip", if (iqamaRes != 0) "built-in" else "adhan fallback")
+                val source = IqamaAudio.selected(this)
+                if (source == null) {
+                    mp.release()
+                    IqamaDiag.record(this, "clip", "مفيش تسجيل إقامة مختار")
+                    stopPlayback()
+                    return
                 }
+                val file = source.file
+                if (file != null) mp.setDataSource(file.absolutePath)
+                else mp.setDataSource(this, requireNotNull(source.uri(this)))
+                IqamaDiag.record(this, "clip", source.label)
             } else {
                 val selectedVoice = NotificationPrefs.voiceFor(this, prayerIndex)
                 val custom = NotificationPrefs.customVoice(this, selectedVoice)

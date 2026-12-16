@@ -12,6 +12,10 @@ on:
         type: choice
         options: [public, personal]
         default: public
+      recipient_public_key:
+        description: "Ephemeral PEM public key; required for a private personal artifact"
+        type: string
+        required: false
 concurrency:
   group: apk-${{ github.ref }}
   cancel-in-progress: true
@@ -44,7 +48,31 @@ jobs:
           TASK="assemble$(echo ${ED:0:1} | tr '[:lower:]' '[:upper:]')${ED:1}Dist"
           echo "Building :app:$TASK"
           gradle :app:$TASK --no-daemon --no-configuration-cache
+      - name: Encrypt the personal APK before artifact upload
+        if: ${{ inputs.edition == 'personal' }}
+        env:
+          RECIPIENT_PUBLIC_KEY: ${{ inputs.recipient_public_key }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key_dir=$(mktemp -d)
+          trap 'rm -rf "$key_dir"' EXIT
+          printf '%s\n' "$RECIPIENT_PUBLIC_KEY" > "$key_dir/recipient.pem"
+          openssl pkey -pubin -in "$key_dir/recipient.pem" -noout
+          openssl rand -hex 48 > "$key_dir/file-key"
+          mkdir -p "$RUNNER_TEMP/tarteeli-private"
+          input=$(find app/build/outputs/apk/personal/dist -maxdepth 1 -type f -name '*.apk' -print -quit)
+          test -n "$input"
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -in "$input" -out "$RUNNER_TEMP/tarteeli-private/personal.apk.enc" -pass "file:$key_dir/file-key"
+          openssl pkeyutl -encrypt -pubin -inkey "$key_dir/recipient.pem" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in "$key_dir/file-key" -out "$RUNNER_TEMP/tarteeli-private/key.enc"
       - uses: actions/upload-artifact@v4
+        if: ${{ inputs.edition == 'personal' }}
+        with:
+          name: Tarteeli-personal-encrypted
+          path: ${{ runner.temp }}/tarteeli-private/*
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.edition != 'personal' }}
         with:
           name: Tarteeli-public-apk
           path: app/build/outputs/apk/**/*.apk
@@ -56,8 +84,11 @@ jobs:
             curl -fsSL --max-time 120 "https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/$p.svg" -o "/tmp/madinah/$p.svg" || echo "missing $p"
           done
       - name: Render feature screenshots
-        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.screenshots == true || inputs.screenshots == 'true') }}
+        if: ${{ inputs.edition != 'personal' && inputs.screenshots }}
         run: gradle :app:testPublicDebugUnitTest --tests com.example.GreetingScreenshotTest --tests com.example.PromoShotsTest --tests com.example.KhatmaShotsTest --tests com.example.KhatmaDownloadPlanTest --tests com.example.RamadanShotsTest --tests com.example.RubShotsTest --tests com.example.RealPageToastShotsTest --tests com.example.MushafLayoutShotsTest --tests com.example.RubFractionTest --tests com.example.AlarmReliabilityTest --tests com.example.OurAppsCatalogTest --tests com.example.OfflineAyahTimingsTest --tests com.example.OfflineMushafPlaybackTest --tests com.example.NavigationBackTest --tests com.example.HifzPlaybackTest --tests com.example.MushafOfflineTest --tests com.example.SkyShotsTest --tests com.example.FontsAndSplashTest --tests com.example.MushafQualityShotsTest --tests com.example.GuideShotsTest --tests com.example.QisasShotsTest --tests com.example.HajjShotsTest --tests com.example.DuasShotsTest --tests com.example.FiqhShotsTest --tests com.example.RewardShotsTest --tests com.example.AchievementShotsTest --tests com.example.TasbeehTapTest --tests com.example.PrayerStyleShotsTest --tests com.example.TarteeliFeaturesTest --tests "com.example.ClockWidgetScreenshotTest" --tests "com.example.PrePrayerAlarmTest" --tests "com.example.HadithPdfTest" --tests "com.example.SalawatAnchorTest" --tests "com.example.ReadingPrefsTest" --tests "com.example.UpdateCheckTest" --tests "com.example.RecorderDspTest" --no-daemon --no-configuration-cache -Proborazzi.test.record=true
+      - name: Check the personal iqama importer
+        if: ${{ inputs.edition == 'personal' && inputs.screenshots }}
+        run: gradle :app:testPersonalDebugUnitTest --tests com.example.IqamaImportTest --no-daemon --no-configuration-cache -Proborazzi.test.record=true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -66,4 +97,5 @@ jobs:
             app/**/visual/*.png
             app/build/outputs/roborazzi/**/*.png
             app/build/test-results/testPublicDebugUnitTest/*.xml
+            app/build/test-results/testPersonalDebugUnitTest/*.xml
           retention-days: 1

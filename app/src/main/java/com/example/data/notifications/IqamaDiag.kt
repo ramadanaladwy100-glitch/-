@@ -31,9 +31,9 @@ object IqamaDiag {
             NotificationManager.INTERRUPTION_FILTER_ALARMS -> "منبهات فقط"
             else -> "مفعّل (قد يمنع الصوت)"
         }
-        val hasClip = c.resources.getIdentifier("iqama_makkah", "raw", c.packageName) != 0
+        val clip = IqamaAudio.selected(c)
         val sb = StringBuilder()
-        sb.appendLine("0) تسجيل الإقامة في التطبيق: ${if (hasClip) "موجود" else "غير موجود ⚠"}")
+        sb.appendLine("0) تسجيل الإقامة في التطبيق: ${clip?.label ?: "غير موجود ⚠"}")
         sb.appendLine("1) وصل التنبيه للتطبيق: ${g("receiver")}")
         sb.appendLine("2) الإشعار: ${g("notify")}")
         sb.appendLine("2ب) الصوت المستخدم: ${g("clip")}")

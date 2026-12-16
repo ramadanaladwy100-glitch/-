@@ -90,13 +90,15 @@ object AdhanNotificationScheduler {
             }
         }
         // قناة الإقامة: صوت التسجيل نفسه، حتى تسمع الإقامة حتى لو تعذّر تشغيل الخدمة
-        val iqamaRes = context.resources.getIdentifier("iqama_makkah", "raw", context.packageName)
-        if (iqamaRes != 0 && nm.getNotificationChannel(CHANNEL_IQAMA_SOUND) == null) {
+        val iqama = IqamaAudio.selected(context)
+        val iqamaUri = iqama?.uri(context)
+        val iqamaChannel = iqamaSoundChannel(context)
+        if (iqamaUri != null && nm.getNotificationChannel(iqamaChannel) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_IQAMA_SOUND, "الإقامة بعد الأذان", NotificationManager.IMPORTANCE_HIGH).apply {
+                NotificationChannel(iqamaChannel, "الإقامة بعد الأذان: ${iqama?.label.orEmpty()}", NotificationManager.IMPORTANCE_HIGH).apply {
                     description = "تسجيل الإقامة بعد الأذان"
                     setSound(
-                        Uri.parse("android.resource://${context.packageName}/$iqamaRes"),
+                        iqamaUri,
                         AudioAttributes.Builder()
                             .setUsage(AudioAttributes.USAGE_ALARM)
                             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
@@ -142,6 +144,12 @@ object AdhanNotificationScheduler {
                 }
             )
         }
+    }
+
+    fun iqamaSoundChannel(context: Context): String {
+        val source = IqamaAudio.selected(context) ?: return CHANNEL_IQAMA_SILENT
+        if (source.rawId == 0) return CHANNEL_IQAMA_SILENT
+        return CHANNEL_IQAMA_SOUND
     }
 
     private fun alarmPendingIntent(
@@ -357,7 +365,7 @@ object AdhanNotificationScheduler {
             val prayers = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
             prayers.forEachIndexed { idx, p ->
                 if (!NotificationPrefs.prayerEnabled(context, idx) || !NotificationPrefs.iqamaEnabled(context, idx)) return@forEachIndexed
-                if (context.resources.getIdentifier("iqama_makkah", "raw", context.packageName) == 0) return@forEachIndexed
+                if (IqamaAudio.selected(context) == null) return@forEachIndexed
                 armed += REQ_IQAMA_BASE + idx
                 scheduleExact(
                     context,
