@@ -52,7 +52,7 @@ jobs:
       - name: Download mushaf visual fixture
         run: |
           mkdir -p /tmp/madinah
-          for p in 005 008 009 022 029 050 093 094 095; do
+          for p in 005 007 009 022 029 050 093 094 095; do
             curl -fsSL --max-time 120 "https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/$p.svg" -o "/tmp/madinah/$p.svg" || echo "missing $p"
           done
       - name: Render feature screenshots

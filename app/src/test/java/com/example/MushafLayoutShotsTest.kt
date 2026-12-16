@@ -83,6 +83,9 @@ class MushafLayoutShotsTest {
         }
         composeTestRule.waitForIdle()
         Thread.sleep(4000)
+        // سيب مربع الربع يختفي (بيظهر ثانية) قبل لقطة الشكل
+        composeTestRule.mainClock.advanceTimeBy(2000)
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("mushaf_bottom_menu").assertExists()
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-360-page94-toolbar-shown.png")
 
@@ -100,13 +103,13 @@ class MushafLayoutShotsTest {
     @Test fun rub_toast_half_hizb_on_real_page() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         com.example.data.quran.QuranSurahTextProvider.init(app)
-        copyFixtures(app, listOf(8))
+        copyFixtures(app, listOf(7))
         val pages = com.example.data.mushaf.MadinahSvgPages(app)
-        val bmp = pages.render(8, 1400)
+        val bmp = pages.render(7, 1400)
         composeTestRule.setContent {
             MyApplicationTheme {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Surface { PageWithToast(bmp, 8, Modifier.fillMaxSize()) }
+                    Surface { PageWithToast(bmp, 7, Modifier.fillMaxSize()) }
                 }
             }
         }
@@ -117,10 +120,10 @@ class MushafLayoutShotsTest {
     @Test fun rub_toast_three_fractions_on_real_pages() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         com.example.data.quran.QuranSurahTextProvider.init(app)
-        copyFixtures(app, listOf(5, 8, 9))
+        copyFixtures(app, listOf(5, 7, 9))
         val pages = com.example.data.mushaf.MadinahSvgPages(app)
         val b5 = pages.render(5, 1400)
-        val b8 = pages.render(8, 1400)
+        val b7 = pages.render(7, 1400)
         val b9 = pages.render(9, 1400)
         composeTestRule.setContent {
             MyApplicationTheme {
@@ -128,7 +131,7 @@ class MushafLayoutShotsTest {
                     Surface {
                         Column(Modifier.fillMaxSize().background(Color(0xFFE9F2EA))) {
                             PageWithToast(b5, 5, Modifier.weight(1f))
-                            PageWithToast(b8, 8, Modifier.weight(1f))
+                            PageWithToast(b7, 7, Modifier.weight(1f))
                             PageWithToast(b9, 9, Modifier.weight(1f))
                         }
                     }

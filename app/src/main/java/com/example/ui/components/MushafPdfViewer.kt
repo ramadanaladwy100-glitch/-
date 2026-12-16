@@ -547,10 +547,13 @@ private fun MushafPdfPager(
             }
         }
 
-        // مربع أسود صغير فيه الكسر والحزب، بيظهر ثانية عند بداية ربع أو حزب أو جزء
+        // مربع أسود صغير فيه الكسر والحزب، بيظهر ثانية عند بداية ربع أو حزب أو جزء.
+        // والشريط ظاهر بيتحط فوقه عشان يبان كامل بدل ما يطلع وراه.
         com.example.ui.components.RubBoundaryToast(
             page = currentPage,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp)
+            modifier = Modifier.align(Alignment.BottomCenter).padding(
+                bottom = if (uiVisible) bottomInset + 12.dp else 120.dp
+            )
         )
 
         // الشريط العلوي: سورة، جزء، صفحة فقط
