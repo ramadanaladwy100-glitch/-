@@ -23,7 +23,8 @@ object IqamaAudio {
             val file = File(path)
             if (file.isFile && file.length() > 1000) return Source("ملف من جهازك", file = file)
         }
-        return legacy(context).takeIf { it != 0 }?.let { Source("التسجيل المدمج", rawId = it) }
+        val bundledLabel = if (BuildConfig.ASSISTANT_ENABLED) "السديس" else "التسجيل المدمج"
+        return legacy(context).takeIf { it != 0 }?.let { Source(bundledLabel, rawId = it) }
     }
 
     fun importRecording(context: Context, input: InputStream): File {
