@@ -102,3 +102,5 @@ jobs:
 # trigger: name dialog step
 
 # trigger: connected test task fix
+
+# trigger: connected test compile fix
