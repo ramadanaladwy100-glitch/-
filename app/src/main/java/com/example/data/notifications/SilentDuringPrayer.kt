@@ -22,12 +22,10 @@ object SilentDuringPrayer {
         false
     }
 
-    fun enabled(c: Context): Boolean = c.getSharedPreferences(NotificationPrefs.PREFS, Context.MODE_PRIVATE)
-        .getBoolean("silent_during_prayer", false)
+    fun enabled(c: Context): Boolean = prefs(c).getBoolean("enabled", false)
 
     fun setEnabled(c: Context, on: Boolean) {
-        c.getSharedPreferences(NotificationPrefs.PREFS, Context.MODE_PRIVATE).edit()
-            .putBoolean("silent_during_prayer", on).apply()
+        prefs(c).edit().putBoolean("enabled", on).apply()
     }
 
     fun openSettings(c: Context) {
