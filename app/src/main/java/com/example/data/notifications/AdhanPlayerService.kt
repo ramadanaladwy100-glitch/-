@@ -306,7 +306,14 @@ class AdhanPlayerService : Service() {
                     context.startService(intent)
                 }
                 true
-            } catch (_: Exception) {
+            } catch (t: Throwable) {
+                // النظام ممكن يرفض تشغيل خدمة في المقدمة من الخلفية (مثلاً لما التنبيه جاي من منبّه
+                // غير دقيق). قبل كده كنا بنرمي الاستثناء في السكوت فالسبب كان بيضيع.
+                try {
+                    FsDiag.record(context, "service", "فشل تشغيل الخدمة: ${t.javaClass.simpleName}: ${t.message?.take(80)}")
+                    CrashLog.note(context, "service/start", "${t.javaClass.simpleName}: ${t.message?.take(120)}")
+                } catch (_: Throwable) {
+                }
                 false
             }
         }
