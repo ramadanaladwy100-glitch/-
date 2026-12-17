@@ -15,6 +15,7 @@ object WallpaperGallery {
         Style("sunset", "غروب دافئ"),
         Style("sil", "ظلال وشخصيات"),
         Style("type", "تايبوجرافي فاخر"),
+        Style("mine", "من صورك"),
     )
 
     val items: List<Item> = listOf(
@@ -48,6 +49,10 @@ object WallpaperGallery {
         Item("g:wall_type_03", "type", R.drawable.wall_type_03),
         Item("g:wall_type_04", "type", R.drawable.wall_type_04),
         Item("g:wall_type_05", "type", R.drawable.wall_type_05),
+        Item("g:wall_mine_01", "mine", R.drawable.wall_mine_01),
+        Item("g:wall_mine_02", "mine", R.drawable.wall_mine_02),
+        Item("g:wall_mine_03", "mine", R.drawable.wall_mine_03),
+        Item("g:wall_mine_04", "mine", R.drawable.wall_mine_04),
     )
 
     fun find(id: String): Item? = items.firstOrNull { it.id == id }

@@ -68,24 +68,49 @@ fun AzkarScreen(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
         )
 
-        // Categories Scrollable Row
-        ScrollableTabRow(
-            selectedTabIndex = activeCategoryIndex,
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = EmeraldPrimary,
-            edgePadding = 16.dp
+        // شبكة أيقونات الأقسام بدل الشريط الطويل
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+                .testTag("azkar_icon_grid"),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            azkarCategories.forEachIndexed { index, category ->
-                Tab(
-                    selected = activeCategoryIndex == index,
-                    onClick = { viewModel.setActiveAzkarCategoryIndex(index) },
-                    text = {
-                        Text(
-                            text = category.title,
-                            fontWeight = if (activeCategoryIndex == index) FontWeight.Bold else FontWeight.Medium
-                        )
+            azkarCategories.chunked(4).forEach { rowCats ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    rowCats.forEach { category ->
+                        val index = azkarCategories.indexOf(category)
+                        val selected = activeCategoryIndex == index
+                        Surface(
+                            onClick = { viewModel.setActiveAzkarCategoryIndex(index) },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) EmeraldPrimary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surface,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                if (selected) EmeraldPrimary else GoldAccent.copy(alpha = 0.3f)
+                            ),
+                            modifier = Modifier.weight(1f).testTag("azkar_cat_$index")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+                            ) {
+                                Text(category.iconName.ifBlank { "📖" }, fontSize = 18.sp)
+                                Text(
+                                    category.title,
+                                    fontSize = 10.sp,
+                                    maxLines = 2,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    color = if (selected) EmeraldPrimary else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
                     }
-                )
+                    repeat(4 - rowCats.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
 
