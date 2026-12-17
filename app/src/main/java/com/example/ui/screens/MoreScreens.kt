@@ -80,7 +80,8 @@ fun MoreHubScreen(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit, onOpe
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
         )
         androidx.compose.foundation.lazy.LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 90.dp)) {
-            item { FeatureGrid(viewModel, onOpen, showAssistant = true, onOpenAssistant = onOpenAssistant) }
+            // المساعد اتشال بقرار المستخدم: مفيش أي مدخل ليه
+            item { FeatureGrid(viewModel, onOpen, showAssistant = false, onOpenAssistant = onOpenAssistant) }
         }
     }
 }

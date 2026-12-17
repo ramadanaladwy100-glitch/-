@@ -27,6 +27,8 @@ import com.example.data.notifications.NotificationPrefs
 import com.example.data.notifications.IqamaAudio
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.adhan.AdhanItem
@@ -81,13 +83,42 @@ fun AdhanScreen(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
         )
 
+        val adhanListState = androidx.compose.foundation.lazy.rememberLazyListState()
+        val adhanScope = androidx.compose.runtime.rememberCoroutineScope()
         LazyColumn(
+            state = adhanListState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 14.dp).testTag("adhan_content"),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp)
         ) {
+            // شبكة أيقونات القسم: أول ما يفتح الأذان يشوف الأقسام الثلاثة وينط للي عايزه
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().testTag("adhan_icon_grid"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AdhanShortcut(
+                        title = "الأذان",
+                        icon = Icons.Default.Campaign,
+                        tag = "adhan_shortcut_adhan",
+                        modifier = Modifier.weight(1f)
+                    ) { adhanScope.launch { adhanListState.animateScrollToItem(3) } }
+                    AdhanShortcut(
+                        title = "تنبيه قبل الأذان",
+                        icon = Icons.Default.NotificationsActive,
+                        tag = "adhan_shortcut_pre",
+                        modifier = Modifier.weight(1f)
+                    ) { adhanScope.launch { adhanListState.animateScrollToItem(7) } }
+                    AdhanShortcut(
+                        title = "الإقامة",
+                        icon = Icons.Default.Alarm,
+                        tag = "adhan_shortcut_iqama",
+                        modifier = Modifier.weight(1f)
+                    ) { adhanScope.launch { adhanListState.animateScrollToItem(7) } }
+                }
+            }
             item { com.example.ui.components.AlarmAccessCard() }
 
             // Today's prayer times with per-prayer on/off
@@ -1001,6 +1032,33 @@ private fun AdhanDownloadRow(
                     }
                 }
             }
+        }
+    }
+}
+
+/** أيقونة قسم في شبكة الأذان: شكل موحّد وسريع. */
+@androidx.compose.runtime.Composable
+private fun AdhanShortcut(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tag: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    androidx.compose.material3.Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+        modifier = modifier.testTag(tag)
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(icon, contentDescription = null, tint = EmeraldPrimary)
+            Spacer(Modifier.height(6.dp))
+            Text(title, fontSize = 11.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
