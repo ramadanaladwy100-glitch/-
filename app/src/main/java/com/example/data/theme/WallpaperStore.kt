@@ -106,6 +106,7 @@ object WallpaperStore {
     fun resFor(c: Context, screen: WallpaperScreen): Int {
         val id = selectedId(c, screen)
         if (id == CUSTOM_ID) return 0
+        if (id.startsWith("g:")) return WallpaperGallery.find(id)?.res ?: 0
         return builtInOptions.firstOrNull { it.id == id }?.res ?: 0
     }
 

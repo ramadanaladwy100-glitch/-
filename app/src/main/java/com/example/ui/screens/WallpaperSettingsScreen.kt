@@ -8,6 +8,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -115,6 +118,7 @@ private fun WallpaperPickerCard(
     val selectedId = WallpaperStore.selectedId(context, screen)
     val options = WallpaperStore.optionsFor(context, screen)
     var customPreview by remember(selectedId) { mutableStateOf<Bitmap?>(null) }
+    var showGallery by remember { mutableStateOf(false) }
 
     LaunchedEffect(selectedId) {
         customPreview = if (selectedId == WallpaperStore.CUSTOM_ID) {
@@ -240,6 +244,11 @@ private fun WallpaperPickerCard(
             }
 
             Spacer(Modifier.height(6.dp))
+            OutlinedButton(
+                onClick = { showGallery = true },
+                modifier = Modifier.fillMaxWidth().testTag("wallpaper_gallery_${screen.key}")
+            ) { Text("المعرض (${com.example.data.theme.WallpaperGallery.items.size} خلفية)", fontSize = 12.sp) }
+            Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = { picker.launch(arrayOf("image/*")) },
@@ -254,5 +263,54 @@ private fun WallpaperPickerCard(
                 ) { Text("رجوع للافتراضي", fontSize = 12.sp, color = MaterialTheme.colorScheme.error) }
             }
         }
+    }
+
+    if (showGallery) {
+        AlertDialog(
+            onDismissRequest = { showGallery = false },
+            title = { Text("المعرض — ${screen.title}", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            text = {
+                Column(
+                    Modifier
+                        .heightIn(max = 460.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    com.example.data.theme.WallpaperGallery.styles.forEach { style ->
+                        Text(style.title, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = EmeraldPrimary)
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            com.example.data.theme.WallpaperGallery.byStyle(style.key).forEach { item ->
+                                Image(
+                                    painter = painterResource(item.res),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(64.dp, 114.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .border(
+                                            width = if (item.id == selectedId) 2.dp else 1.dp,
+                                            color = if (item.id == selectedId) EmeraldPrimary else GoldAccent.copy(alpha = 0.4f),
+                                            shape = RoundedCornerShape(8.dp)
+                                        )
+                                        .clickable {
+                                            WallpaperStore.setSelected(context, screen, item.id)
+                                            showGallery = false
+                                            onChanged()
+                                        }
+                                        .testTag("gallery_item_${item.id.replace(":", "_")}")
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showGallery = false }) { Text("إغلاق") } }
+        )
     }
 }

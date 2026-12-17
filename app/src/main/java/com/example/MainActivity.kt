@@ -140,6 +140,7 @@ fun TarteeliMainApp(
             val items = prayerData.allPrayers
             com.example.data.more.MoreStore.savePrayerTimes(appCtx, items.map { it.nameArabic }, items.map { it.hour24 }, items.map { it.minute })
             com.example.data.more.PrayerWidgetProvider.refresh(appCtx)
+            com.example.data.more.TarteeliClockWidgetProvider.refresh(appCtx)
         } catch (_: Exception) {}
     }
 
@@ -160,6 +161,7 @@ fun TarteeliMainApp(
             com.example.data.more.AyahWidgetProvider.refresh(appCtx)
             com.example.data.more.SalawatWidgetProvider.refresh(appCtx)
             com.example.data.more.MoreStore.saveLocation(appCtx, prayerSettings.latitude, prayerSettings.longitude)
+            com.example.data.more.MoreStore.saveLocationLabel(appCtx, prayerSettings.cityArabic)
             com.example.data.more.PrayerWidgetProvider.refresh(appCtx)
         } catch (_: Exception) {}
     }

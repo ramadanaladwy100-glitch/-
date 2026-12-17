@@ -60,6 +60,11 @@ object MoreStore {
     // ---- widget extras (written by the app, read by the widget) ----
     fun saveLocation(c: Context, lat: Double, lng: Double) =
         p(c).edit().putString("w_lat", lat.toString()).putString("w_lng", lng.toString()).apply()
+    /** اسم المدينة اللي المستخدم اختارها، للعرض في الويدجت. */
+    fun saveLocationLabel(c: Context, label: String) = p(c).edit().putString("w_city", label).apply()
+
+    fun locationLabel(c: Context): String = p(c).getString("w_city", "") ?: ""
+
     fun savedLocation(c: Context): Pair<Double, Double>? {
         val a = p(c).getString("w_lat", null)?.toDoubleOrNull() ?: return null
         val b = p(c).getString("w_lng", null)?.toDoubleOrNull() ?: return null

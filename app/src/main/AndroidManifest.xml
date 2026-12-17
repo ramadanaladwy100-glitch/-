@@ -100,6 +100,18 @@
         </receiver>
 
         <receiver
+            android:name=".data.more.TarteeliClockWidgetProvider"
+            android:label="ساعة ترتيلي"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tarteeli_clock_widget_info" />
+        </receiver>
+
+        <receiver
             android:name=".data.more.PrayerWidgetProvider"
             android:label="مواقيت الصلاة"
             android:exported="true">
