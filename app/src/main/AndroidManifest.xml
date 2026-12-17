@@ -160,6 +160,10 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
         <service
+            android:name=".data.notifications.TestAdhanDelayService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <service
             android:name=".data.notifications.PreVoiceService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />

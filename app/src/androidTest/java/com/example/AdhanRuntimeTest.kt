@@ -125,6 +125,37 @@ class AdhanRuntimeTest {
         )
     }
 
+    /** التجربة بالجدولة لازم تشتغل كمان لما إذن المنبهات الدقيقة مقفول (وده اللي بيحصل عند المستخدم) */
+    @Test
+    fun scheduled_trial_works_without_exact_alarm_permission() {
+        val am = audioManager()
+        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val low = (max / 2).coerceAtLeast(1)
+        am.setStreamVolume(AudioManager.STREAM_MUSIC, low, 0)
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        try {
+            ui.executeShellCommand("appops set ${context.packageName} SCHEDULE_EXACT_ALARM ignore").close()
+            Thread.sleep(1500)
+            assertTrue(
+                "الإذن لسه مسموح — الاختبار مش هيثبت حالة الإذن المقفول",
+                !AdhanNotificationScheduler.exactAlarmsAllowed(context)
+            )
+            AdhanNotificationScheduler.testAdhanDelayed(context, 5)
+            val played = waitForPlayback(30)
+            assertTrue(
+                "تجربة الأذان بالجدولة ما اشتغلتش وإذن المنبهات الدقيقة مقفول. تشخيص: " + FsDiag.summary(context),
+                played
+            )
+            assertEquals("الصوت مش على الآخر وقت التجربة", max, am.getStreamVolume(AudioManager.STREAM_MUSIC))
+            context.stopService(Intent(context, AdhanPlayerService::class.java))
+            Thread.sleep(2500)
+            assertEquals("الصوت ما رجعش بعد التجربة", low, am.getStreamVolume(AudioManager.STREAM_MUSIC))
+        } finally {
+            ui.executeShellCommand("appops set ${context.packageName} SCHEDULE_EXACT_ALARM allow").close()
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, low, 0)
+        }
+    }
+
     @Test
     fun scheduled_alarm_plays_the_adhan() {
         assertTrue(

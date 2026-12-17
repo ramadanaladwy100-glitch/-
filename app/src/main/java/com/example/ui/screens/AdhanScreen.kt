@@ -768,7 +768,7 @@ fun AdhanScreen(
                         OutlinedButton(
                             onClick = {
                                 AdhanNotificationScheduler.testAdhanDelayed(context, 20)
-                                fsDiag = "استنى ٢٠ ثانية وإنت قافل الشاشة، وبعدين افتح هنا واضغط اعرض النتيجة."
+                                fsDiag = "استنى ٢٠ ثانية وإنت قافل الشاشة. التجربة بتشتغل حتى لو إذن المنبهات الدقيقة مقفول، وبعدين افتح هنا واضغط اعرض النتيجة."
                             },
                             modifier = Modifier.fillMaxWidth().testTag("adhan_test_locked_btn")
                         ) { Text("اختبار الأذان بعد ٢٠ ثانية (اقفل الشاشة)") }

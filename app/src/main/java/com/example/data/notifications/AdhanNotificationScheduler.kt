@@ -259,6 +259,12 @@ object AdhanNotificationScheduler {
     fun testAdhanDelayed(context: Context, secondsFromNow: Int = 20) {
         ensureChannels(context)
         FsDiag.clear(context)
+        // لو المنبهات الدقيقة مقفولة، المنبّه هيتأخر دقايق فالتجربة تبان مش شغالة.
+        // في الحالة دي بنستنى المدة جوه خدمة في المقدمة ونشغّل نفس مسار الأذان.
+        if (!exactAlarmsAllowed(context) && TestAdhanDelayService.start(context, secondsFromNow)) {
+            FsDiag.record(context, "test_delay", "إذن المنبهات الدقيقة مقفول — التجربة هتشتغل من الخدمة")
+            return
+        }
         scheduleExact(
             context,
             System.currentTimeMillis() + secondsFromNow * 1000L,
