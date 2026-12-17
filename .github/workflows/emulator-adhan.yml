@@ -92,3 +92,5 @@ jobs:
           name: emulator-adhan-evidence
           path: emulator-out/**
           retention-days: 1
+
+# trigger: drive the app buttons after dismissing onboarding
