@@ -38,6 +38,9 @@ elif cmd == 'find':
             print(n['x'], n['y']); break
     else:
         sys.exit(1)
+elif cmd == 'all':
+    for n in ns:
+        print(f"{n['cls'].split('.')[-1]}|{n['x']},{n['y']}|{n['w']}x{n['h']}|{n['text'][:24]!r}|{n['desc'][:24]!r}")
 elif cmd == 'cards':
     # كروت معاينة الويدجت: عناصر كبيرة، مرتّبة من فوق لتحت
     big = [n for n in ns if n['w'] >= 180 and n['h'] >= 120]

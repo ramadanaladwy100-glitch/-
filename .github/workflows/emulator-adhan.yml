@@ -140,3 +140,5 @@ jobs:
 # trigger: preview back button separated
 
 # trigger: real 121->395 upgrade + geometric widget drag
+
+# trigger: host probe + geometric widget drag

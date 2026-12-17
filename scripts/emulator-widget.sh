@@ -56,20 +56,19 @@ if tap_text "Widgets"; then
     sleep 3; SHOT widget-3-app
     python3 scripts/ui_dump.py list > "$OUT/widget-3-tree.txt" 2>/dev/null || true
     head -30 "$OUT/widget-3-tree.txt"
-    # 4) سحب كرت «ساعة ترتيلي» على الشاشة الرئيسية (بالهندسة، لأن نصوص الكروت مش في شجرة الواجهة)
-    python3 scripts/ui_dump.py cards > "$OUT/widget-cards.txt" 2>/dev/null || true
-    cat "$OUT/widget-cards.txt"
-    read -r IDX PX PY DIM < <(awk '$1==1 {print $1, $2, $3, $4; exit}' "$OUT/widget-cards.txt")
-    if [ -n "${PX:-}" ]; then
-      echo "dragging card #${IDX} at $PX,$PY ($DIM) to $CX,$(( SH * 35 / 100 ))"
-      adb shell input draganddrop "$PX" "$PY" "$CX" "$(( SH * 35 / 100 ))" 1800 2>/dev/null \
-        || adb shell input swipe "$PX" "$PY" "$CX" "$(( SH * 35 / 100 ))" 1800
-      sleep 5; SHOT widget-4-drop
-      adb shell input keyevent KEYCODE_BACK > /dev/null 2>&1 || true
-      sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 4; SHOT widget-5-home
-    else
-      echo "no large preview card found" | tee "$OUT/widget-cards.txt"
-    fi
+    # 4) سحب كرت «ساعة ترتيلي» على الشاشة الرئيسية.
+    # نصوص كروت المعاينة مش موجودة في شجرة الواجهة، فبنسحب من مكان الكرت التاني بالهندسة
+    # (الأول = «الساعة الإسلامية»، التاني = «ساعة ترتيلي») ونسجّل الشجرة كلها للتشخيص.
+    python3 scripts/ui_dump.py all > "$OUT/widget-4-all.txt" 2>/dev/null || true
+    head -40 "$OUT/widget-4-all.txt"
+    DX=$CX; DY=$(( SH * 92 / 100 ))
+    echo "dragging from $DX,$DY to $CX,$(( SH * 45 / 100 ))"
+    adb shell input draganddrop "$DX" "$DY" "$CX" "$(( SH * 45 / 100 ))" 1800 2>/dev/null \
+      || adb shell input swipe "$DX" "$DY" "$CX" "$(( SH * 45 / 100 ))" 1800
+    sleep 6; SHOT widget-4-drop
+    adb shell input keyevent KEYCODE_BACK > /dev/null 2>&1 || true
+    sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 4; SHOT widget-5-home
+    echo "bound after drag: $(BOUND)" | tee "$OUT/widget-bound-after-drag.txt"
   fi
 fi
 
