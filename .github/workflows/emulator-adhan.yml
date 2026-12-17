@@ -114,3 +114,5 @@ jobs:
 # trigger: am instrument with app kept installed
 
 # trigger: denied phase set while stopped
+
+# trigger: compile fix for the ui test
