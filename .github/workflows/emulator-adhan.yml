@@ -2,6 +2,9 @@ name: Adhan on an Android 14 emulator
 # بيتشغّل بس لما نطلبه: بيبني نسخة personal وينزّلها على محاكي أندرويد 14
 # ويجرّب الأذان بنفس المسار الحقيقي (نفس الـreceiver والخدمة وشاشة الأذان).
 on:
+  push:
+    branches: [fix/personal-iqama-import]
+    paths: ['.github/workflows/emulator-adhan.yml']
   workflow_dispatch:
     inputs:
       edition:
