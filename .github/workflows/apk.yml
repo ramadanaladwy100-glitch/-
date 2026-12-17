@@ -41,24 +41,36 @@ jobs:
         run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - name: Bundle the iqama clips (both editions)
         env:
-          S0: ${{ secrets.IQAMA_CLIP_B64_0 }}
-          S1: ${{ secrets.IQAMA_CLIP_B64_1 }}
-          S2: ${{ secrets.IQAMA_CLIP_B64_2 }}
-          S3: ${{ secrets.IQAMA_CLIP_B64_3 }}
-          S4: ${{ secrets.IQAMA_CLIP_B64_4 }}
-          S5: ${{ secrets.IQAMA_CLIP_B64_5 }}
-          S6: ${{ secrets.IQAMA_CLIP_B64_6 }}
-          H0: ${{ secrets.IQAMA_HUSARY_B64_0 }}
-          H1: ${{ secrets.IQAMA_HUSARY_B64_1 }}
-          H2: ${{ secrets.IQAMA_HUSARY_B64_2 }}
+          B0: ${{ secrets.IQAMA_BUNDLE_00 }}
+          B1: ${{ secrets.IQAMA_BUNDLE_01 }}
+          B2: ${{ secrets.IQAMA_BUNDLE_02 }}
+          B3: ${{ secrets.IQAMA_BUNDLE_03 }}
+          B4: ${{ secrets.IQAMA_BUNDLE_04 }}
+          B5: ${{ secrets.IQAMA_BUNDLE_05 }}
+          B6: ${{ secrets.IQAMA_BUNDLE_06 }}
+          B7: ${{ secrets.IQAMA_BUNDLE_07 }}
+          B8: ${{ secrets.IQAMA_BUNDLE_08 }}
+          B9: ${{ secrets.IQAMA_BUNDLE_09 }}
+          B10: ${{ secrets.IQAMA_BUNDLE_10 }}
+          B11: ${{ secrets.IQAMA_BUNDLE_11 }}
+          B12: ${{ secrets.IQAMA_BUNDLE_12 }}
         run: |
           set -euo pipefail
           mkdir -p app/src/main/res/raw
-          printf '%s' "$S0$S1$S2$S3$S4$S5$S6" | base64 -d > app/src/main/res/raw/iqama_makkah.mp3
-          printf '%s' "$H0$H1$H2" | base64 -d > app/src/main/res/raw/iqama_husary.mp3
-          test "$(stat -c%s app/src/main/res/raw/iqama_makkah.mp3)" -eq 184945
-          test "$(stat -c%s app/src/main/res/raw/iqama_husary.mp3)" -eq 85132
-          sha256sum app/src/main/res/raw/iqama_makkah.mp3 app/src/main/res/raw/iqama_husary.mp3
+          printf '%s' "$B0$B1$B2$B3$B4$B5$B6$B7$B8$B9$B10$B11$B12" | base64 -d > /tmp/iqama-bundle.bin
+          python3 - <<'PY'
+          import struct
+          from pathlib import Path
+          data = Path('/tmp/iqama-bundle.bin').read_bytes()
+          out = Path('app/src/main/res/raw'); out.mkdir(parents=True, exist_ok=True)
+          i = 0
+          while i < len(data):
+              name = data[i:i+24].rstrip(b'\0').decode(); i += 24
+              size = struct.unpack('<I', data[i:i+4])[0]; i += 4
+              (out / name).write_bytes(data[i:i+size]); i += size
+              print(name, size)
+          PY
+          ls -l app/src/main/res/raw/iqama_*.mp3
       - name: Build dist APK (public or personal edition)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}

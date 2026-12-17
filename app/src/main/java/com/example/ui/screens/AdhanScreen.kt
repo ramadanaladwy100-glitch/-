@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -598,7 +599,10 @@ fun AdhanScreen(
                         if (bundled.size > 1) {
                             val chosen = com.example.data.notifications.IqamaAudio.bundledChoice(context)
                             val usingCustom = com.example.data.notifications.IqamaAudio.selected(context)?.file != null
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState())
+                            ) {
                                 bundled.forEach { (id, title) ->
                                     FilterChip(
                                         selected = !usingCustom && chosen == id,
