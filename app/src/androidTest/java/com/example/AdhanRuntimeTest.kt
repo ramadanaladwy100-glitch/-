@@ -33,6 +33,16 @@ class AdhanRuntimeTest {
 
     private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
+    @org.junit.After
+    fun dumpDiagnostics() {
+        println("=== CRASH LOG ===")
+        println(CrashLog.last(context) ?: "(none)")
+        println("=== FS DIAG ===")
+        println(FsDiag.summary(context))
+        println("=== ALARM ERRORS ===")
+        println(com.example.data.notifications.SystemAlarm.issues(context).entries.joinToString("\n") { "${it.key} = ${it.value}" })
+    }
+
     @Before
     fun allowNotifications() {
         if (Build.VERSION.SDK_INT >= 33) {
