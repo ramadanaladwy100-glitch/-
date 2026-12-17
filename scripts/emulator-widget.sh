@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# محاولة إضافة ويدجت الساعة على شاشة المحاكي الرئيسية (launcher).
+# كل خطوة بتتصوّر، والفشل مش بيفشّل التشغيل — الهدف نعرف إيه اللي حصل بالظبط.
+set -uo pipefail
+PKG=com.aistudio.tarteeli.quran
+OUT=emulator-out
+SHOT() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true; echo "shot $1"; }
+
+tap_text() {  # tap_text "Widgets"
+  local xy
+  xy=$(python3 scripts/ui_dump.py find "$1" 2>/dev/null) || return 1
+  [ -z "$xy" ] && return 1
+  adb shell input tap $xy
+  echo "tapped '$1' at $xy"
+}
+
+echo "== phase 3: launcher widget (best effort) =="
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+adb shell input keyevent KEYCODE_HOME; sleep 3
+python3 scripts/ui_dump.py save "$OUT/widget-home-tree.xml" 2>/dev/null || true
+
+# 1) ضغطة طويلة على مكان فاضي في الشاشة الرئيسية
+adb shell input swipe 540 1250 540 1250 900; sleep 2
+SHOT widget-1-longpress
+python3 scripts/ui_dump.py list > "$OUT/widget-1-tree.txt" 2>/dev/null || true
+cat "$OUT/widget-1-tree.txt" | head -20
+
+# 2) قائمة الشاشة الرئيسية → Widgets
+if tap_text "Widgets"; then
+  sleep 3; SHOT widget-2-picker
+  python3 scripts/ui_dump.py list > "$OUT/widget-2-tree.txt" 2>/dev/null || true
+  head -40 "$OUT/widget-2-tree.txt"
+  # دور على التطبيق في القائمة
+  for i in 1 2 3 4 5 6; do
+    if python3 scripts/ui_dump.py find "Tarteeli" >/dev/null 2>&1; then break; fi
+    adb shell input swipe 540 1600 540 700 300; sleep 2
+  done
+  SHOT widget-3-app
+  python3 scripts/ui_dump.py list > "$OUT/widget-3-tree.txt" 2>/dev/null || true
+  head -40 "$OUT/widget-3-tree.txt"
+  # 3) الضغط على معاينة الويدجت (لو ظهرت) — بعض اللانشرات بتضيفها بالضغط
+  if tap_text "Tarteeli"; then
+    sleep 4; SHOT widget-4-after-tap
+    adb shell input keyevent KEYCODE_HOME; sleep 3; SHOT widget-5-home
+    # 4) لو لسه مفيش، جرّب سحب المعاينة على الشاشة
+    if ! adb shell dumpsys appwidget | grep -qi "tarteeli"; then
+      adb shell input keyevent KEYCODE_HOME; sleep 2
+      adb shell input swipe 540 1250 540 1250 900; sleep 2
+      if tap_text "Widgets"; then
+        sleep 3
+        for i in 1 2 3 4 5 6; do
+          if python3 scripts/ui_dump.py find "Tarteeli" >/dev/null 2>&1; then break; fi
+          adb shell input swipe 540 1600 540 700 300; sleep 2
+        done
+        xy=$(python3 scripts/ui_dump.py find "Tarteeli" 2>/dev/null) || xy=""
+        if [ -n "$xy" ]; then
+          set -- $xy
+          adb shell input draganddrop "$1" "$2" 540 1250 1500 2>/dev/null || adb shell input swipe "$1" "$2" 540 1250 1500
+          sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 3; SHOT widget-6-drag
+        fi
+      fi
+    fi
+  fi
+fi
+
+# 5) الدليل الموضوعي: هل اللانشر عمل bind لويدجت التطبيق؟
+adb shell dumpsys appwidget > "$OUT/widget-appwidget.txt" 2>/dev/null || true
+grep -i -A3 "tarteeli" "$OUT/widget-appwidget.txt" | head -30 | tee "$OUT/widget-bound.txt"
+SHOT widget-7-final
+echo "phase 3 done (best effort)"

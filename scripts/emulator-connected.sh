@@ -88,6 +88,9 @@ capture trial-denied
 adb shell am force-stop "$PKG"; sleep 1
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow
 
+echo "== phase 3: launcher widget (best effort) =="
+bash scripts/emulator-widget.sh || echo "widget phase failed (non-fatal)"
+
 echo "== pull screenshots =="
 adb pull "/sdcard/Android/data/$PKG/files" "$OUT/files" 2>&1 | tail -2 || true
 ls -la "$OUT/files" 2>/dev/null || true
