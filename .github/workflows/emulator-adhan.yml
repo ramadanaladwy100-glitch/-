@@ -110,3 +110,5 @@ jobs:
 # trigger: capture crash state per phase
 
 # trigger: fix helper order
+
+# trigger: am instrument with app kept installed
