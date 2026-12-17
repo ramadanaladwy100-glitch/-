@@ -1,0 +1,97 @@
+package com.example
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.data.notifications.AdhanNotificationScheduler
+import com.example.data.notifications.AdhanPlayerService
+import com.example.data.notifications.CrashLog
+import com.example.data.notifications.FsDiag
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/**
+ * اختبار تشغيل حقيقي على أندرويد: بيشغّل مسار الأذان من كود التطبيق نفسه
+ * (testNow و testAdhanDelayed اللي بيربط منبّه حقيقي) وبيفشل لو الصوت ما اشتغلش.
+ *
+ * ده مش اختبار JVM: بيشتغل جوه التطبيق على جهاز/محاكي أندرويد، فالخدمة الأمامية
+ * وقيود النظام الحقيقية بتتحسب.
+ */
+@RunWith(AndroidJUnit4::class)
+class AdhanRuntimeTest {
+
+    private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Before
+    fun allowNotifications() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .executeShellCommand("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
+                .close()
+        }
+        // المنبهات الدقيقة: من غيرها الاختبار بيبقى fallback مش exact
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand("appops set ${context.packageName} SCHEDULE_EXACT_ALARM allow")
+            .close()
+        FsDiag.clear(context)
+        CrashLog.clear(context)
+    }
+
+    /** يستنى إشارة إن الصوت بدأ فعلاً (بتروح من الخدمة لما المشغل يشتغل) */
+    private fun waitForPlayback(timeoutSeconds: Long): Boolean {
+        val latch = CountDownLatch(1)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, i: Intent?) {
+                latch.countDown()
+            }
+        }
+        androidx.core.content.ContextCompat.registerReceiver(
+            context, receiver,
+            IntentFilter(AdhanPlayerService.ACTION_ADHAN_PLAYING),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        return try {
+            latch.await(timeoutSeconds, TimeUnit.SECONDS)
+        } finally {
+            try { context.unregisterReceiver(receiver) } catch (_: Exception) {}
+        }
+    }
+
+    @Test
+    fun test_now_starts_the_adhan_audio() {
+        assertTrue(
+            "إذن المنبهات الدقيقة مش مسموح — الاختبار مش هيثبت الـexact",
+            AdhanNotificationScheduler.exactAlarmsAllowed(context)
+        )
+        AdhanNotificationScheduler.testNow(context)
+        val played = waitForPlayback(20)
+        assertTrue(
+            "الأذان ما اشتغلش خلال ٢٠ ثانية. تشخيص: " + FsDiag.summary(context),
+            played
+        )
+        assertTrue("مفيش أثر إن الخدمة وصلت", FsDiag.summary(context).isNotBlank())
+    }
+
+    @Test
+    fun scheduled_alarm_plays_the_adhan() {
+        assertTrue(
+            "إذن المنبهات الدقيقة مش مسموح — الاختبار مش هيثبت الـexact",
+            AdhanNotificationScheduler.exactAlarmsAllowed(context)
+        )
+        // منبّه حقيقي بعد ٥ ثواني عبر AlarmManager (نفس مسار المنبّه المجدول)
+        AdhanNotificationScheduler.testAdhanDelayed(context, 5)
+        val played = waitForPlayback(45)
+        assertTrue(
+            "المنبّه المجدول ما شغّلش الأذان خلال ٤٥ ثانية. تشخيص: " + FsDiag.summary(context),
+            played
+        )
+    }
+}
