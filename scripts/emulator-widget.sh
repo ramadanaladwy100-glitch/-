@@ -48,7 +48,9 @@ if tap_text "Widgets"; then
   python3 scripts/ui_dump.py list > "$OUT/widget-3-tree.txt" 2>/dev/null || true
   head -40 "$OUT/widget-3-tree.txt"
   # 3) الضغط على معاينة الويدجت (لو ظهرت) — بعض اللانشرات بتضيفها بالضغط
-  if find_app >/dev/null 2>&1 && tap_text "$(find_app | true; python3 scripts/ui_dump.py find "ترتيلي" 2>/dev/null || python3 scripts/ui_dump.py find "Tarteeli" 2>/dev/null)"; then
+  xy=$(find_app 2>/dev/null) || xy=""
+  if [ -n "$xy" ]; then
+    adb shell input tap $xy; echo "tapped widget entry at $xy"
     sleep 4; SHOT widget-4-after-tap
     adb shell input keyevent KEYCODE_HOME; sleep 3; SHOT widget-5-home
     # 4) لو لسه مفيش، جرّب سحب المعاينة على الشاشة
