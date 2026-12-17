@@ -77,6 +77,8 @@ android {
     create("dist") {
       initWith(getByName("debug"))
       isDebuggable = false
+      // PNG crunching: lossless size saving
+      isCrunchPngs = true
       signingConfig = signingConfigs.getByName("debugConfig")
       buildConfigField("boolean", "PUBLIC_BUILD", "true")
     }
