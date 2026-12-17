@@ -130,3 +130,5 @@ jobs:
 # trigger: gallery flow
 
 # trigger: full build log + gallery matcher fix
+
+# trigger: screen-sized widget taps + dialog screenshots

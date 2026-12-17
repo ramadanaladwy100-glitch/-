@@ -24,12 +24,17 @@ find_app() {
 }
 
 echo "== phase 3: launcher widget (best effort) =="
+adb shell wm size | tee "$OUT/widget-screen-size.txt"
+SIZE=$(adb shell wm size | tr -d '\r' | grep -o '[0-9]*x[0-9]*' | tail -1)
+SW=${SIZE%x*}; SH=${SIZE#*x}
+CX=$(( SW / 2 )); CY=$(( SH / 2 ))
+echo "screen ${SW}x${SH} center $CX,$CY" | tee -a "$OUT/widget-screen-size.txt"
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 adb shell input keyevent KEYCODE_HOME; sleep 3
 python3 scripts/ui_dump.py save "$OUT/widget-home-tree.xml" 2>/dev/null || true
 
 # 1) ضغطة طويلة على مكان فاضي في الشاشة الرئيسية
-adb shell input swipe 540 1250 540 1250 900; sleep 2
+adb shell input swipe "$CX" "$CY" "$CX" "$CY" 900; sleep 2
 SHOT widget-1-longpress
 python3 scripts/ui_dump.py list > "$OUT/widget-1-tree.txt" 2>/dev/null || true
 cat "$OUT/widget-1-tree.txt" | head -20
@@ -42,7 +47,7 @@ if tap_text "Widgets"; then
   # دور على التطبيق في القائمة
   for i in 1 2 3 4 5 6; do
     if find_app >/dev/null 2>&1; then break; fi
-    adb shell input swipe 540 1600 540 700 300; sleep 2
+    adb shell input swipe "$CX" "$(( SH * 8 / 10 ))" "$CX" "$(( SH / 4 ))" 300; sleep 2
   done
   SHOT widget-3-app
   python3 scripts/ui_dump.py list > "$OUT/widget-3-tree.txt" 2>/dev/null || true
@@ -56,17 +61,17 @@ if tap_text "Widgets"; then
     # 4) لو لسه مفيش، جرّب سحب المعاينة على الشاشة
     if ! adb shell dumpsys appwidget | grep -qi "tarteeli"; then
       adb shell input keyevent KEYCODE_HOME; sleep 2
-      adb shell input swipe 540 1250 540 1250 900; sleep 2
+      adb shell input swipe "$CX" "$CY" "$CX" "$CY" 900; sleep 2
       if tap_text "Widgets"; then
         sleep 3
         for i in 1 2 3 4 5 6; do
           if find_app >/dev/null 2>&1; then break; fi
-          adb shell input swipe 540 1600 540 700 300; sleep 2
+          adb shell input swipe "$CX" "$(( SH * 8 / 10 ))" "$CX" "$(( SH / 4 ))" 300; sleep 2
         done
         xy=$(find_app 2>/dev/null) || xy=""
         if [ -n "$xy" ]; then
           set -- $xy
-          adb shell input draganddrop "$1" "$2" 540 1250 1500 2>/dev/null || adb shell input swipe "$1" "$2" 540 1250 1500
+          adb shell input draganddrop "$1" "$2" "$CX" "$CY" 1500 2>/dev/null || adb shell input swipe "$1" "$2" "$CX" "$CY" 1500
           sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 3; SHOT widget-6-drag
         fi
       fi

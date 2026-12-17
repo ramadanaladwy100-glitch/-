@@ -49,6 +49,12 @@ class ClockUiDeviceTest {
         rule.waitForIdle()
     }
 
+    /** صورة للشاشة كلها بالUiAutomation — بتشتغل حتى لو فيه حوار مفتوح فوق الشاشة */
+    private fun saveScreen(name: String) {
+        val bmp = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
+        save(name, bmp)
+    }
+
     /** الخلفيات: المربع بيفتح الشاشة، والمعرض بيفتح، والمعاينة بتظهر بأزرارها */
     @Test
     fun the_wallpaper_gallery_opens_and_shows_a_preview_with_its_actions() {
@@ -59,14 +65,14 @@ class ClockUiDeviceTest {
         rule.waitForIdle()
 
         rule.onNodeWithTag("wallpaper_screen").assertExists()
-        save("ui-wallpaper-screen.png", rule.onRoot().captureToImage().asAndroidBitmap())
+        saveScreen("ui-wallpaper-screen.png")
 
         // زرار «المعرض» في شاشة الرئيسية
         rule.onNodeWithTag("wallpaper_gallery_home").performClick()
         rule.waitForIdle()
         // أول صورة في المعرض (معرّفها من WallpaperGallery.items)
         rule.onNodeWithTag("gallery_item_g_wall_ivory_01").assertExists()
-        save("ui-wallpaper-gallery.png", rule.onRoot().captureToImage().asAndroidBitmap())
+        saveScreen("ui-wallpaper-gallery.png")
 
         // نفتح معاينة ونشوف الأزرار من غير ما نضغطها (مفيش تغيير على الجهاز)
         rule.onNodeWithTag("gallery_item_g_wall_ivory_01").performClick()
@@ -74,7 +80,7 @@ class ClockUiDeviceTest {
         rule.onNodeWithTag("preview_apply").assertExists()
         rule.onNodeWithTag("preview_set_device").assertExists()
         rule.onNodeWithTag("preview_save").assertExists()
-        save("ui-wallpaper-preview.png", rule.onRoot().captureToImage().asAndroidBitmap())
+        saveScreen("ui-wallpaper-preview.png")
     }
 
     @Test
