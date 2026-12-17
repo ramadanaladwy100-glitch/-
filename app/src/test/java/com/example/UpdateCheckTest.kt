@@ -14,6 +14,14 @@ class UpdateCheckTest {
     private val json =
         """{"versionCode":191,"versionName":"2.0","url":"https://github.com/ramadanaladwy100-glitch/tarteeli-downloads/releases/latest/download/Tarteeli.apk","notes":"تنزيلات جديدة","sizeMb":46}"""
 
+    /** البيلد اللي بيتولد من workflow تاني بياخد رقم إصدار صغير؛ لازم ما يعرضش تحديث لنفسه ولا للأقدم */
+    @Test
+    fun sameOrOlderVersionIsNotOffered() {
+        assertNull(UpdateChecker.parse(json, 191))
+        assertNull(UpdateChecker.parse(json, 192))
+        assertNull(UpdateChecker.parse(json, 395))
+    }
+
     @Test
     fun newerVersionIsReported() {
         val info = UpdateChecker.parse(json, 190)

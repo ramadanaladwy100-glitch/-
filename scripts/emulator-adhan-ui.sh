@@ -38,13 +38,21 @@ PY
 
 echo "== install =="
 APK=$(ls app/build/outputs/apk/personal/dist/*.apk | head -1)
+echo "APK=$APK" | tee "$OUT/artifact.txt"
+sha256sum "$APK" | tee -a "$OUT/artifact.txt"
+git rev-parse HEAD | tee -a "$OUT/artifact.txt"
 adb install -r -g "$APK" 2>&1 | tee "$OUT/install.txt"
+adb shell dumpsys package "$PKG" | grep -E "versionCode|versionName" | head -3 | tee -a "$OUT/artifact.txt"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
 adb logcat -c
 
 echo "== more grid (entry points) =="
 adb shell am start -n "$PKG/com.example.MainActivity" --es open_tab MORE >/dev/null 2>&1
 sleep 6
+# نقفل شاشة الدليل وإنذار التحديث قبل أي اختبار
+for t in "تخطي" "لاحقًا" "التالي"; do tap_text "$t"; sleep 2; done
+tap_text "لاحقًا"; sleep 1
+adb exec-out screencap -p > "$OUT/09-after-overlays.png"
 adb shell input swipe 540 1600 540 500 300; sleep 1
 adb shell input swipe 540 1600 540 500 300; sleep 2
 adb exec-out screencap -p > "$OUT/10-more-grid.png"
@@ -77,9 +85,11 @@ adb shell input swipe 540 1700 540 400 300; sleep 1
 adb shell input swipe 540 1700 540 400 300; sleep 1
 adb shell input swipe 540 1700 540 400 300; sleep 2
 tap_text "اختبار الأذان بعد" | tee "$OUT/tap2.txt"
+echo "scheduled at $(date -u +%H:%M:%S)Z, screen goes off now" | tee "$OUT/timing.txt"
 sleep 2
 adb shell input keyevent 26   # screen off
-sleep 30
+sleep 35
+echo "checked at $(date -u +%H:%M:%S)Z (waited 35s for the 20s alarm + margin)" | tee -a "$OUT/timing.txt"
 adb exec-out screencap -p > "$OUT/14-locked-after-20s.png"
 adb shell dumpsys activity services "$PKG" > "$OUT/services-locked.txt"
 adb shell dumpsys media.audio_flinger > "$OUT/audio_flinger-locked.txt" 2>/dev/null || true
