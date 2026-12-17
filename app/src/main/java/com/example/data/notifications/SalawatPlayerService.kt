@@ -21,6 +21,7 @@ import com.example.R
 class SalawatPlayerService : Service() {
 
     private var mediaPlayer: MediaPlayer? = null
+    private var boosted = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -110,16 +111,20 @@ class SalawatPlayerService : Service() {
                     try { it.release() } catch (_: Exception) {}
                     mediaPlayer = null
                     MediaFocus.abandon(this@SalawatPlayerService)
+                    releaseBoost()
                     stopSelf()
                 }
                 setOnErrorListener { mp, what, extra ->
                     SalawatDiag.record(this@SalawatPlayerService, "player", "خطأ في المشغّل $what/$extra")
                     try { mp.release() } catch (_: Exception) {}
                     mediaPlayer = null
+                    releaseBoost()
                     stopSelf()
                     true
                 }
                 prepare()
+                LoudPlayback.acquire(this@SalawatPlayerService)
+                boosted = true
                 start()
                 SalawatDiag.record(this@SalawatPlayerService, "player", "بدأ التشغيل (${duration / 1000.0} ثانية)")
             }
@@ -131,7 +136,14 @@ class SalawatPlayerService : Service() {
         return START_NOT_STICKY
     }
 
+    private fun releaseBoost() {
+        if (!boosted) return
+        boosted = false
+        try { LoudPlayback.release(this) } catch (_: Throwable) {}
+    }
+
     override fun onDestroy() {
+        releaseBoost()
         try { mediaPlayer?.release() } catch (_: Exception) {}
         mediaPlayer = null
         MediaFocus.abandon(this)

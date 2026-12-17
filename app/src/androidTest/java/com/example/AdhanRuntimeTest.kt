@@ -12,6 +12,7 @@ import com.example.data.notifications.AdhanNotificationScheduler
 import com.example.data.notifications.AdhanPlayerService
 import com.example.data.notifications.CrashLog
 import com.example.data.notifications.FsDiag
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -75,6 +76,35 @@ class AdhanRuntimeTest {
             Thread.sleep(500)
         }
         return false
+    }
+
+    private fun audioManager() = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+
+    /** الصوت لازم يبقى على الآخر وقت التشغيل، ويرجع زي ما كان بعد التوقف */
+    @Test
+    fun the_adhan_is_loud_and_the_volume_goes_back_afterwards() {
+        val am = audioManager()
+        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val low = (max / 2).coerceAtLeast(1)
+        am.setStreamVolume(AudioManager.STREAM_MUSIC, low, 0)
+        assertEquals("مقدرتش أظبط الصوت لوضع الاختبار", low, am.getStreamVolume(AudioManager.STREAM_MUSIC))
+        try {
+            AdhanNotificationScheduler.testNow(context)
+            assertTrue("الأذان ما اشتغلش", waitForPlayback(20))
+            assertEquals(
+                "الصوت مش على الآخر وقت الأذان",
+                max, am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            )
+            // إيقاف الخدمة زي ما بيحصل لما المستخدم يقفل الأذان
+            context.stopService(Intent(context, AdhanPlayerService::class.java))
+            Thread.sleep(2500)
+            assertEquals(
+                "الصوت ما رجعش زي ما كان بعد ما الأذان وقف",
+                low, am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            )
+        } finally {
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, low, 0)
+        }
     }
 
     @Test

@@ -27,6 +27,7 @@ class AdhanPlayerService : Service() {
 
     @Volatile private var mediaPlayer: MediaPlayer? = null
     @Volatile private var stopped = false
+    @Volatile private var boosted = false
     @Volatile private var prayerIndex: Int = -1
     private val worker = Executors.newSingleThreadExecutor()
 
@@ -159,6 +160,8 @@ class AdhanPlayerService : Service() {
                     try { p.release() } catch (_: Exception) {}
                 } else {
                     try {
+                        LoudPlayback.acquire(this@AdhanPlayerService)
+                        boosted = true
                         p.start()
                         if (iqama) IqamaDiag.record(this, "player", "playing")
                         FsDiag.record(this, "player", if (iqama) "الإقامة بتشتغل" else "الأذان بيشتغل")
@@ -215,6 +218,7 @@ class AdhanPlayerService : Service() {
     /** إيقاف فوري: مفيش أي استنى على المين ثريد */
     private fun stopPlayback() {
         stopped = true
+        releaseBoost()
         SilentDuringPrayer.release(this)
         MediaFocus.abandon(this)
         // نبلّغ شاشة الأذان إن الأذان خلص عشان تقفل وتسيب الشاشة تنطفي
@@ -253,8 +257,15 @@ class AdhanPlayerService : Service() {
         }
     }
 
+    private fun releaseBoost() {
+        if (!boosted) return
+        boosted = false
+        try { LoudPlayback.release(this) } catch (_: Throwable) {}
+    }
+
     override fun onDestroy() {
         stopped = true
+        releaseBoost()
         MediaFocus.abandon(this)
         val mp = mediaPlayer
         mediaPlayer = null
