@@ -319,6 +319,7 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
         MoreSub.LECTURES -> LecturesScreen(onBack = { viewModel.openMore(null) })
         MoreSub.FONTS -> FontsScreen(onBack = { viewModel.openMore(null) })
         MoreSub.WALLPAPERS -> WallpaperSettingsScreen(onClose = { viewModel.openMore(null) })
+        MoreSub.CLOCK -> PrayerClockScreen(viewModel = viewModel, onClose = { viewModel.openMore(null) })
         MoreSub.REWARD -> ShareRewardScreen(onBack = { viewModel.openMore(null) })
         MoreSub.FIQH -> FiqhScreen(onBack = { viewModel.openMore(null) })
         MoreSub.HAJJ -> HajjScreen(onBack = { viewModel.openMore(null) })
