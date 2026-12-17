@@ -34,7 +34,9 @@ object TarteeliClockDesign {
 
     private const val GOLD = 0xFFF2DEA4.toInt()
 
-    private val CARD_CENTERS = floatArrayOf(203f, 495f, 785f, 1078f, 1368f)
+    // ترتيب البطاقات في الصورة من الشمال لليمين: العشاء، المغرب، العصر، الظهر، الفجر.
+    // فالفجر (أول عنصر في القائمة) بيروح على البطاقة اليمين — عشان كده الترتيب مقلوب هنا.
+    private val CARD_CENTERS = floatArrayOf(1368f, 1078f, 785f, 495f, 203f)
 
     private var bgCache: Bitmap? = null
     private var bgWidth = 0
