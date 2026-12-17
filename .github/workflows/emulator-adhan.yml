@@ -122,3 +122,5 @@ jobs:
 # trigger: cancel + alarm count
 
 # trigger: pendingintent import
+
+# trigger: onboarding prefs before launch
