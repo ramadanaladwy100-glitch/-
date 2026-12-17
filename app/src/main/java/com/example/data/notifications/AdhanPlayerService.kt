@@ -160,7 +160,7 @@ class AdhanPlayerService : Service() {
                     try { p.release() } catch (_: Exception) {}
                 } else {
                     try {
-                        LoudPlayback.acquire(this@AdhanPlayerService)
+                        LoudPlayback.attach(this@AdhanPlayerService, p)
                         boosted = true
                         p.start()
                         if (iqama) IqamaDiag.record(this, "player", "playing")
@@ -260,7 +260,7 @@ class AdhanPlayerService : Service() {
     private fun releaseBoost() {
         if (!boosted) return
         boosted = false
-        try { LoudPlayback.release(this) } catch (_: Throwable) {}
+        try { LoudPlayback.detach() } catch (_: Throwable) {}
     }
 
     override fun onDestroy() {

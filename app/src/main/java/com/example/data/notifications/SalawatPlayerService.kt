@@ -123,7 +123,7 @@ class SalawatPlayerService : Service() {
                     true
                 }
                 prepare()
-                LoudPlayback.acquire(this@SalawatPlayerService)
+                LoudPlayback.attach(this@SalawatPlayerService, this)
                 boosted = true
                 start()
                 SalawatDiag.record(this@SalawatPlayerService, "player", "بدأ التشغيل (${duration / 1000.0} ثانية)")
@@ -139,7 +139,7 @@ class SalawatPlayerService : Service() {
     private fun releaseBoost() {
         if (!boosted) return
         boosted = false
-        try { LoudPlayback.release(this) } catch (_: Throwable) {}
+        try { LoudPlayback.detach() } catch (_: Throwable) {}
     }
 
     override fun onDestroy() {

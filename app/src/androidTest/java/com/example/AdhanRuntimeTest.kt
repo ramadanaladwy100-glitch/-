@@ -81,31 +81,20 @@ class AdhanRuntimeTest {
 
     private fun audioManager() = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
-    /** الصوت لازم يبقى على الآخر وقت التشغيل، ويرجع زي ما كان بعد التوقف */
+    /** التقوية بتحصل على المشغّل نفسه، وصوت الموبايل ما يتلمسش خالص */
     @Test
-    fun the_adhan_is_loud_and_the_volume_goes_back_afterwards() {
+    fun the_adhan_does_not_change_the_phone_volume() {
         val am = audioManager()
-        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        val low = (max / 2).coerceAtLeast(1)
-        am.setStreamVolume(AudioManager.STREAM_MUSIC, low, 0)
-        assertEquals("مقدرتش أظبط الصوت لوضع الاختبار", low, am.getStreamVolume(AudioManager.STREAM_MUSIC))
-        try {
-            AdhanNotificationScheduler.testNow(context)
-            assertTrue("الأذان ما اشتغلش", waitForPlayback(20))
-            assertEquals(
-                "الصوت مش على الآخر وقت الأذان",
-                max, am.getStreamVolume(AudioManager.STREAM_MUSIC)
-            )
-            // إيقاف الخدمة زي ما بيحصل لما المستخدم يقفل الأذان
-            context.stopService(Intent(context, AdhanPlayerService::class.java))
-            Thread.sleep(2500)
-            assertEquals(
-                "الصوت ما رجعش زي ما كان بعد ما الأذان وقف",
-                low, am.getStreamVolume(AudioManager.STREAM_MUSIC)
-            )
-        } finally {
-            am.setStreamVolume(AudioManager.STREAM_MUSIC, low, 0)
-        }
+        val before = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+        AdhanNotificationScheduler.testNow(context)
+        assertTrue("الأذان ما اشتغلش", waitForPlayback(20))
+        assertEquals(
+            "التطبيق غيّر صوت الموبايل — المفروض يقوّي صوته هو بس",
+            before, am.getStreamVolume(AudioManager.STREAM_MUSIC)
+        )
+        context.stopService(Intent(context, AdhanPlayerService::class.java))
+        Thread.sleep(2000)
+        assertEquals("صوت الموبايل اتغيّر بعد الإيقاف", before, am.getStreamVolume(AudioManager.STREAM_MUSIC))
     }
 
     @Test
@@ -149,10 +138,10 @@ class AdhanRuntimeTest {
                 "تجربة الأذان بالجدولة ما اشتغلتش وإذن المنبهات الدقيقة مقفول. تشخيص: " + FsDiag.summary(context),
                 played
             )
-            assertEquals("الصوت مش على الآخر وقت التجربة", max, am.getStreamVolume(AudioManager.STREAM_MUSIC))
+            assertEquals("التطبيق غيّر صوت الموبايل أثناء التجربة", low, am.getStreamVolume(AudioManager.STREAM_MUSIC))
             context.stopService(Intent(context, AdhanPlayerService::class.java))
-            Thread.sleep(2500)
-            assertEquals("الصوت ما رجعش بعد التجربة", low, am.getStreamVolume(AudioManager.STREAM_MUSIC))
+            Thread.sleep(2000)
+            assertEquals("صوت الموبايل اتغيّر بعد التجربة", low, am.getStreamVolume(AudioManager.STREAM_MUSIC))
         } finally {
             try { scenario.close() } catch (_: Exception) {}
             ui.executeShellCommand("appops set ${context.packageName} SCHEDULE_EXACT_ALARM allow").close()

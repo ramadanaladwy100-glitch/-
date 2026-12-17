@@ -14,10 +14,6 @@ class TarteeliApp : Application() {
             CrashLog.install(this)
         } catch (_: Throwable) {
         }
-        // لو التطبيق اتقفل فجأة وقت ما الصوت كان مرفوع، نرجّع صوت الموبايل زي ما كان
-        try {
-            com.example.data.notifications.LoudPlayback.restoreIfStuck(this)
-        } catch (_: Throwable) {
-        }
+
     }
 }
