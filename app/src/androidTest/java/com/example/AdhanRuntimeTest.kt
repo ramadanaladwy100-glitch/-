@@ -146,6 +146,8 @@ class AdhanRuntimeTest {
         try {
             // ممنوع نسحب الإذن من جوه التطبيق: أندرويد بيقتل العملية فورًا لما الإذن يتسحب.
             // لو الحالة اللي برّه مش مضبوطة، الاختبار يتخطى بصراحة بدل ما يعدّي أو يفشل غلط.
+            println("SKIPPED-CHECK: denied-exact harness state; exactAlarmsAllowed=" +
+                AdhanNotificationScheduler.exactAlarmsAllowed(context))
             org.junit.Assume.assumeTrue(
                 "الحالة «إذن المنبهات الدقيقة مقفول» مش مضبوطة من برّه، فالاختبار اتخطى",
                 !AdhanNotificationScheduler.exactAlarmsAllowed(context)

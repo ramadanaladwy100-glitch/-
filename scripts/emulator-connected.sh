@@ -31,6 +31,21 @@ adb install -r -g "$APP" | tee -a "$OUT/install.txt"
 adb install -r -g "$TEST" | tee -a "$OUT/install.txt"
 adb shell dumpsys package "$PKG" | grep -E "versionCode" | head -1 | tee -a "$OUT/artifact.txt"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+
+# أول تشغيل بيعرض شاشة دليل وحوار اسم بيغطّوا الواجهة ويمنعوا أي تنقّل في الاختبار.
+# بنعلّمهم إنهم اتشافوا قبل ما نفتح التطبيق.
+cat > /tmp/tarteeli_guide.xml <<'X'
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="guide_seen" value="true" /></map>
+X
+cat > /tmp/tarteeli_profile.xml <<'X'
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="name">Ramadan</string></map>
+X
+adb push /tmp/tarteeli_guide.xml /data/local/tmp/tarteeli_guide.xml >/dev/null
+adb push /tmp/tarteeli_profile.xml /data/local/tmp/tarteeli_profile.xml >/dev/null
+adb shell "run-as $PKG mkdir -p shared_prefs" || true
+adb shell "run-as $PKG cp /data/local/tmp/tarteeli_guide.xml shared_prefs/tarteeli_guide.xml" || true
+adb shell "run-as $PKG cp /data/local/tmp/tarteeli_profile.xml shared_prefs/tarteeli_profile.xml" || true
+adb shell "run-as $PKG ls shared_prefs" | tee "$OUT/onboarding-prefs.txt"
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow || true
 adb logcat -c
 
