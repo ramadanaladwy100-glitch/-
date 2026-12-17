@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.graphics.Bitmap
+import android.widget.Toast
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -119,6 +120,7 @@ private fun WallpaperPickerCard(
     val options = WallpaperStore.optionsFor(context, screen)
     var customPreview by remember(selectedId) { mutableStateOf<Bitmap?>(null) }
     var showGallery by remember { mutableStateOf(false) }
+    var previewItem by remember { mutableStateOf<com.example.data.theme.WallpaperGallery.Item?>(null) }
 
     LaunchedEffect(selectedId) {
         customPreview = if (selectedId == WallpaperStore.CUSTOM_ID) {
@@ -298,9 +300,8 @@ private fun WallpaperPickerCard(
                                             shape = RoundedCornerShape(8.dp)
                                         )
                                         .clickable {
-                                            WallpaperStore.setSelected(context, screen, item.id)
+                                            previewItem = item
                                             showGallery = false
-                                            onChanged()
                                         }
                                         .testTag("gallery_item_${item.id.replace(":", "_")}")
                                 )
@@ -311,6 +312,69 @@ private fun WallpaperPickerCard(
                 }
             },
             confirmButton = { TextButton(onClick = { showGallery = false }) { Text("إغلاق") } }
+        )
+    }
+
+    previewItem?.let { item ->
+        AlertDialog(
+            onDismissRequest = { previewItem = null },
+            title = { Text("معاينة الخلفية", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(
+                        painter = painterResource(item.res),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .heightIn(max = 320.dp)
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "الخلفية دي مدمجة جوه التطبيق بدقة ١٠٨٠×١٩٢٠ — تنفع للشاشة أو كخلفية للموبايل.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                Column(Modifier.fillMaxWidth()) {
+                    Button(
+                        onClick = {
+                            WallpaperStore.setSelected(context, screen, item.id)
+                            previewItem = null
+                            onChanged()
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("preview_apply")
+                    ) { Text("طبّقها على ${screen.title}", fontSize = 12.sp) }
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = {
+                            val ok = com.example.data.theme.WallpaperExporter.setAsDeviceWallpaper(context, item.res)
+                            Toast.makeText(
+                                context,
+                                if (ok) "اتعيّنت خلفية للموبايل" else "مقدرتش أعيّنها، جرّب من إعدادات الجهاز",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("preview_set_device")
+                    ) { Text("تعيين كخلفية للموبايل", fontSize = 12.sp) }
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = {
+                            val msg = try {
+                                "اتحفظت في " + com.example.data.theme.WallpaperExporter.saveToPictures(context, item.res, item.id.replace("g:", ""))
+                            } catch (e: Exception) {
+                                "مقدرتش أحفظ: ${e.message}"
+                            }
+                            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("preview_save")
+                    ) { Text("حفظ في صور الهاتف", fontSize = 12.sp) }
+                }
+            },
+            dismissButton = { TextButton(onClick = { previewItem = null }) { Text("رجوع") } }
         )
     }
 }
