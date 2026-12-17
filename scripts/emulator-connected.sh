@@ -103,9 +103,11 @@ DIST=$(ls app/build/outputs/apk/personal/dist/*.apk 2>/dev/null | head -1)
 if [ -n "${DIST:-}" ]; then
   echo "DIST=$DIST" | tee "$OUT/dist-info.txt"
   sha256sum "$DIST" | tee -a "$OUT/dist-info.txt"
-  adb shell dumpsys package "$PKG" | grep -m1 versionCode | tr -d '\r' | tee "$OUT/version-before-dist.txt"
+  # الأساس اللي بيتحدّث فوقه: النسخة + البصمة + التوقيع، قبل أي تثبيت
+  adb shell dumpsys package "$PKG" | grep -E "versionCode=|versionName=|signatures=|firstInstallTime|lastUpdateTime" | head -8 | tr -d '\r' | tee "$OUT/version-before-dist.txt"
+  adb shell pm path "$PKG" | tr -d '\r' | tee -a "$OUT/version-before-dist.txt"
   adb install -r "$DIST" | tee -a "$OUT/dist-info.txt"
-  adb shell dumpsys package "$PKG" | grep -m1 versionCode | tr -d '\r' | tee "$OUT/version-after-dist.txt"
+  adb shell dumpsys package "$PKG" | grep -E "versionCode=|versionName=|signatures=|lastUpdateTime" | head -6 | tr -d '\r' | tee "$OUT/version-after-dist.txt"
   adb shell am start -n "$PKG/com.example.MainActivity" > /dev/null 2>&1 || true
   sleep 7
   adb exec-out screencap -p > "$OUT/dist-launch.png" 2>/dev/null || true
