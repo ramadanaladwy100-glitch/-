@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -50,7 +51,8 @@ class ClockUiDeviceTest {
 
     @Test
     fun the_wallpaper_and_clock_entries_exist_and_the_clock_screen_opens() {
-        rule.onAllNodesWithText("المزيد").onFirst().performClick()
+        // بنضغط عنصر التبويب نفسه (اللي بيتضغط فعلًا) مش عنوان الصفحة
+        rule.onAllNodes(hasText("المزيد") and hasClickAction()).onFirst().performClick()
         rule.waitForIdle()
 
         scrollTo("الخلفيات والمظهر")

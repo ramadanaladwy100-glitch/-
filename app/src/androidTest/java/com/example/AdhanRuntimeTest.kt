@@ -135,9 +135,10 @@ class AdhanRuntimeTest {
         // التطبيق لازم يبقى في المقدمة عشان النظام يسمح بتشغيل خدمة في المقدمة
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
-            // ممنوع نسحب الإذن من جوه التطبيق: أندرويد بيقتل العملية فورًا لما الإذن يتسحب
-            assertTrue(
-                "الإذن لسه مسموح — الاختبار محتاج يتشغّل والإذن مقفول من بره (force-stop + appops ignore)",
+            // ممنوع نسحب الإذن من جوه التطبيق: أندرويد بيقتل العملية فورًا لما الإذن يتسحب.
+            // لو الحالة اللي برّه مش مضبوطة، الاختبار يتخطى بصراحة بدل ما يعدّي أو يفشل غلط.
+            org.junit.Assume.assumeTrue(
+                "الحالة «إذن المنبهات الدقيقة مقفول» مش مضبوطة من برّه، فالاختبار اتخطى",
                 !AdhanNotificationScheduler.exactAlarmsAllowed(context)
             )
             AdhanNotificationScheduler.testAdhanDelayed(context, 5)
