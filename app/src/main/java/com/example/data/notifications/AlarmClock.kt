@@ -27,6 +27,15 @@ object AlarmClock {
     /** مهلة بعد موعد المنبه قبل ما نعتبره فايت (النظام بيأخر التنبيه دقايق ساعات). */
     const val GRACE_MS = 3 * 60 * 1000L
 
+    /**
+     * الأذان له مهلة أطول: الفجر بيجي والموبايل نايم في Doze والنظام بيأخر المنبه
+     * دقايق كتير، وكان الأذان بيتشال كأنه «فات» فيسكت خالص. الأفضل يشتغل متأخر
+     * عن إنه ما يشتغلش أبدًا.
+     */
+    const val ADHAN_GRACE_MS = 45 * 60 * 1000L
+
+    fun graceFor(key: String): Long = if (key.startsWith("adhan_")) ADHAN_GRACE_MS else GRACE_MS
+
     /** لو التنبيه وصل قبل معاده بأكتر من كده، مش بنحسبه تنفيذ للموعد الحالي. */
     private const val FIRE_TOLERANCE_MS = 90 * 1000L
 
@@ -98,7 +107,7 @@ object AlarmClock {
     fun acceptFire(c: Context, key: String, now: Long = System.currentTimeMillis()): Boolean {
         val at = get(c, key) ?: return true // Legacy PendingIntent from a build before this alarm was tracked.
         if (now < at - FIRE_TOLERANCE_MS) return false
-        if (now >= at + GRACE_MS) {
+        if (now >= at + graceFor(key)) {
             noteMiss(c, key, replacing = true)
             return false
         }

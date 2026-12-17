@@ -43,6 +43,8 @@ class AdhanReceiver : BroadcastReceiver() {
         if (kind == "pre" && !preTest && (!NotificationPrefs.prayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE) || !NotificationPrefs.prePrayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE))) return
         if (!preTest && !intent.getBooleanExtra("iqama_test", false) && req in 100..116 &&
             !AlarmClock.acceptFire(context, AlarmClock.prayerKey(req))) {
+            // المنبه اتأخر أكتر من المهلة: ما نسكتش، نقول للمستخدم إنه فات
+            if (kind == "adhan") postMissedAdhan(context, req, title)
             rescheduleAsync(context)
             return
         }
@@ -185,6 +187,30 @@ class AdhanReceiver : BroadcastReceiver() {
             else -> return
         }
         PreVoiceService.start(context, res)
+    }
+
+
+    /** إشعار واضح إن الأذان فات بدل ما يختفي من غير أثر. */
+    private fun postMissedAdhan(context: Context, req: Int, title: String) {
+        try {
+            AdhanNotificationScheduler.ensureChannels(context)
+            val launch = launchIntent(context)
+            val pi = PendingIntent.getActivity(
+                context, req + 5000, launch,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val n = NotificationCompat.Builder(context, AdhanNotificationScheduler.CHANNEL_ADHAN)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("فات الأذان")
+                .setContentText(title)
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .build()
+            NotificationManagerCompat.from(context).notify(req + 50, n)
+            FsDiag.record(context, "missed", "أذان فات: $title")
+        } catch (_: Exception) {
+        }
     }
 
     private fun rescheduleAsync(context: Context, existing: PendingResult? = null) {
