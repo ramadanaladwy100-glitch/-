@@ -195,6 +195,36 @@ fun AdhanScreen(
                 )
             }
 
+            // مستوى صوت الأذان والإقامة
+            item {
+                var adhanVol by remember { mutableStateOf(NotificationPrefs.adhanVolume(context)) }
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 1.dp
+                ) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("مستوى صوت الأذان", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                            Text("${(adhanVol * 100).toInt()}٪", fontSize = 12.sp, color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+                        }
+                        Slider(
+                            value = adhanVol,
+                            onValueChange = {
+                                adhanVol = it
+                                NotificationPrefs.setAdhanVolume(context, it)
+                            },
+                            valueRange = 0f..1f,
+                            modifier = Modifier.testTag("adhan_volume_slider")
+                        )
+                    }
+                }
+            }
+
             // مؤذن مختلف لكل صلاة
             item {
                 Surface(

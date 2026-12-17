@@ -112,6 +112,15 @@ object NotificationPrefs {
     fun voiceChannelFor(c: Context, idx: Int): String = voiceChannelForId(c, voiceFor(c, idx))
     fun voiceTitleFor(c: Context, idx: Int): String = voiceTitle(c, voiceFor(c, idx))
 
+    /** مستوى صوت الأذان/الإقامة (0..1). الافتراضي أعلى صوت. */
+    fun adhanVolume(c: Context): Float = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        .getFloat("adhan_volume", 1f).coerceIn(0f, 1f)
+
+    fun setAdhanVolume(c: Context, v: Float) {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putFloat("adhan_volume", v.coerceIn(0f, 1f)).apply()
+    }
+
     fun isFullScreenAdhanEnabled(c: Context) =
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("fullscreen_adhan", true)
     fun setFullScreenAdhanEnabled(c: Context, enabled: Boolean) =

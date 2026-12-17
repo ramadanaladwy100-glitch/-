@@ -108,7 +108,8 @@ class AdhanPlayerService : Service() {
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
             )
-            mp.setVolume(1f, 1f)
+            val volume = NotificationPrefs.adhanVolume(this)
+            mp.setVolume(volume, volume)
             if (iqama) {
                 val source = IqamaAudio.selected(this)
                 if (source == null) {
