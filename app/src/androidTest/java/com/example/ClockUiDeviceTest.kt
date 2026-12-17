@@ -2,6 +2,8 @@ package com.example
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasClickAction
@@ -80,6 +82,14 @@ class ClockUiDeviceTest {
         rule.onNodeWithTag("preview_apply").assertExists()
         rule.onNodeWithTag("preview_set_device").assertExists()
         rule.onNodeWithTag("preview_save").assertExists()
+        rule.onNodeWithTag("preview_back").assertExists()
+        // «رجوع» لازم يكون تحفة لوحده تحت زرار خلفية الموبايل، مش فوقه ولا متداخل معاه
+        val setDevice = rule.onNodeWithTag("preview_set_device").getUnclippedBoundsInRoot()
+        val back = rule.onNodeWithTag("preview_back").getUnclippedBoundsInRoot()
+        org.junit.Assert.assertTrue(
+            "«رجوع» متداخل مع «تعيين كخلفية للموبايل»: back.top=${back.top} setDevice.bottom=${setDevice.bottom}",
+            back.top >= setDevice.bottom - 1.dp
+        )
         saveScreen("ui-wallpaper-preview.png")
     }
 

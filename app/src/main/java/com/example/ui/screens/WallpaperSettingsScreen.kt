@@ -372,9 +372,13 @@ private fun WallpaperPickerCard(
                         },
                         modifier = Modifier.fillMaxWidth().testTag("preview_save")
                     ) { Text("حفظ في صور الهاتف", fontSize = 12.sp) }
+                    Spacer(Modifier.height(2.dp))
+                    TextButton(
+                        onClick = { previewItem = null },
+                        modifier = Modifier.fillMaxWidth().testTag("preview_back")
+                    ) { Text("رجوع", fontSize = 12.sp) }
                 }
-            },
-            dismissButton = { TextButton(onClick = { previewItem = null }) { Text("رجوع") } }
+            }
         )
     }
 }

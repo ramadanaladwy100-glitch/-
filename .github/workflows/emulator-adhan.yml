@@ -134,3 +134,5 @@ jobs:
 # trigger: screen-sized widget taps + dialog screenshots
 
 # trigger: drag the widget card onto home
+
+# trigger: preview back button separated
