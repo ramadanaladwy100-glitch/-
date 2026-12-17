@@ -77,6 +77,8 @@ class AdhanPlayerService : Service() {
         } catch (e: Exception) {
             // لو تعذر تشغيل الخدمة يبقى صوت الإشعار هو الأساس
             if (iqama) IqamaDiag.record(this, "fg", "فشل startForeground: ${e.javaClass.simpleName} ${e.message}")
+            FsDiag.record(this, "service", "فشل الدخول كمقدمة: ${e.javaClass.simpleName}")
+            broadcastFailed(e.javaClass.simpleName + ": " + (e.message ?: ""))
             stopSelf()
             return START_NOT_STICKY
         }
@@ -141,8 +143,12 @@ class AdhanPlayerService : Service() {
                     try {
                         p.start()
                         if (iqama) IqamaDiag.record(this, "player", "playing")
+                        FsDiag.record(this, "player", if (iqama) "الإقامة بتشتغل" else "الأذان بيشتغل")
+                        broadcastPlaying()
                     } catch (e: Exception) {
                         if (iqama) IqamaDiag.record(this, "player", "فشل التشغيل: ${e.javaClass.simpleName} ${e.message}")
+                        FsDiag.record(this, "player", "فشل التشغيل: ${e.javaClass.simpleName}")
+                        broadcastFailed(e.javaClass.simpleName)
                         stopPlayback()
                     }
                 }
@@ -151,7 +157,27 @@ class AdhanPlayerService : Service() {
             mp.prepareAsync()
         } catch (e: Exception) {
             if (iqama) IqamaDiag.record(this, "player", "فشل التشغيل: ${e.javaClass.simpleName} ${e.message}")
+            FsDiag.record(this, "player", "فشل تحضير الصوت: ${e.javaClass.simpleName}")
+            broadcastFailed(e.javaClass.simpleName)
             stopPlayback()
+        }
+    }
+
+    private fun broadcastPlaying() {
+        try {
+            sendBroadcast(Intent(ACTION_ADHAN_PLAYING).setPackage(packageName))
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun broadcastFailed(reason: String) {
+        try {
+            sendBroadcast(
+                Intent(ACTION_ADHAN_FAILED)
+                    .setPackage(packageName)
+                    .putExtra(EXTRA_FAILURE, reason)
+            )
+        } catch (_: Exception) {
         }
     }
 
@@ -231,6 +257,9 @@ class AdhanPlayerService : Service() {
     companion object {
         const val ACTION_STOP = "com.example.action.STOP_ADHAN_PLAYER"
         const val ACTION_ADHAN_ENDED = "com.example.action.ADHAN_ENDED"
+        const val ACTION_ADHAN_PLAYING = "com.example.action.ADHAN_PLAYING"
+        const val ACTION_ADHAN_FAILED = "com.example.action.ADHAN_FAILED"
+        const val EXTRA_FAILURE = "failure"
         const val NOTIF_ID = 9001
         const val EXTRA_IQAMA = "iqama"
         const val EXTRA_PRAYER_INDEX = "prayer_index"

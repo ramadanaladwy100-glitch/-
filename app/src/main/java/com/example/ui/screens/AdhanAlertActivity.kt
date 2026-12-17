@@ -6,6 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.widget.Toast
 import com.example.data.notifications.AdhanPlayerService
@@ -42,6 +45,10 @@ import kotlin.random.Random
  * الخلفية رسم أصلي بالكود (سماء ليلية ومسجد) بدون أي أصول خارجية.
  */
 class AdhanAlertActivity : ComponentActivity() {
+
+    private val openedAtMs = SystemClock.elapsedRealtime()
+    @Volatile private var playingSeen = false
+    private val diagText = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,14 +72,31 @@ class AdhanAlertActivity : ComponentActivity() {
         // لما الأذان يخلص: نشيل "خلّي الشاشة شغالة" ونقفل الشاشة بعد ثواني
         try {
             androidx.core.content.ContextCompat.registerReceiver(
-                this, endedReceiver,
-                android.content.IntentFilter(AdhanPlayerService.ACTION_ADHAN_ENDED),
+                this, alertReceiver,
+                android.content.IntentFilter().apply {
+                    addAction(AdhanPlayerService.ACTION_ADHAN_ENDED)
+                    addAction(AdhanPlayerService.ACTION_ADHAN_PLAYING)
+                    addAction(AdhanPlayerService.ACTION_ADHAN_FAILED)
+                },
                 androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
             )
             receiverRegistered = true
         } catch (_: Exception) {}
         // احتياطي: لو الإشعار ما وصلش، بعد ١٠ دقايق الشاشة تتحرر
         handler.postDelayed({ releaseScreen() }, 10 * 60_000L)
+
+        // لو الخدمة ما اشتغلتش من الريسيفر، الشاشة نفسها (وهي في المقدمة) تشغلها
+        val audioFromService = intent.getBooleanExtra(EXTRA_AUDIO_IN_SERVICE, false)
+        if (!audioFromService) {
+            val started = AdhanPlayerService.start(
+                this,
+                iqama = false,
+                prayerIndex = intent.getIntExtra(EXTRA_PRAYER_INDEX, -1)
+            )
+            FsDiag.record(this, "service", if (started) "الشاشة طلبت تشغيل الخدمة" else "الشاشة فشلت تطلب الخدمة")
+        }
+        // لو الصوت ما اشتغلش في أول ٦ ثواني: نعرض التشخيص ونطلع إشعار بصوت
+        handler.postDelayed({ if (!playingSeen) showDiagnosis("الصوت ما اشتغلش خلال ٦ ثواني") }, 6000)
 
         val prayerName = resolvePrayerName(intent.getStringExtra(EXTRA_PRAYER_NAME) ?: "")
         val prayerTime = intent.getStringExtra(EXTRA_PRAYER_TIME) ?: ""
@@ -124,17 +148,103 @@ class AdhanAlertActivity : ComponentActivity() {
                     onOpenQuran = { openMain("quran") },
                     onOpenSettings = { openMain("adhan_settings") }
                 )
+                diagText.value?.let { text ->
+                    AlertDialog(
+                        onDismissRequest = {},
+                        title = { Text("الأذان مشتغلش — تشخيص") },
+                        text = {
+                            Column(
+                                Modifier
+                                    .heightIn(max = 420.dp)
+                                    .verticalScroll(rememberScrollState())
+                            ) {
+                                Text(text, fontSize = 12.sp)
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { retryPlayback() }) { Text("جرّب تاني") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { hardClose() }) { Text("إغلاق") }
+                        }
+                    )
+                }
             }
         }
     }
 
+    /** يعرض التشخيص بدل ما الشاشة تختفي، ويطلع إشعار بصوت كخطة بديلة */
+    private fun showDiagnosis(reason: String) {
+        if (diagText.value != null) return
+        releaseScreen()
+        val body = buildString {
+            appendLine("السبب: $reason")
+            appendLine()
+            appendLine(FsDiag.report(this@AdhanAlertActivity))
+        }
+        diagText.value = body
+        FsDiag.record(this@AdhanAlertActivity, "diag", reason)
+        postLoudFallback()
+    }
+
+    private fun postLoudFallback() {
+        try {
+            com.example.data.notifications.AdhanNotificationScheduler.ensureChannels(this)
+            val channel = com.example.data.notifications.NotificationPrefs.voiceChannelFor(
+                this,
+                intent.getIntExtra(EXTRA_PRAYER_INDEX, -1)
+            )
+            val n = androidx.core.app.NotificationCompat.Builder(this, channel)
+                .setSmallIcon(com.example.R.mipmap.ic_launcher)
+                .setContentTitle("حان الآن وقت الصلاة")
+                .setContentText("اضغط لسماع الأذان")
+                .setAutoCancel(true)
+                .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
+                .build()
+            androidx.core.app.NotificationManagerCompat.from(this).notify(90, n)
+            FsDiag.record(this, "fallback", "إشعار بصوت")
+        } catch (e: Exception) {
+            FsDiag.record(this, "fallback", "فشل: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun retryPlayback() {
+        diagText.value = null
+        playingSeen = false
+        val started = AdhanPlayerService.start(
+            this,
+            iqama = false,
+            prayerIndex = intent.getIntExtra(EXTRA_PRAYER_INDEX, -1)
+        )
+        FsDiag.record(this, "service", "إعادة محاولة: $started")
+        handler.postDelayed({ if (!playingSeen) showDiagnosis("إعادة المحاولة ما اشتغلتش") }, 6000)
+    }
+
     private val handler = Handler(Looper.getMainLooper())
     private var receiverRegistered = false
-    private val endedReceiver = object : android.content.BroadcastReceiver() {
+    private val alertReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
-            FsDiag.record(this@AdhanAlertActivity, "pray", "الأذان خلص: تحرير الشاشة")
-            releaseScreen()
-            handler.postDelayed({ hardClose() }, 4000)
+            when (i?.action) {
+                AdhanPlayerService.ACTION_ADHAN_PLAYING -> {
+                    playingSeen = true
+                    FsDiag.record(this@AdhanAlertActivity, "player", "الصوت شغال")
+                }
+                AdhanPlayerService.ACTION_ADHAN_FAILED -> {
+                    val reason = i.getStringExtra(AdhanPlayerService.EXTRA_FAILURE) ?: "فشل غير معروف"
+                    showDiagnosis("الخدمة ما قدرتش تشغل الصوت ($reason)")
+                }
+                AdhanPlayerService.ACTION_ADHAN_ENDED -> {
+                    FsDiag.record(this@AdhanAlertActivity, "pray", "الأذان خلص: تحرير الشاشة")
+                    val age = SystemClock.elapsedRealtime() - openedAtMs
+                    if (age < 8000 && !playingSeen) {
+                        // وقف فورًا من غير ما يشتغل: دي مش نهاية أذان، دي مشكلة
+                        showDiagnosis("الخدمة وقفت بعد ${age / 1000} ثانية")
+                    } else {
+                        releaseScreen()
+                        handler.postDelayed({ hardClose() }, 4000)
+                    }
+                }
+            }
         }
     }
 
@@ -144,7 +254,7 @@ class AdhanAlertActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        try { if (receiverRegistered) unregisterReceiver(endedReceiver) } catch (_: Exception) {}
+        try { if (receiverRegistered) unregisterReceiver(alertReceiver) } catch (_: Exception) {}
         receiverRegistered = false
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
@@ -243,6 +353,9 @@ class AdhanAlertActivity : ComponentActivity() {
 
         /** الصوت شغال من الخدمة، فممكن نشيل إشعار الأذان من غير ما نقطع الصوت */
         const val EXTRA_AUDIO_IN_SERVICE = "audio_in_service"
+
+        /** رقم الصلاة (0..4) عشان الشاشة تشغل نفس صوت الأذان */
+        const val EXTRA_PRAYER_INDEX = "prayer_index"
     }
 }
 

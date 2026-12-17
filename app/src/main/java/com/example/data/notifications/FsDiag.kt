@@ -23,6 +23,25 @@ object FsDiag {
 
     fun canDrawOverlays(c: Context): Boolean = try { Settings.canDrawOverlays(c) } catch (_: Throwable) { false }
 
+    /** خلاصة قصيرة: فين المشكلة بالظبط، سطر لكل مرحلة. */
+    fun summary(c: Context): String {
+        val d = p(c)
+        fun g(k: String) = d.getString(k, null) ?: "لم يحدث"
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val sb = StringBuilder()
+        sb.appendLine("• التنبيه وصل؟ ${g("receiver")}")
+        sb.appendLine("• الخدمة: ${g("service")}")
+        sb.appendLine("• المشغل: ${g("player")}")
+        sb.appendLine("• الإشعار: ${g("notify")}")
+        sb.appendLine("• الشاشة الكاملة: ${g("direct")}")
+        sb.appendLine("• خطة بديلة: ${g("fallback")}")
+        sb.appendLine("• إذن الشاشة الكاملة: ${if (FullScreenAdhan.canUse(c)) "مسموح" else "ممنوع ⚠"}")
+        sb.appendLine("• إذن الإشعارات: ${if (nm.areNotificationsEnabled()) "مسموح" else "ممنوع ⚠"}")
+        sb.appendLine("• العرض فوق التطبيقات: ${if (canDrawOverlays(c)) "مسموح" else "ممنوع ⚠"}")
+        CrashLog.last(c)?.let { sb.appendLine("• آخر خطأ: " + it.take(400)) }
+        return sb.toString().trim()
+    }
+
     fun report(c: Context): String {
         val d = p(c)
         fun g(k: String) = d.getString(k, null) ?: "لم تحدث"

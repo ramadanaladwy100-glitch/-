@@ -14,6 +14,22 @@ import kotlinx.coroutines.runBlocking
 class AdhanReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        // أي استثناء هنا كان بيموت التطبيق كله: بنمسكه ونسجله ونكمل
+        try {
+            handle(context, intent)
+        } catch (t: Throwable) {
+            FsDiag.record(context, "receiver", "استثناء: ${t.javaClass.simpleName}")
+            try { CrashLog.record(context, "AdhanReceiver", t) } catch (_: Exception) {}
+        }
+    }
+
+    /** نية فتح التطبيق، ومضمونة مش null حتى لو اللانشر مش متاح */
+    private fun launchIntent(context: Context): Intent =
+        context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: Intent(context, com.example.MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    private fun handle(context: Context, intent: Intent) {
         val kind = intent.getStringExtra(AdhanNotificationScheduler.EXTRA_KIND) ?: "adhan"
         val title = intent.getStringExtra(AdhanNotificationScheduler.EXTRA_TITLE) ?: "تنبيه الصلاة"
         val body = intent.getStringExtra(AdhanNotificationScheduler.EXTRA_BODY) ?: ""
@@ -40,7 +56,7 @@ class AdhanReceiver : BroadcastReceiver() {
                 run {
                     // لو الخدمة اشتغلت الصوت منها والإشعار صامت، ولو فشلت الإشعار نفسه بيحمّل الصوت
                     val channel = if (started) AdhanNotificationScheduler.CHANNEL_IQAMA_SILENT else AdhanNotificationScheduler.iqamaSoundChannel(context)
-                    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                    val launch = launchIntent(context)
                     val contentPi = PendingIntent.getActivity(
                         context, req, launch,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -74,7 +90,7 @@ class AdhanReceiver : BroadcastReceiver() {
             else -> NotificationPrefs.voiceChannelFor(context, prayerIdx)
         }
 
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val launch = launchIntent(context)
         // الصوت بيشتغل من الخدمة قبل الإشعار، عشان لو الشاشة الكاملة ظهرت نقدر نشيل الإشعار
         // من غير ما نقطع الأذان
         val foregroundAudio = kind == "adhan" && AdhanPlayerService.start(context, prayerIndex = prayerIdx)
@@ -90,6 +106,7 @@ class AdhanReceiver : BroadcastReceiver() {
                     prayerShort.ifBlank { title.removePrefix("حان الآن وقت صلاة ").trim() }
                 )
                 putExtra(com.example.ui.screens.AdhanAlertActivity.EXTRA_PRAYER_TIME, clock)
+                putExtra(com.example.ui.screens.AdhanAlertActivity.EXTRA_PRAYER_INDEX, prayerIdx)
                 putExtra(com.example.ui.screens.AdhanAlertActivity.EXTRA_AUDIO_IN_SERVICE, foregroundAudio)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }

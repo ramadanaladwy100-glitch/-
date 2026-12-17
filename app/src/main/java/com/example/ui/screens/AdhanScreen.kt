@@ -565,7 +565,7 @@ fun AdhanScreen(
                                 modifier = Modifier.testTag("fullscreen_adhan_switch")
                             )
                         }
-                        val fullScreenAllowed = remember { com.example.data.notifications.FullScreenAdhan.canUse(context) }
+                        var fullScreenAllowed by remember { mutableStateOf(com.example.data.notifications.FullScreenAdhan.canUse(context)) }
                         if (fullScreen && !fullScreenAllowed) {
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
@@ -574,9 +574,36 @@ fun AdhanScreen(
                                 color = MaterialTheme.colorScheme.error
                             )
                             OutlinedButton(
-                                onClick = { com.example.data.notifications.FullScreenAdhan.openSettings(context) },
+                                onClick = {
+                                    com.example.data.notifications.FullScreenAdhan.openSettings(context)
+                                    fullScreenAllowed = com.example.data.notifications.FullScreenAdhan.canUse(context)
+                                },
                                 modifier = Modifier.fillMaxWidth().testTag("fullscreen_permission_btn")
                             ) { Text("اسمح بالشاشة الكاملة") }
+                        }
+                        var showDiag by remember { mutableStateOf(false) }
+                        TextButton(
+                            onClick = { showDiag = true },
+                            modifier = Modifier.fillMaxWidth().testTag("adhan_diag_btn")
+                        ) { Text("تشخيص الأذان (فشل فين؟)", fontSize = 12.sp) }
+                        if (showDiag) {
+                            AlertDialog(
+                                onDismissRequest = { showDiag = false },
+                                title = { Text("تشخيص الأذان", fontWeight = FontWeight.Bold) },
+                                text = {
+                                    Text(
+                                        com.example.data.notifications.FsDiag.summary(context),
+                                        fontSize = 12.sp
+                                    )
+                                },
+                                confirmButton = { TextButton(onClick = { showDiag = false }) { Text("تمام") } },
+                                dismissButton = {
+                                    TextButton(onClick = {
+                                        com.example.data.notifications.FsDiag.clear(context)
+                                        showDiag = false
+                                    }) { Text("مسح السجل") }
+                                }
+                            )
                         }
                         var overlayOk by remember { mutableStateOf(com.example.data.notifications.FsDiag.canDrawOverlays(context)) }
                         if (fullScreen && !overlayOk) {
