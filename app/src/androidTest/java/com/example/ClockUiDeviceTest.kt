@@ -4,11 +4,13 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -38,7 +40,8 @@ class ClockUiDeviceTest {
     }
 
     private fun scrollTo(text: String) {
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText(text))
+        // أكتر من عنصر قابل للتمرير موجود؛ بنستخدم الأخير (قائمة «المزيد»)
+        rule.onAllNodes(hasScrollAction()).onLast().performScrollToNode(hasText(text))
         rule.waitForIdle()
     }
 

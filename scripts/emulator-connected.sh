@@ -36,16 +36,30 @@ adb logcat -c
 
 echo "== phase 1: navigation + clock (screen on) =="
 adb shell am instrument -w -e class com.example.ClockUiDeviceTest "$RUNNER" 2>&1 | tee "$OUT/instrument-ui.txt"
-STATUS=$(( STATUS + ${PIPESTATUS[0]} ))
+grep -q "OK (" "$OUT/instrument-ui.txt" || STATUS=$(( STATUS + 1 ))
 capture ui
 
 echo "== phase 2: adhan with the screen OFF =="
 adb shell input keyevent 26
 sleep 3
 adb shell dumpsys power | grep -m1 'mWakefulness=' | tr -d '\r' | tee "$OUT/screen-state.txt"
-adb shell am instrument -w -e class com.example.AdhanRuntimeTest "$RUNNER" 2>&1 | tee "$OUT/instrument-adhan.txt"
-STATUS=$(( STATUS + ${PIPESTATUS[0]} ))
-capture adhan
+
+echo "-- 2a: trial with exact alarms ALLOWED --"
+adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow
+adb shell am instrument -w -e class com.example.AdhanRuntimeTest#scheduled_alarm_plays_the_adhan "$RUNNER" 2>&1 | tee "$OUT/instrument-trial-exact.txt"
+grep -q "OK (" "$OUT/instrument-trial-exact.txt" || STATUS=$(( STATUS + 1 ))
+capture trial-exact
+
+echo "-- 2b: trial with exact alarms DENIED (set while the app is stopped) --"
+adb shell am force-stop "$PKG"
+sleep 2
+adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM ignore
+adb shell appops get "$PKG" SCHEDULE_EXACT_ALARM | tee "$OUT/exact-alarm-perm-denied.txt"
+adb shell am instrument -w -e class com.example.AdhanRuntimeTest#scheduled_trial_works_without_exact_alarm_permission "$RUNNER" 2>&1 | tee "$OUT/instrument-trial-denied.txt"
+grep -q "OK (" "$OUT/instrument-trial-denied.txt" || STATUS=$(( STATUS + 1 ))
+capture trial-denied
+adb shell am force-stop "$PKG"; sleep 1
+adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow
 
 echo "== pull screenshots =="
 adb pull "/sdcard/Android/data/$PKG/files" "$OUT/files" 2>&1 | tail -2 || true

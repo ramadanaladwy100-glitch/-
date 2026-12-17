@@ -132,14 +132,12 @@ class AdhanRuntimeTest {
         val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         val low = (max / 2).coerceAtLeast(1)
         am.setStreamVolume(AudioManager.STREAM_MUSIC, low, 0)
-        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
         // التطبيق لازم يبقى في المقدمة عشان النظام يسمح بتشغيل خدمة في المقدمة
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
-            ui.executeShellCommand("appops set ${context.packageName} SCHEDULE_EXACT_ALARM ignore").close()
-            Thread.sleep(1500)
+            // ممنوع نسحب الإذن من جوه التطبيق: أندرويد بيقتل العملية فورًا لما الإذن يتسحب
             assertTrue(
-                "الإذن لسه مسموح — الاختبار مش هيثبت حالة الإذن المقفول",
+                "الإذن لسه مسموح — الاختبار محتاج يتشغّل والإذن مقفول من بره (force-stop + appops ignore)",
                 !AdhanNotificationScheduler.exactAlarmsAllowed(context)
             )
             AdhanNotificationScheduler.testAdhanDelayed(context, 5)
@@ -154,7 +152,6 @@ class AdhanRuntimeTest {
             assertEquals("صوت الموبايل اتغيّر بعد التجربة", low, am.getStreamVolume(AudioManager.STREAM_MUSIC))
         } finally {
             try { scenario.close() } catch (_: Exception) {}
-            ui.executeShellCommand("appops set ${context.packageName} SCHEDULE_EXACT_ALARM allow").close()
             am.setStreamVolume(AudioManager.STREAM_MUSIC, low, 0)
         }
     }
