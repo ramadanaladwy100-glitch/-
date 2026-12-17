@@ -21,9 +21,19 @@ capture() {
 }
 
 echo "== build app + test apk =="
-gradle :app:assemblePersonalDebug :app:assemblePersonalDebugAndroidTest --no-daemon --no-configuration-cache 2>&1 | tail -8 | tee "$OUT/build.txt"
+rm -f app/build/outputs/apk/androidTest/personal/debug/*.apk 2>/dev/null || true
+gradle :app:assemblePersonalDebug :app:assemblePersonalDebugAndroidTest --no-daemon --no-configuration-cache > "$OUT/build-full.txt" 2>&1
+BUILD_RC=$?
+tail -12 "$OUT/build-full.txt" | tee "$OUT/build.txt"
+if [ $BUILD_RC -ne 0 ]; then
+  echo "== BUILD FAILED, errors =="
+  grep -E "^e: |error:|Unresolved|FAILED" "$OUT/build-full.txt" | head -20 | tee "$OUT/build-errors.txt"
+  echo "status total: build failed"
+  exit 1
+fi
 APP=$(ls app/build/outputs/apk/personal/debug/*.apk | head -1)
 TEST=$(ls app/build/outputs/apk/androidTest/personal/debug/*.apk | head -1)
+if [ -z "${TEST:-}" ]; then echo "no test apk"; exit 1; fi
 echo "APP=$APP" | tee "$OUT/artifact.txt"
 sha256sum "$APP" | tee -a "$OUT/artifact.txt"
 git rev-parse HEAD | tee -a "$OUT/artifact.txt"

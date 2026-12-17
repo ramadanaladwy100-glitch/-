@@ -49,10 +49,16 @@ class ClockUiDeviceTest {
         rule.waitForIdle()
     }
 
+    /** مطابِق بيدوّر على أي عنصر الـtestTag بتاعه بيبدأ بكذا (المعرّفات جاية من الداتا) */
     private fun tagStartsWith(prefix: String) = androidx.compose.ui.test.SemanticsMatcher(
         "TestTag starts with $prefix"
     ) { node ->
-        node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith(prefix) == true
+        val tag = try {
+            node.config[androidx.compose.ui.semantics.SemanticsProperties.TestTag]
+        } catch (_: Throwable) {
+            null
+        }
+        tag != null && tag.startsWith(prefix)
     }
 
     /** الخلفيات: المربع بيفتح الشاشة، والمعرض بيفتح، والمعاينة بتظهر بأزرارها */

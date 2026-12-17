@@ -128,3 +128,5 @@ jobs:
 # trigger: immediate path phase
 
 # trigger: gallery flow
+
+# trigger: full build log + gallery matcher fix
