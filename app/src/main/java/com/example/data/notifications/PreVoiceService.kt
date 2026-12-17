@@ -19,6 +19,16 @@ class PreVoiceService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        return try {
+            handleStart(intent)
+        } catch (t: Throwable) {
+            CrashLog.record(this, "service/prevoice", t)
+            try { stopSelf() } catch (_: Throwable) {}
+            START_NOT_STICKY
+        }
+    }
+
+    private fun handleStart(intent: Intent?): Int {
         val res = intent?.getIntExtra(EXTRA_RES, 0) ?: 0
         if (res == 0) { stopSelf(); return START_NOT_STICKY }
         AdhanNotificationScheduler.ensureChannels(this)

@@ -25,6 +25,16 @@ class SalawatPlayerService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        return try {
+            handleStart(intent)
+        } catch (t: Throwable) {
+            CrashLog.record(this, "service/salawat", t)
+            try { stopSelf() } catch (_: Throwable) {}
+            START_NOT_STICKY
+        }
+    }
+
+    private fun handleStart(intent: Intent?): Int {
         if (intent?.action == ACTION_STOP) {
             stopSelf()
             return START_NOT_STICKY
@@ -40,6 +50,8 @@ class SalawatPlayerService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val launch = packageManager.getLaunchIntentForPackage(packageName)
+            ?: Intent(this, com.example.MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val contentPi = PendingIntent.getActivity(
             this, 0, launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

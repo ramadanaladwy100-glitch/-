@@ -1,0 +1,91 @@
+name: Adhan on an Android 14 emulator
+# بيتشغّل بس لما نطلبه: بيبني نسخة personal وينزّلها على محاكي أندرويد 14
+# ويجرّب الأذان بنفس المسار الحقيقي (نفس الـreceiver والخدمة وشاشة الأذان).
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        type: choice
+        options: [personal, public]
+        default: personal
+concurrency:
+  group: emulator-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Accept Android licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+      - name: Restore fixed signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: echo "$KEYSTORE_B64" | base64 -d > tarteeli-release.jks
+      - name: Create debug keystore (unused when fixed key exists)
+        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Bundle the iqama clips (both editions)
+        env:
+          B0: ${{ secrets.IQAMA_BUNDLE_00 }}
+          B1: ${{ secrets.IQAMA_BUNDLE_01 }}
+          B2: ${{ secrets.IQAMA_BUNDLE_02 }}
+          B3: ${{ secrets.IQAMA_BUNDLE_03 }}
+          B4: ${{ secrets.IQAMA_BUNDLE_04 }}
+          B5: ${{ secrets.IQAMA_BUNDLE_05 }}
+          B6: ${{ secrets.IQAMA_BUNDLE_06 }}
+          B7: ${{ secrets.IQAMA_BUNDLE_07 }}
+          B8: ${{ secrets.IQAMA_BUNDLE_08 }}
+          B9: ${{ secrets.IQAMA_BUNDLE_09 }}
+          B10: ${{ secrets.IQAMA_BUNDLE_10 }}
+          B11: ${{ secrets.IQAMA_BUNDLE_11 }}
+          B12: ${{ secrets.IQAMA_BUNDLE_12 }}
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/res/raw
+          printf '%s' "$B0$B1$B2$B3$B4$B5$B6$B7$B8$B9$B10$B11$B12" | base64 -d > /tmp/iqama-bundle.bin
+          ls -l /tmp/iqama-bundle.bin
+          python3 - <<'PY'
+          import struct
+          from pathlib import Path
+          data = Path('/tmp/iqama-bundle.bin').read_bytes()
+          out = Path('app/src/main/res/raw'); out.mkdir(parents=True, exist_ok=True)
+          i = 0
+          while i < len(data):
+              name = data[i:i+24].rstrip(b'\0').decode(); i += 24
+              size = struct.unpack('<I', data[i:i+4])[0]; i += 4
+              (out / name).write_bytes(data[i:i+size]); i += size
+              print(name, size)
+          PY
+          ls -l app/src/main/res/raw/iqama_*.mp3
+      - name: Build the personal dist APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle :app:assemblePersonalDist --no-daemon --no-configuration-cache
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the adhan on an Android 14 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -no-boot-anim -camera-back none -gpu swiftshader_indirect
+          script: bash scripts/emulator-adhan.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-adhan-evidence
+          path: emulator-out/**
+          retention-days: 3

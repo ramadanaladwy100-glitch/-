@@ -33,6 +33,19 @@ class AdhanPlayerService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // أي استثناء جوه الخدمة بيقتل عملية التطبيق كلها (نافذة "التطبيق بيتوقف")،
+        // فبنمسك كل حاجة هنا ونسجلها بدل ما التطبيق يقفل.
+        return try {
+            handleStart(intent)
+        } catch (t: Throwable) {
+            CrashLog.record(this, "service/adhan", t)
+            try { broadcastFailed(t.javaClass.simpleName) } catch (_: Throwable) {}
+            try { stopSelf() } catch (_: Throwable) {}
+            START_NOT_STICKY
+        }
+    }
+
+    private fun handleStart(intent: Intent?): Int {
         if (intent?.action == ACTION_STOP) {
             stopPlayback()
             return START_NOT_STICKY
@@ -44,7 +57,11 @@ class AdhanPlayerService : Service() {
             Intent(this, AdhanPlayerService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        // getLaunchIntentForPackage ممكن ترجع null على لانشرات معينة، وساعتها PendingIntent
+        // كان بيرمي NullPointerException جوه الخدمة وده كان بيقفل التطبيق كله
         val launch = packageManager.getLaunchIntentForPackage(packageName)
+            ?: Intent(this, com.example.MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val contentPi = PendingIntent.getActivity(
             this, 0, launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

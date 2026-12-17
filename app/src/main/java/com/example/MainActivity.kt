@@ -75,6 +75,8 @@ class MainActivity : ComponentActivity() {
         com.example.data.more.PageQualityPrefs.load(this)
         try { viewModel.checkForUpdate() } catch (_: Exception) {}
         try { intent?.getStringExtra("open_tab")?.let { viewModel.setTab(com.example.ui.viewmodel.AppNavTab.valueOf(it)) } } catch (_: Exception) {}
+        // فتح قسم فرعي مباشرة (بيستخدمه الإشعار وفي اختبار الشاشات)
+        try { intent?.getStringExtra("open_more")?.let { viewModel.openMore(it) } } catch (_: Exception) {}
         enableEdgeToEdge()
         requestNotificationPermissionIfNeeded()
         setContent {

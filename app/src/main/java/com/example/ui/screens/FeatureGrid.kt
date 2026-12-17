@@ -58,6 +58,7 @@ fun FeatureGrid(
                 Feature("مساجد قريبة", Icons.Default.LocationOn) { com.example.data.more.NearbyMosques.open(context) },
                 Feature("متابعة الصلاة", Icons.Default.CheckCircle) { onOpen(MoreSub.PRAYER_TRACKER) },
                 Feature("الويدجت", Icons.Default.Widgets) { onOpen(MoreSub.WIDGET) },
+                Feature("ساعة الصلاة", Icons.Default.Schedule) { onOpen(MoreSub.CLOCK) },
                 Feature("إعدادات المواقيت", Icons.Default.Tune) { viewModel.openPrayerSettings() }
             )
         ),
@@ -88,6 +89,7 @@ fun FeatureGrid(
         FeatureSection(
             if (showAssistant) "أدوات ومساعد ذكي" else "أدوات",
             (if (showAssistant) assistantGridEntries(onOpenAssistant) else emptyList()) + listOf(
+                Feature("الخلفيات والمظهر", Icons.Default.Wallpaper) { onOpen(MoreSub.WALLPAPERS) },
                 Feature("مسجل الصوت", Icons.Default.Mic) { onOpen(MoreSub.RECORDER) },
                 Feature("أدوات القارئ", Icons.Default.SettingsBackupRestore) { onOpen(MoreSub.TOOLS) },
                 Feature("تطبيقاتنا", Icons.Default.Apps) { onOpen(MoreSub.OUR_APPS) }
