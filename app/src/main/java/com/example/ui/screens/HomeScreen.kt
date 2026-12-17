@@ -76,10 +76,18 @@ fun HomeScreen(
             val name = greetingName
             val darkPref by viewModel.appDarkMode.collectAsState()
             val isDark = darkPref ?: androidx.compose.foundation.isSystemInDarkTheme()
+            // فوق خلفية صورة، النص الغامق مش بيتقرأ: بنحوله لأبيض
+            val onWallpaper = androidx.compose.runtime.remember {
+                com.example.data.theme.WallpaperStore.selectedId(
+                    context, com.example.data.theme.WallpaperScreen.HOME
+                ) != com.example.data.theme.WallpaperStore.DEFAULT_ID
+            }
+            val titleColor = if (onWallpaper) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.primary
+            val subColor = if (onWallpaper) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(if (name.isBlank()) "أهلاً بك في ترتيلي" else "أهلاً يا $name", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                    Text(prayerData.hijriDateFormatted, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                    Text(if (name.isBlank()) "أهلاً بك في ترتيلي" else "أهلاً يا $name", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = titleColor)
+                    Text(prayerData.hijriDateFormatted, color = subColor, fontSize = 14.sp)
                 }
                 IconButton(
                     onClick = { viewModel.setAppDarkMode(!isDark) },
@@ -88,7 +96,7 @@ fun HomeScreen(
                     Icon(
                         imageVector = if (isDark) Icons.Default.WbSunny else Icons.Default.DarkMode,
                         contentDescription = if (isDark) "الوضع النهاري" else "الوضع الليلي",
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = titleColor
                     )
                 }
             }

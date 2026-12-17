@@ -63,10 +63,18 @@ fun WallpaperBox(
             )
         }
         if (hasArt) {
+            val base = WallpaperStore.scrimFor(dark)
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = WallpaperStore.scrimFor(dark)))
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(
+                                Color.Black.copy(alpha = (base + 0.20f).coerceAtMost(0.95f)),
+                                Color.Black.copy(alpha = base)
+                            )
+                        )
+                    )
             )
         }
         content()
