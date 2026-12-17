@@ -174,12 +174,14 @@ fun TarteeliMainApp(
             onNavigateBack = { viewModel.closePrayerSettings() }
         )
     } else if (isQiblaOpen) {
-        QiblaCompassScreen(
-            latitude = prayerSettings.latitude,
-            longitude = prayerSettings.longitude,
-            locationName = "${prayerSettings.cityArabic}، ${prayerSettings.countryArabic}",
-            onClose = { viewModel.closeQibla() }
-        )
+        com.example.ui.components.WallpaperBox(com.example.data.theme.WallpaperScreen.QIBLA) {
+            QiblaCompassScreen(
+                latitude = prayerSettings.latitude,
+                longitude = prayerSettings.longitude,
+                locationName = "${prayerSettings.cityArabic}، ${prayerSettings.countryArabic}",
+                onClose = { viewModel.closeQibla() }
+            )
+        }
     } else if (isAsmaOpen) {
         AsmaUlHusnaScreen(onClose = { viewModel.closeAsma() })
     } else {
@@ -258,15 +260,29 @@ fun TarteeliMainApp(
                     transitionSpec = { fadeIn() togetherWith fadeOut() },
                     label = "tabTransition"
                 ) { tab ->
-                    when (tab) {
-                        AppNavTab.HOME -> HomeScreen(viewModel = viewModel)
-                        AppNavTab.QURAN -> QuranScreen(viewModel = viewModel)
-                        AppNavTab.HADITH -> HadithScreen(viewModel = viewModel)
-                        AppNavTab.AUDIO -> AudioScreen(viewModel = viewModel)
-                        AppNavTab.ADHAN -> AdhanScreen(viewModel = viewModel)
-                        AppNavTab.AZKAR -> AzkarScreen(viewModel = viewModel)
-                        AppNavTab.STATS -> StatsScreen(viewModel = viewModel)
-                        AppNavTab.MORE -> MoreScreenHost(viewModel = viewModel)
+                    val tabContent: @Composable () -> Unit = {
+                        when (tab) {
+                            AppNavTab.HOME -> HomeScreen(viewModel = viewModel)
+                            AppNavTab.QURAN -> QuranScreen(viewModel = viewModel)
+                            AppNavTab.HADITH -> HadithScreen(viewModel = viewModel)
+                            AppNavTab.AUDIO -> AudioScreen(viewModel = viewModel)
+                            AppNavTab.ADHAN -> AdhanScreen(viewModel = viewModel)
+                            AppNavTab.AZKAR -> AzkarScreen(viewModel = viewModel)
+                            AppNavTab.STATS -> StatsScreen(viewModel = viewModel)
+                            AppNavTab.MORE -> MoreScreenHost(viewModel = viewModel)
+                        }
+                    }
+                    // خلفية الشاشة المختارة. شاشة القرآن نفسها مش هنا: الورق بيفضل فاتح وبدون أي خلفية
+                    val wallpaperScreen = when (tab) {
+                        AppNavTab.HOME -> com.example.data.theme.WallpaperScreen.HOME
+                        AppNavTab.ADHAN -> com.example.data.theme.WallpaperScreen.PRAYER
+                        AppNavTab.AZKAR -> com.example.data.theme.WallpaperScreen.AZKAR
+                        else -> null
+                    }
+                    if (wallpaperScreen != null) {
+                        com.example.ui.components.WallpaperBox(wallpaperScreen) { tabContent() }
+                    } else {
+                        tabContent()
                     }
                 }
             }
@@ -310,6 +326,7 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
         MoreSub.LIBRARY -> LibraryScreen(onBack = { viewModel.openMore(null) })
         MoreSub.LECTURES -> LecturesScreen(onBack = { viewModel.openMore(null) })
         MoreSub.FONTS -> FontsScreen(onBack = { viewModel.openMore(null) })
+        MoreSub.WALLPAPERS -> WallpaperSettingsScreen(onClose = { viewModel.openMore(null) })
         MoreSub.REWARD -> ShareRewardScreen(onBack = { viewModel.openMore(null) })
         MoreSub.FIQH -> FiqhScreen(onBack = { viewModel.openMore(null) })
         MoreSub.HAJJ -> HajjScreen(onBack = { viewModel.openMore(null) })
