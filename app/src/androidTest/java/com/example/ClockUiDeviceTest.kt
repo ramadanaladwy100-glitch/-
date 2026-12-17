@@ -49,18 +49,6 @@ class ClockUiDeviceTest {
         rule.waitForIdle()
     }
 
-    /** مطابِق بيدوّر على أي عنصر الـtestTag بتاعه بيبدأ بكذا (المعرّفات جاية من الداتا) */
-    private fun tagStartsWith(prefix: String) = androidx.compose.ui.test.SemanticsMatcher(
-        "TestTag starts with $prefix"
-    ) { node ->
-        val tag = try {
-            node.config[androidx.compose.ui.semantics.SemanticsProperties.TestTag]
-        } catch (_: Throwable) {
-            null
-        }
-        tag != null && tag.startsWith(prefix)
-    }
-
     /** الخلفيات: المربع بيفتح الشاشة، والمعرض بيفتح، والمعاينة بتظهر بأزرارها */
     @Test
     fun the_wallpaper_gallery_opens_and_shows_a_preview_with_its_actions() {
@@ -73,14 +61,15 @@ class ClockUiDeviceTest {
         rule.onNodeWithTag("wallpaper_screen").assertExists()
         save("ui-wallpaper-screen.png", rule.onRoot().captureToImage().asAndroidBitmap())
 
-        // أول زرار «المعرض» في الشاشة
-        rule.onAllNodes(tagStartsWith("wallpaper_gallery_")).onFirst().performClick()
+        // زرار «المعرض» في شاشة الرئيسية
+        rule.onNodeWithTag("wallpaper_gallery_home").performClick()
         rule.waitForIdle()
-        rule.onAllNodes(tagStartsWith("gallery_item_")).onFirst().assertExists()
+        // أول صورة في المعرض (معرّفها من WallpaperGallery.items)
+        rule.onNodeWithTag("gallery_item_g_wall_ivory_01").assertExists()
         save("ui-wallpaper-gallery.png", rule.onRoot().captureToImage().asAndroidBitmap())
 
         // نفتح معاينة ونشوف الأزرار من غير ما نضغطها (مفيش تغيير على الجهاز)
-        rule.onAllNodes(tagStartsWith("gallery_item_")).onFirst().performClick()
+        rule.onNodeWithTag("gallery_item_g_wall_ivory_01").performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("preview_apply").assertExists()
         rule.onNodeWithTag("preview_set_device").assertExists()
