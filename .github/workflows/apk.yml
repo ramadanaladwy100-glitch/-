@@ -12,6 +12,10 @@ on:
         type: choice
         options: [public, personal]
         default: public
+      version_code:
+        description: "رقم نسخة صريح (لازم يكون أعلى من أي نسخة عند المستخدم)"
+        type: string
+        required: false
       recipient_public_key:
         description: "Ephemeral PEM public key; required for a private personal artifact"
         type: string
@@ -75,6 +79,7 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           EDITION: ${{ inputs.edition }}
+          VERSION_CODE_OVERRIDE: ${{ inputs.version_code }}
         run: |
           ED="${EDITION:-public}"
           TASK="assemble$(echo ${ED:0:1} | tr '[:lower:]' '[:upper:]')${ED:1}Dist"

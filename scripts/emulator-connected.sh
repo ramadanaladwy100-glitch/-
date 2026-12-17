@@ -98,6 +98,22 @@ capture trial-denied
 adb shell am force-stop "$PKG"; sleep 1
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow
 
+echo "== phase 4: install the dist review APK over the installed build =="
+DIST=$(ls app/build/outputs/apk/personal/dist/*.apk 2>/dev/null | head -1)
+if [ -n "${DIST:-}" ]; then
+  echo "DIST=$DIST" | tee "$OUT/dist-info.txt"
+  sha256sum "$DIST" | tee -a "$OUT/dist-info.txt"
+  adb shell dumpsys package "$PKG" | grep -m1 versionCode | tr -d '\r' | tee "$OUT/version-before-dist.txt"
+  adb install -r "$DIST" | tee -a "$OUT/dist-info.txt"
+  adb shell dumpsys package "$PKG" | grep -m1 versionCode | tr -d '\r' | tee "$OUT/version-after-dist.txt"
+  adb shell am start -n "$PKG/com.example.MainActivity" > /dev/null 2>&1 || true
+  sleep 7
+  adb exec-out screencap -p > "$OUT/dist-launch.png" 2>/dev/null || true
+  adb shell dumpsys activity activities | grep -m2 -E "topResumedActivity|mResumedActivity" | tr -d '\r' | tee "$OUT/dist-activity.txt"
+else
+  echo "no dist apk found" | tee "$OUT/dist-info.txt"
+fi
+
 echo "== phase 3: launcher widget (best effort) =="
 bash scripts/emulator-widget.sh || echo "widget phase failed (non-fatal)"
 

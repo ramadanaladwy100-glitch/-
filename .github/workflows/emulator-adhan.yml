@@ -71,6 +71,7 @@ jobs:
       - name: Build the personal dist APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          VERSION_CODE_OVERRIDE: "395"
         run: gradle :app:assemblePersonalDist --no-daemon --no-configuration-cache
       - name: Enable KVM
         run: |
@@ -80,6 +81,7 @@ jobs:
       - name: Run the adhan on an Android 14 emulator
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          VERSION_CODE_OVERRIDE: "395"
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

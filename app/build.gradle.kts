@@ -17,7 +17,9 @@ android {
     applicationId = "com.aistudio.tarteeli.quran"
     minSdk = 24
     targetSdk = 36
-    versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1) + 100
+    // رقم النسخة: GITHUB_RUN_NUMBER + 100، إلا لو حددنا رقم أعلى صريح (النسخ اللي بتتسلّم للمستخدم)
+    versionCode = System.getenv("VERSION_CODE_OVERRIDE")?.toIntOrNull()
+        ?: ((System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1) + 100)
     versionName = "2.0"
 
     // true only in the public distribution build (dist): hides features whose licensing is not cleared
