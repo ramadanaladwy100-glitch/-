@@ -96,3 +96,5 @@ jobs:
 # trigger: drive the app buttons after dismissing onboarding
 
 # trigger: skip onboarding prefs before the adhan test
+
+# trigger: name dialog step
