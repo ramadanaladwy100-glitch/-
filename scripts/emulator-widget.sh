@@ -14,6 +14,15 @@ tap_text() {  # tap_text "Widgets"
   echo "tapped '$1' at $xy"
 }
 
+# اللانشر بيعرض اسم التطبيق عربي، فبندور على أكتر من اسم
+find_app() {
+  local n
+  for n in "ترتيلي" "Tarteeli" "ساعة ترتيلي" "ساعة"; do
+    if python3 scripts/ui_dump.py find "$n" 2>/dev/null; then return 0; fi
+  done
+  return 1
+}
+
 echo "== phase 3: launcher widget (best effort) =="
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 adb shell input keyevent KEYCODE_HOME; sleep 3
@@ -32,14 +41,14 @@ if tap_text "Widgets"; then
   head -40 "$OUT/widget-2-tree.txt"
   # دور على التطبيق في القائمة
   for i in 1 2 3 4 5 6; do
-    if python3 scripts/ui_dump.py find "Tarteeli" >/dev/null 2>&1; then break; fi
+    if find_app >/dev/null 2>&1; then break; fi
     adb shell input swipe 540 1600 540 700 300; sleep 2
   done
   SHOT widget-3-app
   python3 scripts/ui_dump.py list > "$OUT/widget-3-tree.txt" 2>/dev/null || true
   head -40 "$OUT/widget-3-tree.txt"
   # 3) الضغط على معاينة الويدجت (لو ظهرت) — بعض اللانشرات بتضيفها بالضغط
-  if tap_text "Tarteeli"; then
+  if find_app >/dev/null 2>&1 && tap_text "$(find_app | true; python3 scripts/ui_dump.py find "ترتيلي" 2>/dev/null || python3 scripts/ui_dump.py find "Tarteeli" 2>/dev/null)"; then
     sleep 4; SHOT widget-4-after-tap
     adb shell input keyevent KEYCODE_HOME; sleep 3; SHOT widget-5-home
     # 4) لو لسه مفيش، جرّب سحب المعاينة على الشاشة
@@ -49,10 +58,10 @@ if tap_text "Widgets"; then
       if tap_text "Widgets"; then
         sleep 3
         for i in 1 2 3 4 5 6; do
-          if python3 scripts/ui_dump.py find "Tarteeli" >/dev/null 2>&1; then break; fi
+          if find_app >/dev/null 2>&1; then break; fi
           adb shell input swipe 540 1600 540 700 300; sleep 2
         done
-        xy=$(python3 scripts/ui_dump.py find "Tarteeli" 2>/dev/null) || xy=""
+        xy=$(find_app 2>/dev/null) || xy=""
         if [ -n "$xy" ]; then
           set -- $xy
           adb shell input draganddrop "$1" "$2" 540 1250 1500 2>/dev/null || adb shell input swipe "$1" "$2" 540 1250 1500
