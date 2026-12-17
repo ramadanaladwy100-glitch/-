@@ -146,6 +146,7 @@ class AdhanPlayerService : Service() {
                         if (iqama) IqamaDiag.record(this, "player", "playing")
                         FsDiag.record(this, "player", if (iqama) "الإقامة بتشتغل" else "الأذان بيشتغل")
                         broadcastPlaying()
+                        SilentDuringPrayer.engage(this)
                     } catch (e: Exception) {
                         if (iqama) IqamaDiag.record(this, "player", "فشل التشغيل: ${e.javaClass.simpleName} ${e.message}")
                         FsDiag.record(this, "player", "فشل التشغيل: ${e.javaClass.simpleName}")
@@ -197,6 +198,7 @@ class AdhanPlayerService : Service() {
     /** إيقاف فوري: مفيش أي استنى على المين ثريد */
     private fun stopPlayback() {
         stopped = true
+        SilentDuringPrayer.release(this)
         MediaFocus.abandon(this)
         // نبلّغ شاشة الأذان إن الأذان خلص عشان تقفل وتسيب الشاشة تنطفي
         try {

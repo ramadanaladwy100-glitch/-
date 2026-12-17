@@ -225,6 +225,57 @@ fun AdhanScreen(
                 }
             }
 
+            // الوضع الصامت أثناء وقت الصلاة
+            item {
+                var silentOn by remember { mutableStateOf(com.example.data.notifications.SilentDuringPrayer.enabled(context)) }
+                var silentAllowed by remember { mutableStateOf(com.example.data.notifications.SilentDuringPrayer.canUse(context)) }
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 1.dp
+                ) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("الوضع الصامت أثناء الصلاة", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "بيسكت إشعارات الموبايل وقت الأذان ويرجّعها بعده.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = silentOn,
+                                onCheckedChange = {
+                                    silentOn = it
+                                    com.example.data.notifications.SilentDuringPrayer.setEnabled(context, it)
+                                },
+                                colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary),
+                                modifier = Modifier.testTag("silent_prayer_switch")
+                            )
+                        }
+                        if (!silentAllowed) {
+                            Text(
+                                "المفتاح ده محتاج صلاحية «الوصول لعدم الإزعاج» من النظام.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    com.example.data.notifications.SilentDuringPrayer.openSettings(context)
+                                    silentAllowed = com.example.data.notifications.SilentDuringPrayer.canUse(context)
+                                },
+                                modifier = Modifier.fillMaxWidth().testTag("silent_prayer_permission")
+                            ) { Text("اسمح بالصلاحية") }
+                        }
+                    }
+                }
+            }
+
             // مؤذن مختلف لكل صلاة
             item {
                 Surface(
