@@ -124,7 +124,7 @@ object TarteeliClockDesign {
             // الصلاة القادمة والعداد
             canvas.drawText(model.nextName, 888f, 505f, paint(context, 62f, Paint.Align.CENTER, false, ruqaa = true))
             canvas.drawText(model.countdown, 800f, 588f, paint(context, 52f, Paint.Align.CENTER, true))
-            canvas.drawText("متبقي", 1030f, 586f, paint(context, 38f, Paint.Align.RIGHT, false, ruqaa = true))
+            canvas.drawText("متبقي", 1012f, 586f, paint(context, 34f, Paint.Align.RIGHT, false, ruqaa = true))
 
             // مواقيت الصلوات الخمس (الأسماء مرسومة في الخلفية)
             val timePaint = paint(context, 62f, Paint.Align.CENTER, true)

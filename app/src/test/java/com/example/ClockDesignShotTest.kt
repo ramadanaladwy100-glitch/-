@@ -40,8 +40,11 @@ class ClockDesignShotTest {
             hour24 = now.get(Calendar.HOUR_OF_DAY),
             minute = now.get(Calendar.MINUTE),
             second = now.get(Calendar.SECOND),
-            gregorian = "الاثنين 16 ديسمبر 2026 م",
-            hijri = "15 جمادى الآخرة 1446هـ",
+            gregorian = TarteeliClockDesign.gregorian(now),
+            hijri = run {
+                val h = com.example.data.more.HijriUtils.of(now)
+                "${h.day} ${com.example.data.more.HijriUtils.MONTHS_AR[h.month]} ${h.year}هـ"
+            },
             nextName = next?.first ?: "",
             countdown = TarteeliClockDesign.countdownText(next, now),
             times = five.map {
