@@ -58,6 +58,10 @@ class ClockDesignShotTest {
         assertNotNull("الرسم رجع null", bmp)
         assertTrue("عرض الصورة غلط", bmp!!.width == 900)
         java.io.File("build/visual").mkdirs()
+        // نحفظ الصورة بمقاسها الكامل (مش مقصوصة على مقاس شاشة الاختبار)
+        java.io.FileOutputStream(java.io.File("build/visual/clock-design.png")).use { out ->
+            bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+        }
         System.setProperty("roborazzi.test.record", "true")
         val ctrl = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup()
         val act = ctrl.get()

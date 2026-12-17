@@ -55,6 +55,19 @@ adb shell "printf '%s' '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"ye
 adb shell "cat /data/data/$PKG/shared_prefs/tarteeli_guide.xml" | tee "$OUT/guide-pref.txt"
 adb logcat -c
 
+echo "== first-run name dialog =="
+adb shell uiautomator dump /sdcard/ui0.xml >/dev/null 2>&1 || true
+adb pull /sdcard/ui0.xml "$OUT/ui-first.xml" >/dev/null 2>&1 || true
+if grep -q "اسمك" "$OUT/ui-first.xml" 2>/dev/null; then
+  echo "name dialog present, filling it"
+  tap_text "اسمك" | tee "$OUT/tap-name.txt"
+  adb shell input text "Ramadan"
+  sleep 1
+  tap_text "ابدأ" | tee -a "$OUT/tap-name.txt"
+  sleep 4
+  adb exec-out screencap -p > "$OUT/08-after-name.png"
+fi
+
 echo "== more grid (entry points) =="
 adb shell am start -n "$PKG/com.example.MainActivity" --es open_tab MORE >/dev/null 2>&1
 sleep 6
