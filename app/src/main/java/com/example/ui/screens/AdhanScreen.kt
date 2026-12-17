@@ -481,6 +481,25 @@ fun AdhanScreen(
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.testTag("iqama_source_label")
                         )
+                        // اختيار بين التسجيلات المدمجة (السديس / الحصري)
+                        val bundled = com.example.data.notifications.IqamaAudio.bundledOptions(context)
+                        if (bundled.size > 1) {
+                            val chosen = com.example.data.notifications.IqamaAudio.bundledChoice(context)
+                            val usingCustom = com.example.data.notifications.IqamaAudio.selected(context)?.file != null
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                                bundled.forEach { (id, title) ->
+                                    FilterChip(
+                                        selected = !usingCustom && chosen == id,
+                                        onClick = {
+                                            com.example.data.notifications.IqamaAudio.setBundledChoice(context, id)
+                                            refreshIqama()
+                                        },
+                                        label = { Text(title, fontSize = 12.sp) },
+                                        modifier = Modifier.testTag("iqama_voice_$id")
+                                    )
+                                }
+                            }
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 2.dp)) {
                             OutlinedButton(onClick = { iqamaPicker.launch(arrayOf("audio/*")) }, modifier = Modifier.testTag("iqama_pick_btn")) {
                                 Text("صوت الإقامة من الجهاز", fontSize = 12.sp)

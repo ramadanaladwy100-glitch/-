@@ -39,22 +39,26 @@ jobs:
         run: echo "$KEYSTORE_B64" | base64 -d > tarteeli-release.jks
       - name: Create debug keystore (unused when fixed key exists)
         run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-      - name: Bundle the personal iqama clip (personal edition only)
-        if: ${{ inputs.edition == 'personal' }}
+      - name: Bundle the iqama clips (both editions)
         env:
-          P0: ${{ secrets.IQAMA_CLIP_B64_0 }}
-          P1: ${{ secrets.IQAMA_CLIP_B64_1 }}
-          P2: ${{ secrets.IQAMA_CLIP_B64_2 }}
-          P3: ${{ secrets.IQAMA_CLIP_B64_3 }}
-          P4: ${{ secrets.IQAMA_CLIP_B64_4 }}
-          P5: ${{ secrets.IQAMA_CLIP_B64_5 }}
-          P6: ${{ secrets.IQAMA_CLIP_B64_6 }}
+          S0: ${{ secrets.IQAMA_CLIP_B64_0 }}
+          S1: ${{ secrets.IQAMA_CLIP_B64_1 }}
+          S2: ${{ secrets.IQAMA_CLIP_B64_2 }}
+          S3: ${{ secrets.IQAMA_CLIP_B64_3 }}
+          S4: ${{ secrets.IQAMA_CLIP_B64_4 }}
+          S5: ${{ secrets.IQAMA_CLIP_B64_5 }}
+          S6: ${{ secrets.IQAMA_CLIP_B64_6 }}
+          H0: ${{ secrets.IQAMA_HUSARY_B64_0 }}
+          H1: ${{ secrets.IQAMA_HUSARY_B64_1 }}
+          H2: ${{ secrets.IQAMA_HUSARY_B64_2 }}
         run: |
           set -euo pipefail
           mkdir -p app/src/main/res/raw
-          printf '%s' "$P0$P1$P2$P3$P4$P5$P6" | base64 -d > app/src/main/res/raw/iqama_makkah.mp3
+          printf '%s' "$S0$S1$S2$S3$S4$S5$S6" | base64 -d > app/src/main/res/raw/iqama_makkah.mp3
+          printf '%s' "$H0$H1$H2" | base64 -d > app/src/main/res/raw/iqama_husary.mp3
           test "$(stat -c%s app/src/main/res/raw/iqama_makkah.mp3)" -eq 184945
-          sha256sum app/src/main/res/raw/iqama_makkah.mp3
+          test "$(stat -c%s app/src/main/res/raw/iqama_husary.mp3)" -eq 85132
+          sha256sum app/src/main/res/raw/iqama_makkah.mp3 app/src/main/res/raw/iqama_husary.mp3
       - name: Build dist APK (public or personal edition)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
