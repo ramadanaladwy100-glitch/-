@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.AudioManager
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -65,6 +66,17 @@ class AdhanRuntimeTest {
         }
     }
 
+    /** مش كفاية إن الخدمة قامت: لازم النظام نفسه يقول إن فيه صوت شغال */
+    private fun musicIsActuallyPlaying(timeoutSeconds: Long): Boolean {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+        val deadline = System.currentTimeMillis() + timeoutSeconds * 1000
+        while (System.currentTimeMillis() < deadline) {
+            if (am.isMusicActive) return true
+            Thread.sleep(500)
+        }
+        return false
+    }
+
     @Test
     fun test_now_starts_the_adhan_audio() {
         assertTrue(
@@ -77,7 +89,10 @@ class AdhanRuntimeTest {
             "الأذان ما اشتغلش خلال ٢٠ ثانية. تشخيص: " + FsDiag.summary(context),
             played
         )
-        assertTrue("مفيش أثر إن الخدمة وصلت", FsDiag.summary(context).isNotBlank())
+        assertTrue(
+            "الخدمة قالت إن الصوت بدأ، بس النظام مش شايف صوت شغال (isMusicActive=false)",
+            musicIsActuallyPlaying(10)
+        )
     }
 
     @Test
@@ -92,6 +107,10 @@ class AdhanRuntimeTest {
         assertTrue(
             "المنبّه المجدول ما شغّلش الأذان خلال ٤٥ ثانية. تشخيص: " + FsDiag.summary(context),
             played
+        )
+        assertTrue(
+            "المنبّه شغّل الخدمة، بس النظام مش شايف صوت شغال (isMusicActive=false)",
+            musicIsActuallyPlaying(10)
         )
     }
 }

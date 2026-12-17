@@ -6,9 +6,24 @@ OUT=emulator-out
 mkdir -p "$OUT"
 
 echo "== instrumentation on API $(adb shell getprop ro.build.version.sdk | tr -d '\r') =="
+echo "screen state before: $(adb shell dumpsys power | grep -m1 'mWakefulness=' | tr -d '\r')"
+
+echo "-- phase 1: navigation + clock screen (screen on) --"
 gradle :app:connectedPersonalDistAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.example.AdhanRuntimeTest,com.example.ClockUiDeviceTest \
-  --no-daemon --no-configuration-cache 2>&1 | tail -60 | tee "$OUT/connected.txt"
+  -Pandroid.testInstrumentationRunnerArguments.class=com.example.ClockUiDeviceTest \
+  --no-daemon --no-configuration-cache 2>&1 | tail -40 | tee "$OUT/connected-ui.txt"
+
+echo "-- phase 2: adhan with the screen OFF --"
+adb shell input keyevent 26
+sleep 3
+adb shell dumpsys power | grep -m1 'mWakefulness=' | tr -d '\r' | tee "$OUT/screen-state.txt"
+gradle :app:connectedPersonalDistAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.example.AdhanRuntimeTest \
+  --no-daemon --no-configuration-cache 2>&1 | tail -60 | tee "$OUT/connected-adhan.txt"
+adb shell dumpsys media.audio_flinger > "$OUT/audio_flinger-1.txt" 2>/dev/null || true
+sleep 6
+adb shell dumpsys media.audio_flinger > "$OUT/audio_flinger-2.txt" 2>/dev/null || true
+adb shell dumpsys audio > "$OUT/audio.txt" 2>/dev/null || true
 
 echo "== pull screenshots the tests saved =="
 adb pull "/sdcard/Android/data/$PKG/files" "$OUT/files" 2>&1 | tail -3 || true
