@@ -118,3 +118,5 @@ jobs:
 # trigger: compile fix for the ui test
 
 # trigger: nav click + assume
+
+# trigger: cancel + alarm count
