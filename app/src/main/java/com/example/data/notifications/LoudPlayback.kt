@@ -27,7 +27,32 @@ internal object LoudPlayback {
     private val handler = Handler(Looper.getMainLooper())
     private val watchdog = Runnable { forceReleaseAll() }
 
+    private const val PREFS = "tarteeli_loud_playback"
+    private const val KEY_SAVED = "saved_volume"
+    private const val KEY_RAISED = "raised_to"
+
     private fun audio(c: Context) = c.applicationContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+
+    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /**
+     * لو العملية اتقتلت والصوت كان مرفوع، الرجوع اللي في الذاكرة بيضيع.
+     * بنحفظ القيم على القرص فأول ما التطبيق يقوم تاني بيرجّع الصوت زي ما كان.
+     */
+    fun restoreIfStuck(c: Context) {
+        val p = prefs(c)
+        val previous = p.getInt(KEY_SAVED, -1)
+        val raised = p.getInt(KEY_RAISED, -1)
+        if (previous < 0 || raised < 0) return
+        val am = audio(c) ?: return
+        try {
+            if (am.getStreamVolume(AudioManager.STREAM_MUSIC) == raised) {
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, previous, 0)
+            }
+        } catch (_: Throwable) {
+        }
+        p.edit().remove(KEY_SAVED).remove(KEY_RAISED).apply()
+    }
 
     /** يبدأ التشغيل بأعلى صوت. بيتنادى قبل ما الصوت يبدأ فعلاً. */
     fun acquire(c: Context) {
@@ -41,6 +66,7 @@ internal object LoudPlayback {
                         savedVolume = current
                         am.setStreamVolume(AudioManager.STREAM_MUSIC, max, 0)
                         raisedTo = max
+                        prefs(c).edit().putInt(KEY_SAVED, current).putInt(KEY_RAISED, max).apply()
                         handler.removeCallbacks(watchdog)
                         handler.postDelayed(watchdog, WATCHDOG_MS)
                     } else {
@@ -73,6 +99,7 @@ internal object LoudPlayback {
         val raised = raisedTo
         savedVolume = -1
         raisedTo = -1
+        prefs(c).edit().remove(KEY_SAVED).remove(KEY_RAISED).apply()
         if (previous < 0 || raised < 0) return
         try {
             // لو المستخدم ظبّط الصوت بنفسه أثناء التشغيل، سيب اختياره
