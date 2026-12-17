@@ -44,11 +44,17 @@ adb shell input keyevent 26
 sleep 3
 adb shell dumpsys power | grep -m1 'mWakefulness=' | tr -d '\r' | tee "$OUT/screen-state.txt"
 
+echo "-- scheduled prayer alarms before the trial --"
+adb shell dumpsys alarm | grep -c "PRAYER_ALARM" | tee "$OUT/prayer-alarms-before.txt"
+
 echo "-- 2a: trial with exact alarms ALLOWED --"
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow
 adb shell am instrument -w -e class com.example.AdhanRuntimeTest#scheduled_alarm_plays_the_adhan "$RUNNER" 2>&1 | tee "$OUT/instrument-trial-exact.txt"
 grep -q "OK (" "$OUT/instrument-trial-exact.txt" || STATUS=$(( STATUS + 1 ))
 capture trial-exact
+
+echo "-- scheduled prayer alarms after the trial --"
+adb shell dumpsys alarm | grep -c "PRAYER_ALARM" | tee "$OUT/prayer-alarms-after.txt"
 
 echo "-- 2b: trial with exact alarms DENIED (set while the app is stopped) --"
 adb shell am force-stop "$PKG"

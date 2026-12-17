@@ -27,13 +27,24 @@ class TestAdhanDelayService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         return try {
             val seconds = intent?.getIntExtra(EXTRA_SECONDS, 20) ?: 20
+            if (intent?.action == ACTION_CANCEL) {
+                FsDiag.record(this, "test_delay", "المستخدم ألغى التجربة")
+                finish()
+                return START_NOT_STICKY
+            }
             AdhanNotificationScheduler.ensureChannels(this)
+            val cancelIntent = PendingIntent.getService(
+                this, 1,
+                Intent(this, TestAdhanDelayService::class.java).setAction(ACTION_CANCEL),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             val notification: Notification = NotificationCompat.Builder(this, AdhanNotificationScheduler.CHANNEL_PRE)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle("تجربة الأذان")
                 .setContentText("هيشتغل خلال $seconds ثانية")
                 .setSilent(true)
                 .setOngoing(true)
+                .addAction(0, "إلغاء التجربة", cancelIntent)
                 .build()
             try {
                 if (Build.VERSION.SDK_INT >= 29) {
@@ -52,8 +63,7 @@ class TestAdhanDelayService : Service() {
                     AdhanNotificationScheduler.testNow(this)
                 } catch (_: Throwable) {
                 } finally {
-                    try { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) } catch (_: Exception) {}
-                    stopSelf()
+                    finish()
                 }
             }.also { it.start() }
             START_NOT_STICKY
@@ -64,6 +74,15 @@ class TestAdhanDelayService : Service() {
         }
     }
 
+    /** يقفل الإشعار المؤقت ويوقف الخدمة نفسها، سواء اشتغلت أو اتلغت */
+    private fun finish() {
+        try {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        } catch (_: Exception) {
+        }
+        try { stopSelf() } catch (_: Exception) {}
+    }
+
     override fun onDestroy() {
         worker?.interrupt()
         worker = null
@@ -72,6 +91,7 @@ class TestAdhanDelayService : Service() {
 
     companion object {
         const val EXTRA_SECONDS = "seconds"
+        const val ACTION_CANCEL = "com.example.action.CANCEL_TEST_ADHAN"
         private const val NOTIF_ID = 9101
 
         fun start(context: Context, seconds: Int = 20): Boolean = try {

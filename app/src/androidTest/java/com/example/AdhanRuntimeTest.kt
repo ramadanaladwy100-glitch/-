@@ -91,6 +91,15 @@ class AdhanRuntimeTest {
 
     private fun audioManager() = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
+    /** هل خدمة معيّنة من خدمات التطبيق شغالة دلوقتي */
+    private fun serviceRunning(cls: Class<*>): Boolean = try {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        @Suppress("DEPRECATION")
+        am.getRunningServices(Int.MAX_VALUE).any { it.service.className == cls.name }
+    } catch (_: Throwable) {
+        false
+    }
+
     /** التقوية بتحصل على المشغّل نفسه، وصوت الموبايل ما يتلمسش خالص */
     @Test
     fun the_adhan_does_not_change_the_phone_volume() {
@@ -141,6 +150,9 @@ class AdhanRuntimeTest {
                 "الحالة «إذن المنبهات الدقيقة مقفول» مش مضبوطة من برّه، فالاختبار اتخطى",
                 !AdhanNotificationScheduler.exactAlarmsAllowed(context)
             )
+            var activityVisible = false
+            scenario.onActivity { activityVisible = !it.isFinishing && !it.isDestroyed }
+            assertTrue("الشاشة مش ظاهرة وقت ما بدأنا التجربة", activityVisible)
             AdhanNotificationScheduler.testAdhanDelayed(context, 5)
             val played = waitForPlayback(30)
             assertTrue(
@@ -148,6 +160,11 @@ class AdhanRuntimeTest {
                 played
             )
             assertEquals("التطبيق غيّر صوت الموبايل أثناء التجربة", low, am.getStreamVolume(AudioManager.STREAM_MUSIC))
+            // خدمة العد التنازلي لازم تكون قفلت نفسها بعد ما الأذان اشتغل
+            assertTrue(
+                "خدمة العد التنازلي لسه شغالة بعد ما الأذان بدأ",
+                !serviceRunning(com.example.data.notifications.TestAdhanDelayService::class.java)
+            )
             context.stopService(Intent(context, AdhanPlayerService::class.java))
             Thread.sleep(2000)
             assertEquals("صوت الموبايل اتغيّر بعد التجربة", low, am.getStreamVolume(AudioManager.STREAM_MUSIC))
