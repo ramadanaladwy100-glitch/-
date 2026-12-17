@@ -47,6 +47,12 @@ adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
 # إذن المنبهات الدقيقة (SCHEDULE_EXACT_ALARM) افتراضيًا مرفوض على أندرويد ١٤ لحد ما المستخدم يسمح
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow || true
 adb shell appops get "$PKG" SCHEDULE_EXACT_ALARM | tee "$OUT/exact-alarm-perm.txt"
+# شاشة الدليل أول فتح بتمنع الوصول للواجهة؛ بنعلّمها إنها اتشافت بدل ما نضغط خطوات
+adb root >/dev/null 2>&1 || true
+sleep 2
+adb shell "mkdir -p /data/data/$PKG/shared_prefs" 2>/dev/null || true
+adb shell "printf '%s' '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"guide_seen\" value=\"true\" /></map>' > /data/data/$PKG/shared_prefs/tarteeli_guide.xml" 2>/dev/null || true
+adb shell "cat /data/data/$PKG/shared_prefs/tarteeli_guide.xml" | tee "$OUT/guide-pref.txt"
 adb logcat -c
 
 echo "== more grid (entry points) =="
@@ -72,6 +78,7 @@ adb shell input swipe 540 1700 540 400 300; sleep 1
 adb shell input swipe 540 1700 540 400 300; sleep 1
 adb shell input swipe 540 1700 540 400 300; sleep 2
 adb exec-out screencap -p > "$OUT/12-adhan-tab.png"
+adb shell uiautomator dump /sdcard/ui1.xml >/dev/null 2>&1; adb pull /sdcard/ui1.xml "$OUT/ui-adhan.xml" >/dev/null 2>&1 || true
 tap_text "اختبار الأذان الآن" | tee "$OUT/tap1.txt"
 sleep 12
 adb exec-out screencap -p > "$OUT/13-adhan-now.png"
