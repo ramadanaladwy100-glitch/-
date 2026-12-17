@@ -7,6 +7,18 @@ PKG=com.aistudio.tarteeli.quran
 OUT=emulator-out
 mkdir -p "$OUT"
 
+capture_app_state() {
+  local tag="$1"
+  for f in tarteeli_crash_log tarteeli_fs_diag tarteeli_alarm_errors tarteeli_loud_playback; do
+    adb shell "run-as $PKG cat shared_prefs/$f.xml" > "$OUT/prefs-$tag-$f.xml" 2>/dev/null || true
+  done
+  cp -r app/build/reports/androidTests "$OUT/reports-$tag" 2>/dev/null || true
+  find app/build/outputs/androidTest-results -name "*.xml" -exec cp {} "$OUT/$tag-" \; 2>/dev/null || true
+  adb logcat -d > "$OUT/logcat-$tag.txt" 2>/dev/null || true
+  echo "captured $tag"
+}
+
+
 echo "== instrumentation on API $(adb shell getprop ro.build.version.sdk | tr -d '\r') =="
 echo "screen state before: $(adb shell dumpsys power | grep -m1 'mWakefulness=' | tr -d '\r')"
 
@@ -31,17 +43,6 @@ adb shell dumpsys media.audio_flinger > "$OUT/audio_flinger-1.txt" 2>/dev/null |
 sleep 6
 adb shell dumpsys media.audio_flinger > "$OUT/audio_flinger-2.txt" 2>/dev/null || true
 adb shell dumpsys audio > "$OUT/audio.txt" 2>/dev/null || true
-
-capture_app_state() {
-  local tag="$1"
-  for f in tarteeli_crash_log tarteeli_fs_diag tarteeli_alarm_errors tarteeli_loud_playback; do
-    adb shell "run-as $PKG cat shared_prefs/$f.xml" > "$OUT/prefs-$tag-$f.xml" 2>/dev/null || true
-  done
-  cp -r app/build/reports/androidTests "$OUT/reports-$tag" 2>/dev/null || true
-  find app/build/outputs/androidTest-results -name "*.xml" -exec cp {} "$OUT/$tag-" \; 2>/dev/null || true
-  adb logcat -d > "$OUT/logcat-$tag.txt" 2>/dev/null || true
-  echo "captured $tag"
-}
 
 echo "== pull screenshots the tests saved =="
 adb pull "/sdcard/Android/data/$PKG/files" "$OUT/files" 2>&1 | tail -3 || true
