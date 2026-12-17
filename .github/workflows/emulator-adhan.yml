@@ -85,10 +85,10 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -no-snapshot -no-boot-anim -camera-back none -gpu swiftshader_indirect
-          script: bash scripts/emulator-adhan.sh
+          script: bash scripts/emulator-adhan-ui.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: emulator-adhan-evidence
           path: emulator-out/**
-          retention-days: 3
+          retention-days: 1
