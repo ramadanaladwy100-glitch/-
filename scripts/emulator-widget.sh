@@ -56,36 +56,19 @@ if tap_text "Widgets"; then
     sleep 3; SHOT widget-3-app
     python3 scripts/ui_dump.py list > "$OUT/widget-3-tree.txt" 2>/dev/null || true
     head -30 "$OUT/widget-3-tree.txt"
-    # 4) سحب كرت «ساعة ترتيلي» على الشاشة الرئيسية
-    wy=$(python3 scripts/ui_dump.py find "ساعة ترتيلي" 2>/dev/null) || wy=""
-    if [ -n "$wy" ]; then
-      set -- $wy
-      SX=$1; SY=$(( $2 - 150 ))
-      echo "dragging from $SX,$SY to $CX,$(( SH * 45 / 100 ))"
-      adb shell input draganddrop "$SX" "$SY" "$CX" "$(( SH * 45 / 100 ))" 1500 2>/dev/null \
-        || adb shell input swipe "$SX" "$SY" "$CX" "$(( SH * 45 / 100 ))" 1500
+    # 4) سحب كرت «ساعة ترتيلي» على الشاشة الرئيسية (بالهندسة، لأن نصوص الكروت مش في شجرة الواجهة)
+    python3 scripts/ui_dump.py cards > "$OUT/widget-cards.txt" 2>/dev/null || true
+    cat "$OUT/widget-cards.txt"
+    read -r IDX PX PY DIM < <(awk '$1==1 {print $1, $2, $3, $4; exit}' "$OUT/widget-cards.txt")
+    if [ -n "${PX:-}" ]; then
+      echo "dragging card #${IDX} at $PX,$PY ($DIM) to $CX,$(( SH * 35 / 100 ))"
+      adb shell input draganddrop "$PX" "$PY" "$CX" "$(( SH * 35 / 100 ))" 1800 2>/dev/null \
+        || adb shell input swipe "$PX" "$PY" "$CX" "$(( SH * 35 / 100 ))" 1800
       sleep 5; SHOT widget-4-drop
-      adb shell input keyevent KEYCODE_HOME; sleep 3; SHOT widget-5-home
-      # لو مفيش نسخة، جرّب نقطة نزول تانية
-      if [ "$(BOUND)" = "0" ]; then
-        adb shell input keyevent KEYCODE_HOME; sleep 2
-        adb shell input swipe "$CX" "$CY" "$CX" "$CY" 900; sleep 2
-        tap_text "Widgets" >/dev/null 2>&1
-        sleep 3
-        for i in 1 2 3 4 5 6; do
-          if find_app >/dev/null 2>&1; then break; fi
-          adb shell input swipe "$CX" "$(( SH * 8 / 10 ))" "$CX" "$(( SH / 4 ))" 300; sleep 2
-        done
-        xy=$(find_app 2>/dev/null) || xy=""
-        [ -n "$xy" ] && adb shell input tap $xy && sleep 3
-        wy=$(python3 scripts/ui_dump.py find "ساعة ترتيلي" 2>/dev/null) || wy=""
-        if [ -n "$wy" ]; then
-          set -- $wy
-          adb shell input swipe "$1" "$(( $2 - 150 ))" "$CX" "$(( SH * 70 / 100 ))" 1800
-          sleep 5; SHOT widget-6-drop2
-          adb shell input keyevent KEYCODE_HOME; sleep 3; SHOT widget-6-home
-        fi
-      fi
+      adb shell input keyevent KEYCODE_BACK > /dev/null 2>&1 || true
+      sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 4; SHOT widget-5-home
+    else
+      echo "no large preview card found" | tee "$OUT/widget-cards.txt"
     fi
   fi
 fi

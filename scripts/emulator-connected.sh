@@ -22,7 +22,7 @@ capture() {
 
 echo "== build app + test apk =="
 rm -f app/build/outputs/apk/androidTest/personal/debug/*.apk 2>/dev/null || true
-gradle :app:assemblePersonalDebug :app:assemblePersonalDebugAndroidTest --no-daemon --no-configuration-cache > "$OUT/build-full.txt" 2>&1
+VERSION_CODE_OVERRIDE= gradle :app:assemblePersonalDebug :app:assemblePersonalDebugAndroidTest --no-daemon --no-configuration-cache > "$OUT/build-full.txt" 2>&1
 BUILD_RC=$?
 tail -12 "$OUT/build-full.txt" | tee "$OUT/build.txt"
 if [ $BUILD_RC -ne 0 ]; then

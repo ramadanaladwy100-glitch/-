@@ -38,5 +38,11 @@ elif cmd == 'find':
             print(n['x'], n['y']); break
     else:
         sys.exit(1)
+elif cmd == 'cards':
+    # كروت معاينة الويدجت: عناصر كبيرة، مرتّبة من فوق لتحت
+    big = [n for n in ns if n['w'] >= 180 and n['h'] >= 120]
+    big.sort(key=lambda n: n['y'])
+    for i, n in enumerate(big):
+        print(i, n['x'], n['y'], f"{n['w']}x{n['h']}", n['cls'].split('.')[-1])
 elif cmd == 'save':
     open(sys.argv[2], 'w').write(xml)
