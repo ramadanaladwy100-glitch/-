@@ -44,6 +44,9 @@ git rev-parse HEAD | tee -a "$OUT/artifact.txt"
 adb install -r -g "$APK" 2>&1 | tee "$OUT/install.txt"
 adb shell dumpsys package "$PKG" | grep -E "versionCode|versionName" | head -3 | tee -a "$OUT/artifact.txt"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+# إذن المنبهات الدقيقة (SCHEDULE_EXACT_ALARM) افتراضيًا مرفوض على أندرويد ١٤ لحد ما المستخدم يسمح
+adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow || true
+adb shell appops get "$PKG" SCHEDULE_EXACT_ALARM | tee "$OUT/exact-alarm-perm.txt"
 adb logcat -c
 
 echo "== more grid (entry points) =="
@@ -85,11 +88,17 @@ adb shell input swipe 540 1700 540 400 300; sleep 1
 adb shell input swipe 540 1700 540 400 300; sleep 1
 adb shell input swipe 540 1700 540 400 300; sleep 2
 tap_text "اختبار الأذان بعد" | tee "$OUT/tap2.txt"
+adb shell dumpsys alarm > "$OUT/alarm-before.txt"
+adb shell dumpsys alarm | grep -iE "tarteeli|PRAYER_ALARM" | head -10 | tee "$OUT/pending-alarm.txt"
 echo "scheduled at $(date -u +%H:%M:%S)Z, screen goes off now" | tee "$OUT/timing.txt"
 sleep 2
 adb shell input keyevent 26   # screen off
 sleep 35
 echo "checked at $(date -u +%H:%M:%S)Z (waited 35s for the 20s alarm + margin)" | tee -a "$OUT/timing.txt"
+sleep 6
+adb shell dumpsys media.audio_flinger > "$OUT/audio_flinger-locked-a.txt" 2>/dev/null || true
+sleep 8
+adb shell dumpsys media.audio_flinger > "$OUT/audio_flinger-locked-b.txt" 2>/dev/null || true
 adb exec-out screencap -p > "$OUT/14-locked-after-20s.png"
 adb shell dumpsys activity services "$PKG" > "$OUT/services-locked.txt"
 adb shell dumpsys media.audio_flinger > "$OUT/audio_flinger-locked.txt" 2>/dev/null || true
