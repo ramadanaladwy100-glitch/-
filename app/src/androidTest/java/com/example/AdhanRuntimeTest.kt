@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Build
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.data.notifications.AdhanNotificationScheduler
@@ -133,6 +134,8 @@ class AdhanRuntimeTest {
         val low = (max / 2).coerceAtLeast(1)
         am.setStreamVolume(AudioManager.STREAM_MUSIC, low, 0)
         val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        // التطبيق لازم يبقى في المقدمة عشان النظام يسمح بتشغيل خدمة في المقدمة
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
             ui.executeShellCommand("appops set ${context.packageName} SCHEDULE_EXACT_ALARM ignore").close()
             Thread.sleep(1500)
@@ -151,6 +154,7 @@ class AdhanRuntimeTest {
             Thread.sleep(2500)
             assertEquals("الصوت ما رجعش بعد التجربة", low, am.getStreamVolume(AudioManager.STREAM_MUSIC))
         } finally {
+            try { scenario.close() } catch (_: Exception) {}
             ui.executeShellCommand("appops set ${context.packageName} SCHEDULE_EXACT_ALARM allow").close()
             am.setStreamVolume(AudioManager.STREAM_MUSIC, low, 0)
         }
