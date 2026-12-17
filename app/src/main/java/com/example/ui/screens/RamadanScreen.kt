@@ -62,7 +62,7 @@ fun RamadanScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().testTag("ramadan_screen")) {
         TopAppBar(
-            title = { Text("رمضان", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)) },
+            title = { Text("صائمون", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)) },
             navigationIcon = {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "رجوع") }
             },
