@@ -71,6 +71,12 @@ capture trial-exact
 echo "-- scheduled prayer alarms after the trial --"
 adb shell dumpsys alarm | grep -c "PRAYER_ALARM" | tee "$OUT/prayer-alarms-after.txt"
 
+echo "-- 2a2: immediate button (test now) with the screen OFF --"
+adb shell am instrument -w -e class com.example.AdhanRuntimeTest#test_now_starts_the_adhan_audio "$RUNNER" 2>&1 | tee "$OUT/instrument-now.txt"
+grep -q "OK (" "$OUT/instrument-now.txt" || STATUS=$(( STATUS + 1 ))
+capture now
+adb shell am force-stop "$PKG"; sleep 1
+
 echo "-- 2b: trial with exact alarms DENIED (set while the app is stopped) --"
 adb shell am force-stop "$PKG"
 sleep 2
