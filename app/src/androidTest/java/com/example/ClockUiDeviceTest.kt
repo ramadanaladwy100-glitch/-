@@ -49,6 +49,39 @@ class ClockUiDeviceTest {
         rule.waitForIdle()
     }
 
+    private fun tagStartsWith(prefix: String) = androidx.compose.ui.test.SemanticsMatcher(
+        "TestTag starts with $prefix"
+    ) { node ->
+        node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith(prefix) == true
+    }
+
+    /** الخلفيات: المربع بيفتح الشاشة، والمعرض بيفتح، والمعاينة بتظهر بأزرارها */
+    @Test
+    fun the_wallpaper_gallery_opens_and_shows_a_preview_with_its_actions() {
+        rule.onAllNodesWithText("المزيد").onFirst().performClick()
+        rule.waitForIdle()
+        scrollTo("الخلفيات والمظهر")
+        rule.onAllNodesWithText("الخلفيات والمظهر").onFirst().performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("wallpaper_screen").assertExists()
+        save("ui-wallpaper-screen.png", rule.onRoot().captureToImage().asAndroidBitmap())
+
+        // أول زرار «المعرض» في الشاشة
+        rule.onAllNodes(tagStartsWith("wallpaper_gallery_")).onFirst().performClick()
+        rule.waitForIdle()
+        rule.onAllNodes(tagStartsWith("gallery_item_")).onFirst().assertExists()
+        save("ui-wallpaper-gallery.png", rule.onRoot().captureToImage().asAndroidBitmap())
+
+        // نفتح معاينة ونشوف الأزرار من غير ما نضغطها (مفيش تغيير على الجهاز)
+        rule.onAllNodes(tagStartsWith("gallery_item_")).onFirst().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("preview_apply").assertExists()
+        rule.onNodeWithTag("preview_set_device").assertExists()
+        rule.onNodeWithTag("preview_save").assertExists()
+        save("ui-wallpaper-preview.png", rule.onRoot().captureToImage().asAndroidBitmap())
+    }
+
     @Test
     fun the_wallpaper_and_clock_entries_exist_and_the_clock_screen_opens() {
         // بنضغط عنصر التبويب نفسه (اللي بيتضغط فعلًا) مش عنوان الصفحة
