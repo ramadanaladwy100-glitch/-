@@ -106,3 +106,5 @@ jobs:
 # trigger: connected test compile fix
 
 # trigger: delayed trial + volume verification
+
+# trigger: capture crash state per phase
