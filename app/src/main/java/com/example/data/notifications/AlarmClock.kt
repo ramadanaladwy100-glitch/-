@@ -36,6 +36,12 @@ object AlarmClock {
 
     fun graceFor(key: String): Long = if (key.startsWith("adhan_")) ADHAN_GRACE_MS else GRACE_MS
 
+    /** قد إيه اتأخر التنبيه عن معاده الحقيقي (٠ لو في معاده أو مش متسجل). */
+    fun latenessMs(c: Context, key: String, now: Long = System.currentTimeMillis()): Long {
+        val at = get(c, key) ?: return 0L
+        return (now - at).coerceAtLeast(0L)
+    }
+
     /** لو التنبيه وصل قبل معاده بأكتر من كده، مش بنحسبه تنفيذ للموعد الحالي. */
     private const val FIRE_TOLERANCE_MS = 90 * 1000L
 

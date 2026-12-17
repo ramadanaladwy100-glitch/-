@@ -38,6 +38,13 @@ class AdhanReceiver : BroadcastReceiver() {
 
         if (kind == "adhan" && req in 100..104 && !NotificationPrefs.prayerEnabled(context, req - 100)) return
 
+        // أذان وصل متأخر: نسمعه بس نقول إنه متأخر
+        val scheduledKey = AlarmClock.prayerKey(req)
+        val lateMs = if (kind == "adhan") AlarmClock.latenessMs(context, scheduledKey) else 0L
+        val late = lateMs > AlarmClock.GRACE_MS
+        val shownTitle = if (late) "$title (متأخر ${lateMs / 60000} دقيقة)" else title
+        if (late) FsDiag.record(context, "late", "أذان متأخر ${lateMs / 60000} دقيقة")
+
         val preTest = kind == "pre" && intent.getBooleanExtra("pre_test", false)
         val preIdx = if (preTest) intent.getIntExtra("pre_idx", 1) else req - AdhanNotificationScheduler.REQ_PRE_BASE
         if (kind == "pre" && !preTest && (!NotificationPrefs.prayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE) || !NotificationPrefs.prePrayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE))) return
@@ -65,7 +72,7 @@ class AdhanReceiver : BroadcastReceiver() {
                     )
                     val n = NotificationCompat.Builder(context, channel)
                         .setSmallIcon(R.mipmap.ic_launcher)
-                        .setContentTitle(title)
+                        .setContentTitle(shownTitle)
                         .setContentText(body)
                         .setContentIntent(contentPi)
                         .setAutoCancel(true)
@@ -136,7 +143,7 @@ class AdhanReceiver : BroadcastReceiver() {
         // One audio path: full foreground playback when allowed; channel sound as fallback.
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(title)
+            .setContentTitle(shownTitle)
             .setContentText(body)
             .apply {
                 if (kind == "pre" && NotificationPrefs.preVoiceEnabled(context)) {
