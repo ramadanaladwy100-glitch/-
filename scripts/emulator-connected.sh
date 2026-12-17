@@ -98,6 +98,12 @@ capture trial-denied
 adb shell am force-stop "$PKG"; sleep 1
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow
 
+echo "== phase 5: widget inside a real AppWidgetHost (debug build only) =="
+adb shell appwidget grantbind --package "$PKG" --user 0 2>&1 | tee "$OUT/appwidget-grantbind.txt"
+adb shell am instrument -w -e class com.example.WidgetHostProbeTest "$RUNNER" 2>&1 | tee "$OUT/instrument-widget-host.txt"
+adb logcat -d | grep -i "WidgetProbe" | tail -12 | tr -d '\r' | tee "$OUT/widget-probe-log.txt"
+capture widget-host
+
 echo "== phase 4: install the dist review APK over the installed build =="
 DIST=$(ls app/build/outputs/apk/personal/dist/*.apk 2>/dev/null | head -1)
 if [ -n "${DIST:-}" ]; then
@@ -115,12 +121,6 @@ if [ -n "${DIST:-}" ]; then
 else
   echo "no dist apk found" | tee "$OUT/dist-info.txt"
 fi
-
-echo "== phase 5: widget inside a real AppWidgetHost (debug build only) =="
-adb shell appwidget grantbind --package "$PKG" --user 0 2>&1 | tee "$OUT/appwidget-grantbind.txt"
-adb shell am instrument -w -e class com.example.WidgetHostProbeTest "$RUNNER" 2>&1 | tee "$OUT/instrument-widget-host.txt"
-adb logcat -d | grep -i "WidgetProbe" | tail -12 | tr -d '\r' | tee "$OUT/widget-probe-log.txt"
-capture widget-host
 
 echo "== phase 3: launcher widget (best effort) =="
 bash scripts/emulator-widget.sh || echo "widget phase failed (non-fatal)"

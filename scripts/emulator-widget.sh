@@ -49,11 +49,16 @@ if tap_text "Widgets"; then
     if find_app >/dev/null 2>&1; then break; fi
     adb shell input swipe "$CX" "$(( SH * 8 / 10 ))" "$CX" "$(( SH / 4 ))" 300; sleep 2
   done
-  # 3) فتح قائمة ويدجت التطبيق
+  # 3) فتح قائمة ويدجت التطبيق: بنضغط نص الصف، ولو الشاشة ما اتغيّرتش بنضغط نص الصف نفسه (x = نص العرض)
   xy=$(find_app 2>/dev/null) || xy=""
   if [ -n "$xy" ]; then
-    adb shell input tap $xy; echo "opened app widgets at $xy"
-    sleep 3; SHOT widget-3-app
+    set -- $xy
+    adb shell input tap "$CX" "$2"; echo "opened app widgets at $CX,$2"
+    sleep 6; SHOT widget-3-app
+    if python3 scripts/ui_dump.py find "ترتيلي" >/dev/null 2>&1; then
+      # لسه في قائمة التطبيقات — نضغط تاني على مركز الصف
+      adb shell input tap "$CX" "$2"; echo "retried tap at $CX,$2"; sleep 6; SHOT widget-3b-app
+    fi
     python3 scripts/ui_dump.py list > "$OUT/widget-3-tree.txt" 2>/dev/null || true
     head -30 "$OUT/widget-3-tree.txt"
     # 4) سحب كرت «ساعة ترتيلي» على الشاشة الرئيسية.
@@ -61,8 +66,11 @@ if tap_text "Widgets"; then
     # (الأول = «الساعة الإسلامية»، التاني = «ساعة ترتيلي») ونسجّل الشجرة كلها للتشخيص.
     python3 scripts/ui_dump.py all > "$OUT/widget-4-all.txt" 2>/dev/null || true
     head -40 "$OUT/widget-4-all.txt"
-    DX=$CX; DY=$(( SH * 92 / 100 ))
-    echo "dragging from $DX,$DY to $CX,$(( SH * 45 / 100 ))"
+    python3 scripts/ui_dump.py cards > "$OUT/widget-cards.txt" 2>/dev/null || true
+    cat "$OUT/widget-cards.txt"
+    read -r CIDX CX2 CY2 CDIM < <(awk '$1==1 {print $1, $2, $3, $4; exit}' "$OUT/widget-cards.txt")
+    DX=${CX2:-$CX}; DY=${CY2:-$(( SH * 90 / 100 ))}
+    echo "dragging from $DX,$DY (card #${CIDX:-none} $CDIM) to $CX,$(( SH * 45 / 100 ))"
     adb shell input draganddrop "$DX" "$DY" "$CX" "$(( SH * 45 / 100 ))" 1800 2>/dev/null \
       || adb shell input swipe "$DX" "$DY" "$CX" "$(( SH * 45 / 100 ))" 1800
     sleep 6; SHOT widget-4-drop

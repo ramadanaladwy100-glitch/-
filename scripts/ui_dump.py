@@ -43,7 +43,7 @@ elif cmd == 'all':
         print(f"{n['cls'].split('.')[-1]}|{n['x']},{n['y']}|{n['w']}x{n['h']}|{n['text'][:24]!r}|{n['desc'][:24]!r}")
 elif cmd == 'cards':
     # كروت معاينة الويدجت: عناصر كبيرة، مرتّبة من فوق لتحت
-    big = [n for n in ns if n['w'] >= 180 and n['h'] >= 120]
+    big = [n for n in ns if 'Image' in n['cls'] and n['w'] >= 140 and n['h'] >= 100]
     big.sort(key=lambda n: n['y'])
     for i, n in enumerate(big):
         print(i, n['x'], n['y'], f"{n['w']}x{n['h']}", n['cls'].split('.')[-1])
