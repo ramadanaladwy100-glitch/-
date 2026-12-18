@@ -148,3 +148,5 @@ jobs:
 # trigger: unified adhan path verification
 
 # trigger: trial-before-dhuhr acceptance
+
+# trigger: cannon + unified adhan full run
