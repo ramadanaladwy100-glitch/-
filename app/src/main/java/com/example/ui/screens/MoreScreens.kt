@@ -49,7 +49,7 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     FASTING("تذكير الصيام", "الاثنين والخميس والأيام البيض", Icons.Default.NightsStay),
     DUAS("الدعاء", "أدعية قرآنية ونبوية بالمواقف ومصادرها", Icons.Default.Favorite),
     HIFZ("حفظ القرآن", "كرر الآية وتابع حفظك", Icons.Default.School),
-    WIDGET("الويدجت", "الصلاة على النبي وآية اليوم والورد والختمة", Icons.Default.Widgets),
+    WIDGET("ويدجت مواقيت الصلاة", "أضفه على الشاشة الرئيسية", Icons.Default.Widgets),
     TASBEEH("السبحة", "عداد التسبيح", Icons.Default.RadioButtonChecked),
     CALENDAR("التقويم الهجري", "الأشهر والأيام", Icons.Default.CalendarMonth),
     RECITERS("كل القراء", "بحث واستماع وتحميل", Icons.Default.Search),
@@ -1035,6 +1035,36 @@ fun WidgetInfoScreen(onBack: () -> Unit) {
                 Text("٣٥٪ من الختمة", color = Color(0xFFE8B93C), fontSize = 10.sp)
             }
         },
+        WidgetEntry(
+            "مواقيت الصلاة",
+            "الصلاة الجاية ووقتها وعدّاد تنازلي.",
+            com.example.data.more.PrayerWidgetProvider::class.java
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("الصلاة الجاية", color = Color(0xFFF6EBC8), fontSize = 11.sp)
+                Text("العصر ٣:٤٥ م", color = Color(0xFFE8B93C), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+        },
+        WidgetEntry(
+            "ساعة الصلاة (صغيرة)",
+            "مربع صغير فيه الصلاة الحالية ووقتها — نفس اللي بتلاقيه في التطبيقات المصغرة.",
+            com.example.data.more.ClockSmallWidgetProvider::class.java
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("الصلاة الحالية", color = Color(0xFFF6EBC8), fontSize = 10.sp)
+                Text("العصر ٣:٤٥", color = Color(0xFFE8B93C), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+        },
+        WidgetEntry(
+            "الساعة الإسلامية",
+            "ساعة كبيرة + التاريخ الهجري + الصلاة القادمة.",
+            com.example.data.more.ClockWidgetProvider::class.java
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("٣:١٢", color = Color(0xFFF6EBC8), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("١٤ محرم", color = Color(0xFFE8B93C), fontSize = 11.sp)
+            }
+        }
     )
 
     SubScaffold("الويدجت", onBack) {

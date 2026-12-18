@@ -141,6 +141,8 @@ fun TarteeliMainApp(
         try {
             val items = prayerData.allPrayers
             com.example.data.more.MoreStore.savePrayerTimes(appCtx, items.map { it.nameArabic }, items.map { it.hour24 }, items.map { it.minute })
+            com.example.data.more.PrayerWidgetProvider.refresh(appCtx)
+            com.example.data.more.ClockWidgetProvider.refresh(appCtx)
         } catch (_: Exception) {}
     }
 
@@ -162,6 +164,7 @@ fun TarteeliMainApp(
             com.example.data.more.SalawatWidgetProvider.refresh(appCtx)
             com.example.data.more.MoreStore.saveLocation(appCtx, prayerSettings.latitude, prayerSettings.longitude)
             com.example.data.more.MoreStore.saveLocationLabel(appCtx, prayerSettings.cityArabic)
+            com.example.data.more.PrayerWidgetProvider.refresh(appCtx)
         } catch (_: Exception) {}
     }
 
@@ -320,11 +323,7 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
         MoreSub.LECTURES -> LecturesScreen(onBack = { viewModel.openMore(null) })
         MoreSub.FONTS -> FontsScreen(onBack = { viewModel.openMore(null) })
         MoreSub.WALLPAPERS -> WallpaperSettingsScreen(onClose = { viewModel.openMore(null) })
-        MoreSub.CLOCK -> PrayerClockScreen(
-            viewModel = viewModel,
-            onClose = { viewModel.openMore(null) },
-            onOpenSalawat = { viewModel.openMore(MoreSub.SALAWAT.name) }
-        )
+        MoreSub.CLOCK -> PrayerClockScreen(viewModel = viewModel, onClose = { viewModel.openMore(null) })
         MoreSub.REWARD -> ShareRewardScreen(onBack = { viewModel.openMore(null) })
         MoreSub.FIQH -> FiqhScreen(onBack = { viewModel.openMore(null) })
         MoreSub.HAJJ -> HajjScreen(onBack = { viewModel.openMore(null) })

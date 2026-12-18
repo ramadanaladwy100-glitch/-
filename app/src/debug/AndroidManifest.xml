@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- شاشة تشخيص للبناء التجريبي بس (مش في نسخة dist): بتحط الويدجت جوه host حقيقي -->
+    <application>
+        <activity
+            android:name="com.example.debug.WidgetHostProbeActivity"
+            android:exported="false"
+            android:label="widget host probe" />
+    </application>
+</manifest>
