@@ -27,6 +27,20 @@ class WidgetHostProbeTest {
         FileOutputStream(File(dir, name)).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    /** نص الساعة والعدّاد جوّه الويدجت في اللحظة دي */
+    private fun readClockAndCountdown(): String {
+        val root = inst.uiAutomation.rootInActiveWindow ?: return "no-root"
+        val sb = StringBuilder()
+        fun walk(n: android.view.accessibility.AccessibilityNodeInfo?) {
+            if (n == null) return
+            val t = n.text?.toString()
+            if (!t.isNullOrBlank()) sb.append(t).append(" | ")
+            for (i in 0 until n.childCount) walk(n.getChild(i))
+        }
+        walk(root)
+        return sb.toString()
+    }
+
     @Test
     fun the_clock_widget_renders_with_the_medallion_and_the_medallion_opens_salawat() {
         com.example.debug.WidgetHostProbeActivity.medallionCentre = null
@@ -36,6 +50,13 @@ class WidgetHostProbeTest {
         ctx.startActivity(intent)
         Thread.sleep(7000)
         save("ui-widget-clock.png")
+        // دليل إن الويدجت حي: قراءة الساعة النصية والعدّاد، وبعدين صورة تانية بعد ٣٠ ثانية
+        val t0 = readClockAndCountdown()
+        println("WIDGET-T0: $t0")
+        Thread.sleep(30_000)
+        save("ui-widget-clock-30s.png")
+        val t1 = readClockAndCountdown()
+        println("WIDGET-T1: $t1")
 
         val p = com.example.debug.WidgetHostProbeActivity.medallionCentre
         println("MEDALLION-CENTRE: $p")

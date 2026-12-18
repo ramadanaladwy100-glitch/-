@@ -94,6 +94,20 @@ class ClockUiDeviceTest {
         saveScreen("ui-wallpaper-preview.png")
     }
 
+    /** شاشة «ساعة الصلاة» جوّه التطبيق حية: صورة، وبعد ٦ ثواني صورة تانية */
+    @Test
+    fun the_clock_screen_values_change_over_time() {
+        rule.onAllNodes(hasText("المزيد") and hasClickAction()).onFirst().performClick()
+        rule.waitForIdle()
+        scrollTo("ساعة الصلاة")
+        rule.onAllNodesWithText("ساعة الصلاة").onFirst().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("clock_design").assertExists()
+        saveScreen("ui-clock-live-t0.png")
+        Thread.sleep(6000)
+        saveScreen("ui-clock-live-t6.png")
+    }
+
     /** زر الصلاة على النبي: صورة المستخدم ظاهرة في نص الميدالية */
     @Test
     fun the_salawat_button_shows_the_user_calligraphy() {
