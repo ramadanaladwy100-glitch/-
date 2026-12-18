@@ -51,6 +51,9 @@ class WidgetHostProbeTest {
         Thread.sleep(7000)
         save("ui-widget-clock.png")
         // دليل إن الويدجت حي: قراءة الساعة النصية والعدّاد، وبعدين صورة تانية بعد ٣٠ ثانية
+        val size = com.example.debug.WidgetHostProbeActivity.hostSize
+        println("HOST-SIZE: $size")
+        assertEquals("مقاس الويدجت في الاختبار مش 320x213: $size", "320x213", size)
         val t0 = readClockAndCountdown()
         println("WIDGET-T0: $t0")
         Thread.sleep(30_000)

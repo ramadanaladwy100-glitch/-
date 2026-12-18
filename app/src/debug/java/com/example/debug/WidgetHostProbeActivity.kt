@@ -20,12 +20,17 @@ import com.example.data.more.TarteeliClockWidgetProvider
  */
 class WidgetHostProbeActivity : Activity() {
 
+    companion object {
+        @Volatile var hostSize: String = ""
+    }
+
     private var host: AppWidgetHost? = null
     private var hostView: AppWidgetHostView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = FrameLayout(this)
+        root.setPadding(0, 0, 0, 0)
         root.setBackgroundColor(0xFF06110D.toInt())
         setContentView(root)
 
@@ -71,6 +76,7 @@ class WidgetHostProbeActivity : Activity() {
             val loc = IntArray(2)
             m.getLocationOnScreen(loc)
             medallionCentre = Point(loc[0] + m.width / 2, loc[1] + m.height / 2)
+            hostSize = "${m.width}x${m.height}"
             Log.i("WidgetProbe", "root at ${loc[0]},${loc[1]} size ${m.width}x${m.height}")
         } catch (t: Throwable) {
             Log.e("WidgetProbe", "medallion lookup failed", t)
