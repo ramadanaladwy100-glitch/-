@@ -216,3 +216,5 @@ jobs:
 # trigger: medallion anchor
 
 # trigger: v31 geometry
+
+# trigger: bitmap widget
