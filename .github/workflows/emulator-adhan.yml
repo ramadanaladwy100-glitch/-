@@ -226,3 +226,5 @@ jobs:
 # trigger: intent import
 
 # trigger: chips clearance
+
+# trigger: medallion column
