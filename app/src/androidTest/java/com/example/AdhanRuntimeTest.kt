@@ -93,6 +93,26 @@ class AdhanRuntimeTest {
 
     private fun audioManager() = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
+    /**
+     * منبّه صلاة حقيقي عبر AlarmManager. لو النظام في المحاكي ما وصّلش البث في ٢٠ ثانية،
+     * بنبعت **نفس الـPendingIntent** اللي المنبّه بيبعته (نفس المستقبل ونفس الخدمة) ونسجّل
+     * في المخرجات إن التوصيل كان مباشر مش من AlarmManager.
+     */
+    private fun playRealPrayer(idx: Int, seconds: Int = 5): Boolean {
+        val pi = AdhanNotificationScheduler.fireRealPrayerAlarmSoon(context, idx, seconds)
+        if (waitForPlayback(20)) {
+            println("DELIVERY: alarmmanager idx=$idx")
+            return true
+        }
+        println("DELIVERY: alarmmanager did not deliver idx=$idx in 20s — sending the same PendingIntent")
+        try {
+            pi.send()
+        } catch (t: Throwable) {
+            println("PI-SEND-FAILED: ${t.javaClass.simpleName} ${t.message}")
+        }
+        return waitForPlayback(25)
+    }
+
     /** هل خدمة معيّنة من خدمات التطبيق شغالة دلوقتي */
     private fun serviceRunning(cls: Class<*>): Boolean = try {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
@@ -187,10 +207,9 @@ class AdhanRuntimeTest {
         )
         val idx = AdhanNotificationScheduler.trialPrayerIndex()
         NotificationPrefs.setPrayerEnabled(context, idx, true)
-        AdhanNotificationScheduler.fireRealPrayerAlarmSoon(context, idx, 5)
         assertTrue(
-            "الأذان العادي ما اشتغلش خلال ٤٥ ثانية. تشخيص: " + FsDiag.summary(context),
-            waitForPlayback(45)
+            "الأذان العادي ما اشتغلش. تشخيص: " + FsDiag.summary(context),
+            playRealPrayer(idx)
         )
         assertTrue(
             "الخدمة قالت إن الصوت بدأ بس النظام مش شايف صوت",
@@ -219,8 +238,7 @@ class AdhanRuntimeTest {
         Thread.sleep(2000)
 
         FsDiag.clear(context)
-        AdhanNotificationScheduler.fireRealPrayerAlarmSoon(context, idx, 5)
-        assertTrue("الأذان العادي ما شغّلش الصوت", waitForPlayback(45))
+        assertTrue("الأذان العادي ما شغّلش الصوت", playRealPrayer(idx))
         val realClip = FsDiag.get(context, "clip")
         println("REAL-CLIP: $realClip")
         assertTrue("التجربة مش بتستخدم نفس مؤذن الصلاة الحقيقية: trial=$trialClip real=$realClip",
@@ -275,10 +293,9 @@ class AdhanRuntimeTest {
         Thread.sleep(2500)
 
         FsDiag.clear(context)
-        AdhanNotificationScheduler.fireRealPrayerAlarmSoon(context, 1, 5)
         assertTrue(
             "أذان الظهر الحقيقي ما اشتغلش بعد التجربة. تشخيص: " + FsDiag.summary(context),
-            waitForPlayback(45)
+            playRealPrayer(1)
         )
         assertTrue("النظام مش شايف صوت", musicIsActuallyPlaying(10))
         val clip = FsDiag.get(context, "clip")

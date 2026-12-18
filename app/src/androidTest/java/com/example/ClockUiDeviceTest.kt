@@ -103,7 +103,7 @@ class ClockUiDeviceTest {
         rule.onAllNodes(hasText("الصلاة على النبي") and hasClickAction()).onFirst().performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("salawat_screen").assertExists()
-        rule.onNodeWithTag("salawat_calligraphy").assertExists()
+        rule.onNodeWithTag("salawat_calligraphy", useUnmergedTree = true).assertExists()
         saveScreen("ui-salawat-button.png")
     }
 

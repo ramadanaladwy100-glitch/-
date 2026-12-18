@@ -315,20 +315,18 @@ object AdhanNotificationScheduler {
      * للمراجعة على المحاكي: بتربط منبّه **حقيقي** لصلاة حقيقية بعد ثواني، بنفس الدالة اللي
      * جدولة الصلوات بتستخدمها. ده بيستبدل منبّه الصلاة دي على جهاز الاختبار بس.
      */
-    fun fireRealPrayerAlarmSoon(context: Context, idx: Int = 2, secondsFromNow: Int = 5) {
+    fun fireRealPrayerAlarmSoon(context: Context, idx: Int = 2, secondsFromNow: Int = 5): android.app.PendingIntent {
         ensureChannels(context)
         val at = System.currentTimeMillis() + secondsFromNow * 1000L
-        scheduleExact(
-            context,
-            at,
-            alarmPendingIntent(
-                context, 100 + idx, "adhan",
-                "حان الآن وقت صلاة ${prayerNames[idx]}",
-                "حيّ على الصلاة، حيّ على الفلاح",
-                clock = testClockText(at),
-                prayer = prayerNames[idx]
-            )
+        val pi = alarmPendingIntent(
+            context, 100 + idx, "adhan",
+            "حان الآن وقت صلاة ${prayerNames[idx]}",
+            "حيّ على الصلاة، حيّ على الفلاح",
+            clock = testClockText(at),
+            prayer = prayerNames[idx]
         )
+        scheduleExact(context, at, pi)
+        return pi
     }
 
     fun scheduleTestAlarm(context: Context, secondsFromNow: Int = 15) {
