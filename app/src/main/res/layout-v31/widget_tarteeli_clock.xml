@@ -1,109 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ويدجت «ساعة ترتيلي»: صورة التصميم كخلفية + عناصر حقيقية بتتحدّث لوحدها:
-     عقارب AnalogClock بتلف، TextClock بيعرض الوقت بالثانية، Chronometer بيعد تنازلي.
-     النصوص (التاريخ/الصلاة القادمة/المواقيت/المدينة) بتتحدّث من الـprovider.
-     المقاسات محسوبة على ٣٢٠×٢١٣dp بنفس نسب صورة التصميم (1313×875). -->
+<!-- ويدجت «ساعة ترتيلي»: التصميم كله بيترسم على صورة بمقاس الويدجت الحقيقي (عشان يظبط على أي مقاس)،
+     والميدالية عنصر حقيقي على الركن أسفل يمين عشان الدوس عليها يفتح قسم الصلاة على النبي. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tw_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
     <ImageView
+        android:id="@+id/tw_image"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitXY"
-        android:src="@drawable/tarteeli_clock_bg_rounded"
-        android:contentDescription="@null" />
+        android:contentDescription="ساعة ترتيلي" />
 
-    <!-- وجه الساعة المرسوم: مركزه (75.5، 71.2)dp وقطره 85dp -->
-    <AnalogClock
-        android:id="@+id/tw_hands"
-        android:layout_width="85dp"
-        android:layout_height="85dp"
-        android:layout_marginStart="0dp"
-        android:layout_marginTop="0dp"
-        android:dial="@drawable/clock_dial_clear"
-        android:hand_hour="@drawable/clock_hand_hour"
-        android:hand_minute="@drawable/clock_hand_minute"
-        android:hand_second="@drawable/clock_hand_second" />
-
-    <!-- سطر التاريخ الهجري (الشريط العلوي) -->
-    <TextView
-        android:id="@+id/tw_hijri"
-        android:layout_width="180dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="0dp"
-        android:layout_marginTop="0dp"
-        android:gravity="end"
-        android:singleLine="true"
-        android:textColor="#E8B93C" />
-
-    <!-- الوقت الرقمي (المربع الكبير) -->
-    <TextClock
-        android:id="@+id/tw_time"
-        android:layout_width="184dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="0dp"
-        android:layout_marginTop="0dp"
-        android:gravity="end"
-        android:format12Hour="h:mm:ss"
-        android:format24Hour="h:mm:ss"
-        android:textColor="#FFFFFF"
-        android:textSize="19sp"
-        android:textStyle="bold" />
-
-    <!-- اسم الصلاة القادمة -->
-    <TextView
-        android:id="@+id/tw_next"
-        android:layout_width="140dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="0dp"
-        android:layout_marginTop="0dp"
-        android:gravity="center"
-        android:singleLine="true"
-        android:textColor="#E8B93C"
-        android:textSize="16sp"
-        android:textStyle="bold" />
-
-    <!-- العدّاد التنازلي -->
-    <Chronometer
-        android:id="@+id/tw_count"
-        android:layout_width="160dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="0dp"
-        android:layout_marginTop="0dp"
-        android:gravity="center"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
-        android:textStyle="bold" />
-
-    <TextView android:id="@+id/tw_t1" style="@style/TwTime" android:layout_marginStart="0dp" />
-    <TextView android:id="@+id/tw_t2" style="@style/TwTime" android:layout_marginStart="0dp" />
-    <TextView android:id="@+id/tw_t3" style="@style/TwTime" android:layout_marginStart="0dp" />
-    <TextView android:id="@+id/tw_t4" style="@style/TwTime" android:layout_marginStart="0dp" />
-    <TextView android:id="@+id/tw_t5" style="@style/TwTime" android:layout_marginStart="0dp" />
-
-    <!-- ميدالية الصلاة على النبي: في الفراغ أسفل يمين التصميم (بعيد عن الساعة والمسجد والكروت) -->
     <ImageView
         android:id="@+id/tw_medallion"
-        android:layout_width="25dp"
-        android:layout_height="25dp"
-        android:layout_gravity="top|start"
-        android:layout_marginEnd="0dp"
-        android:layout_marginBottom="0dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="10dp"
+        android:layout_marginBottom="8dp"
         android:scaleType="fitCenter"
         android:src="@drawable/salawat_calligraphy"
         android:contentDescription="الصلاة على النبي" />
-
-    <!-- المدينة -->
-    <TextView
-        android:id="@+id/tw_city"
-        android:layout_width="120dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="0dp"
-        android:textSize="11sp"
-        android:layout_marginTop="0dp"
-        android:gravity="center"
-        android:singleLine="true"
-        android:textColor="#E8B93C" />
 </FrameLayout>
