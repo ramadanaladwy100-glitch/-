@@ -178,3 +178,5 @@ jobs:
 # trigger: widget medallion image
 
 # trigger: v31 layout
+
+# trigger: real path fallback
