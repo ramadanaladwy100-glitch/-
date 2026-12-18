@@ -224,3 +224,5 @@ jobs:
 # trigger: 15s refresh
 
 # trigger: intent import
+
+# trigger: chips clearance
