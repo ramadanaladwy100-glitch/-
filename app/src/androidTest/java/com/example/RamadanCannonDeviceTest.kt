@@ -61,6 +61,44 @@ class RamadanCannonDeviceTest {
     @Test
     fun the_fajr_cannon_plays_its_sound() = playAndCheck(false)
 
+    /** التهنئة بتيجي بعد مدفع الإفطار بالظبط، مش مع مدفع الفجر */
+    @Test
+    fun the_greeting_plays_after_the_iftar_cannon() {
+        RamadanPrefs.setGreetingOn(context, true)
+        RamadanReminders.testCannon(context, true)
+        val deadline = System.currentTimeMillis() + 30_000
+        var line: String? = null
+        while (System.currentTimeMillis() < deadline) {
+            line = FsDiag.get(context, "greeting")
+            if (line != null) break
+            Thread.sleep(400)
+        }
+        println("GREETING-DIAG: $line")
+        assertNotNull("التهنئة ما اشتغلتش بعد المدفع. سجل المدفع: " + FsDiag.get(context, "cannon"), line)
+        assertTrue("التهنئة اتسجلت بفشل: $line", line!!.contains("اشتغلت"))
+    }
+
+    @Test
+    fun the_greeting_does_not_play_with_the_fajr_cannon() {
+        RamadanPrefs.setGreetingOn(context, true)
+        RamadanReminders.testCannon(context, false)
+        Thread.sleep(14_000)
+        val line = FsDiag.get(context, "greeting")
+        println("FAJR-GREETING-DIAG: $line")
+        assertTrue("التهنئة اشتغلت مع مدفع الفجر", line == null)
+    }
+
+    @Test
+    fun the_greeting_switch_stops_it() {
+        RamadanPrefs.setGreetingOn(context, false)
+        RamadanReminders.testCannon(context, true)
+        Thread.sleep(14_000)
+        val line = FsDiag.get(context, "greeting")
+        println("GREETING-OFF-DIAG: $line")
+        assertTrue("التهنئة اشتغلت وهي متوقفة", line == null || line.contains("متوقفة"))
+        RamadanPrefs.setGreetingOn(context, true)
+    }
+
     /** المدفع منفصل: تشغيله ما يلغيش تنبيهات الإفطار/السحور اللي المستخدم ظابطها */
     @Test
     fun the_cannon_does_not_change_the_iftar_and_suhoor_settings() {

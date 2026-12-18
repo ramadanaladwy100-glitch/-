@@ -36,6 +36,10 @@ object RamadanPrefs {
     /** مدفع الإفطار: ١٠ ثواني قبل المغرب و٢٠ دقيقة قبل الفجر. منفصل عن تنبيهات الإفطار/السحور. */
     fun cannonOn(c: Context) = sp(c).getBoolean("cannon_on", true)
     fun setCannonOn(c: Context, v: Boolean) = sp(c).edit().putBoolean("cannon_on", v).apply()
+
+    /** تهنئة رمضان الصوتية بعد مدفع الإفطار */
+    fun greetingOn(c: Context) = sp(c).getBoolean("greeting_on", true)
+    fun setGreetingOn(c: Context, v: Boolean) = sp(c).edit().putBoolean("greeting_on", v).apply()
 }
 
 /**
@@ -178,7 +182,7 @@ object RamadanReminders {
     /** بيشغّل صوت المدفع ويطلع إشعار بسيط. */
     fun playCannon(c: Context, iftar: Boolean) {
         ensureChannel(c)
-        CannonPlayerService.start(c)
+        CannonPlayerService.start(c, iftar)
         val n = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(if (iftar) "مدفع الإفطار 🌙" else "مدفع السحور 🌙")

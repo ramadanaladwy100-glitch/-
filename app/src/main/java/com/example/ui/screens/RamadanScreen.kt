@@ -240,6 +240,29 @@ fun RamadanScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                             modifier = Modifier.testTag("ramadan_cannon_switch")
                         )
                     }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    var greetingOn by remember { mutableStateOf(RamadanPrefs.greetingOn(ctx)) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().testTag("ramadan_greeting"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("تهنئة رمضان", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "بتشتغل بعد مدفع الإفطار: «صومًا مقبولًا وإفطارًا شهيًّا»",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = greetingOn,
+                            onCheckedChange = {
+                                greetingOn = it
+                                RamadanPrefs.setGreetingOn(ctx, it)
+                            },
+                            modifier = Modifier.testTag("ramadan_greeting_switch")
+                        )
+                    }
                 }
             }
 

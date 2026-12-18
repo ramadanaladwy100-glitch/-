@@ -23,6 +23,8 @@ import com.example.data.notifications.FsDiag
 class CannonPlayerService : Service() {
 
     @Volatile private var player: MediaPlayer? = null
+    @Volatile private var iftar: Boolean = true
+    @Volatile private var greetingPlayed: Boolean = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -33,6 +35,7 @@ class CannonPlayerService : Service() {
                 return START_NOT_STICKY
             }
             RamadanReminders.ensureChannel(this)
+            iftar = intent?.getBooleanExtra(EXTRA_IFTAR, true) ?: true
             val stopIntent = PendingIntent.getService(
                 this, 0,
                 Intent(this, CannonPlayerService::class.java).setAction(ACTION_STOP),
@@ -74,7 +77,7 @@ class CannonPlayerService : Service() {
             mp.setVolume(1f, 1f)
             mp.setDataSource(this, android.net.Uri.parse("android.resource://$packageName/${R.raw.iftar_cannon}"))
             mp.isLooping = false
-            mp.setOnCompletionListener { stopPlayback() }
+            mp.setOnCompletionListener { if (!playGreetingIfNeeded()) stopPlayback() }
             mp.setOnErrorListener { _, _, _ -> stopPlayback(); true }
             mp.setOnPreparedListener { p ->
                 try {
@@ -93,6 +96,54 @@ class CannonPlayerService : Service() {
             FsDiag.record(this, "cannon", "خطأ: ${t.javaClass.simpleName}")
             stopSelf()
             START_NOT_STICKY
+        }
+    }
+
+    /**
+     * بعد مدفع الإفطار بس: تهنئة «صومًا مقبولًا وإفطارًا شهيًّا»، لو المستخدم سايبها شغالة.
+     * المدفع والفجر مالهمش تهنئة.
+     */
+    private fun playGreetingIfNeeded(): Boolean {
+        if (!iftar || greetingPlayed) return false
+        if (!RamadanPrefs.greetingOn(this)) {
+            FsDiag.record(this, "greeting", "متوقفة من الإعدادات")
+            return false
+        }
+        greetingPlayed = true
+        return try {
+            val next = MediaPlayer()
+            next.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            next.setVolume(1f, 1f)
+            next.setDataSource(this, android.net.Uri.parse("android.resource://$packageName/${R.raw.ramadan_greeting}"))
+            next.isLooping = false
+            next.setOnCompletionListener { stopPlayback() }
+            next.setOnErrorListener { _, _, _ -> stopPlayback(); true }
+            next.setOnPreparedListener { p ->
+                try {
+                    p.start()
+                    FsDiag.record(this, "greeting", "التهنئة اشتغلت بعد المدفع")
+                } catch (e: Exception) {
+                    FsDiag.record(this, "greeting", "فشل التشغيل: ${e.javaClass.simpleName}")
+                    stopPlayback()
+                }
+            }
+            val old = player
+            player = next
+            try {
+                old?.reset()
+                old?.release()
+            } catch (_: Exception) {
+            }
+            next.prepareAsync()
+            true
+        } catch (t: Throwable) {
+            FsDiag.record(this, "greeting", "خطأ: ${t.javaClass.simpleName}")
+            false
         }
     }
 
@@ -127,10 +178,11 @@ class CannonPlayerService : Service() {
 
     companion object {
         const val ACTION_STOP = "com.example.action.CANNON_STOP"
+        const val EXTRA_IFTAR = "iftar"
         private const val NOTIF_ID = 8120
 
-        fun start(context: Context): Boolean = try {
-            val i = Intent(context, CannonPlayerService::class.java)
+        fun start(context: Context, iftar: Boolean = true): Boolean = try {
+            val i = Intent(context, CannonPlayerService::class.java).putExtra(EXTRA_IFTAR, iftar)
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(i) else context.startService(i)
             true
         } catch (t: Throwable) {
