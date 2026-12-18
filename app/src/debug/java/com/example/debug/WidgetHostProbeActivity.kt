@@ -97,8 +97,8 @@ class WidgetHostProbeActivity : Activity() {
             v.getLocationOnScreen(host)
             val d2 = resources.displayMetrics.density
             // نص عمود الميدالية على اليمين، في نفس ارتفاع صف الشرائح
-            val cx = host[0] + v.width - (22 * d2).toInt()
-            val cy = host[1] + (v.height * 0.775f).toInt()
+            val cx = host[0] + (v.width * 0.80f).toInt()
+            val cy = host[1] + (v.height * 0.895f).toInt()
             medallionAt = Point(cx, cy)
             hostRect = intArrayOf(host[0], host[1], host[0] + v.width, host[1] + v.height)
             val img = v.findViewById<android.widget.ImageView>(com.example.R.id.tw_image)

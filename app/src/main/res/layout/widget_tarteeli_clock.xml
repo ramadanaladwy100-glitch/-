@@ -16,7 +16,7 @@
     <!-- عمود الميدالية: شريط شفاف على يمين الويدجت، الدوس فيه يفتح قسم الصلاة على النبي -->
     <ImageView
         android:id="@+id/tw_medallion"
-        android:layout_width="44dp"
+        android:layout_width="70dp"
         android:layout_height="match_parent"
         android:layout_gravity="end"
         android:background="@android:color/transparent"
