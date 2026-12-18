@@ -82,7 +82,13 @@ object MoreStore {
     fun setKhatmaDoneDays(c: Context, id: Long, days: Set<Int>) =
         p(c).edit().putString("kh_done_$id", days.sorted().joinToString(",")).apply()
 
-    fun clearKhatmaDays(c: Context, id: Long) = p(c).edit().remove("kh_done_$id").apply()
+    fun clearKhatmaDays(c: Context, id: Long) = p(c).edit().remove("kh_done_$id").remove("kh_juz_$id").apply()
+
+    /** أعلى جزء اتقال عنده «بارك الله فيك» في الختمة دي (عشان ما يتكررش لنفس الجزء) */
+    fun khatmaJuzAnnounced(c: Context, id: Long): Int = p(c).getInt("kh_juz_$id", 0)
+
+    fun setKhatmaJuzAnnounced(c: Context, id: Long, juz: Int) =
+        p(c).edit().putInt("kh_juz_$id", juz).apply()
 
     fun remEnabled(c: Context, k: String) = p(c).getBoolean("rem_${k}_on", false)
     fun setRemEnabled(c: Context, k: String, v: Boolean) = p(c).edit().putBoolean("rem_${k}_on", v).apply()

@@ -768,8 +768,11 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
         val done = com.example.data.more.MoreStore.khatmaDoneDays(ctx, khatma.id) + dayIndex
         com.example.data.more.MoreStore.setKhatmaDoneDays(ctx, khatma.id, done)
         val lastPage = com.example.data.more.KhatmaPlan.dayPages(khatma.targetDays, dayIndex).last
-        // آخر يوم في الختمة = الختمة خلصت: نقول «بارك الله فيك» بنفس كليب المكافأة
-        com.example.data.more.KhatmaCompletion.onDayCompleted(ctx, done.size, khatma.targetDays)
+        // «بارك الله فيك» بنفس كليب المكافأة: يوم ختمة كاملة = مرة واحدة للختمة،
+        // وأي يوم تاني عدّى حد جزء جديد = مرة واحدة للجزء (مايتكررش)
+        com.example.data.more.KhatmaCompletion.onDayCompleted(
+            ctx, khatma.id, lastPage, done.size, khatma.targetDays
+        )
         viewModelScope.launch {
             when {
                 done.size >= khatma.targetDays -> quranRepo.updateKhatmaProgress(khatma, khatma.totalPages)
