@@ -101,30 +101,6 @@
             </intent-filter>
         </receiver>
 
-        <receiver
-            android:name=".data.more.TarteeliClockWidgetProvider"
-            android:label="ساعة ترتيلي"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/tarteeli_clock_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".data.more.PrayerWidgetProvider"
-            android:label="مواقيت الصلاة"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/prayer_widget_info" />
-        </receiver>
-
         <receiver android:name=".data.more.SalawatWidgetProvider" android:label="الصلاة على النبي" android:exported="true">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_salawat_info" />
@@ -136,15 +112,6 @@
         <receiver android:name=".data.more.KhatmaWidgetProvider" android:label="الورد والختمة" android:exported="true">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_khatma_info" />
-        </receiver>
-
-        <receiver android:name=".data.more.ClockWidgetProvider" android:label="الساعة الإسلامية" android:exported="true">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/clock_widget_info" />
-        </receiver>
-        <receiver android:name=".data.more.ClockSmallWidgetProvider" android:label="ساعة الصلاة (صغيرة)" android:exported="true">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/clock_small_widget_info" />
         </receiver>
 
         <service

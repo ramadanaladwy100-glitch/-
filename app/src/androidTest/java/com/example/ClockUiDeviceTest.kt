@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -91,6 +92,24 @@ class ClockUiDeviceTest {
             back.top >= setDevice.bottom - 1.dp
         )
         saveScreen("ui-wallpaper-preview.png")
+    }
+
+    /** قسم الويدجت بعد الحذف: تلاتة بس، والودجت اللي المستخدم طلب شيلها مش موجودة */
+    @Test
+    fun the_widgets_section_keeps_only_the_three_widgets() {
+        rule.onAllNodes(hasText("المزيد") and hasClickAction()).onFirst().performClick()
+        rule.waitForIdle()
+        scrollTo("الويدجت")
+        rule.onAllNodes(hasText("الويدجت") and hasClickAction()).onFirst().performClick()
+        rule.waitForIdle()
+        saveScreen("ui-widgets-after.png")
+
+        rule.onNodeWithTag("widget_card_الصلاة على النبي").assertExists()
+        rule.onNodeWithTag("widget_card_آية اليوم").assertExists()
+        rule.onNodeWithTag("widget_card_الورد والختمة").assertExists()
+        rule.onAllNodesWithTag("widget_card_مواقيت الصلاة").assertCountEquals(0)
+        rule.onAllNodesWithTag("widget_card_ساعة الصلاة (صغيرة)").assertCountEquals(0)
+        rule.onAllNodesWithTag("widget_card_الساعة الإسلامية").assertCountEquals(0)
     }
 
     @Test

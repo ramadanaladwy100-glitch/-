@@ -296,7 +296,6 @@ class AdhanAlertActivity : ComponentActivity() {
                 false
             } else {
                 com.example.data.more.MoreStore.markPrayer(this, com.example.data.more.MoreStore.dayKey(0), idx)
-                try { com.example.data.more.PrayerWidgetProvider.refresh(this) } catch (_: Exception) {}
                 true
             }
         } catch (_: Exception) {
