@@ -184,3 +184,5 @@ jobs:
 # trigger: liveness proof
 
 # trigger: live golden widget
+
+# trigger: widget geometry
