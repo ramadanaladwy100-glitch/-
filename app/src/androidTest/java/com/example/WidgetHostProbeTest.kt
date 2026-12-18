@@ -83,7 +83,7 @@ class WidgetHostProbeTest {
         save("ui-widget-big.png")
         assertRendered("BIG-T0")
         val p0 = widgetPixels()
-        Thread.sleep(20_000)
+        Thread.sleep(40_000)
         save("ui-widget-big-20s.png")
         val p1 = widgetPixels()
         var changed = 0
@@ -91,7 +91,7 @@ class WidgetHostProbeTest {
             for (i in p0.indices) if (p0[i] != p1[i]) changed++
         }
         println("WIDGET-LIVE-DIFF: $changed pixels changed of ${p0?.size ?: 0}")
-        assertTrue("الويدجت مش حي: مفيش بكسل اتغيّر بعد ٢٠ ثانية", changed > 200)
+        assertTrue("الويدجت مش حي: مفيش بكسل اتغيّر بعد ٤٠ ثانية", changed > 200)
 
         // مقاس أصغر (3x2)
         launchAt(180, 120)

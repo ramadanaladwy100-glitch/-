@@ -30,6 +30,16 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
         scheduleRefresh(context)
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle?
+    ) {
+        updateOne(context, appWidgetManager, appWidgetId)
+        scheduleRefresh(context)
+    }
+
     override fun onEnabled(context: Context) {
         scheduleRefresh(context)
     }
@@ -46,7 +56,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_REFRESH = "com.example.action.TARTEELI_CLOCK_REFRESH"
         private const val REQ_REFRESH = 7601
-        private const val REFRESH_EVERY_MS = 30 * 1000L
+        private const val REFRESH_EVERY_MS = 15 * 1000L
 
         /** تحديث كل النسخ الموجودة على الشاشة الرئيسية */
         fun refreshAll(context: Context) {

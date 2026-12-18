@@ -74,6 +74,13 @@ class WidgetHostProbeActivity : Activity() {
         view.updateAppWidgetOptions(opts)
         mgr.updateAppWidgetOptions(id, opts)
 
+        try {
+            sendBroadcast(
+                Intent(this, TarteeliClockWidgetProvider::class.java)
+                    .setAction(TarteeliClockWidgetProvider.ACTION_REFRESH)
+            )
+        } catch (_: Throwable) {
+        }
         view.postDelayed({ recordMedallionCentre(view) }, 2500)
     }
 
