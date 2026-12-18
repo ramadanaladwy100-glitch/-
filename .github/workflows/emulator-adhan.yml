@@ -218,3 +218,5 @@ jobs:
 # trigger: v31 geometry
 
 # trigger: bitmap widget
+
+# trigger: pixel check
