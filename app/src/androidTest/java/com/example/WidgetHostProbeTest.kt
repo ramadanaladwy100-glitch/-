@@ -80,6 +80,31 @@ class WidgetHostProbeTest {
         launchAt(330, 140)
         save("ui-widget-wide.png")
         assertRendered("WIDE")
+
+        // الدوس على الميدالية جوه الويدجت لازم يفتح قسم الصلاة على النبي
+        val p = com.example.debug.WidgetHostProbeActivity.medallionAt
+        println("MEDALLION-AT: $p")
+        assertNotNull("مش لاقي الميدالية جوه الويدجت", p)
+        inst.sendPointerSync(
+            android.view.MotionEvent.obtain(
+                android.os.SystemClock.uptimeMillis(), android.os.SystemClock.uptimeMillis(),
+                android.view.MotionEvent.ACTION_DOWN, p!!.x.toFloat(), p.y.toFloat(), 0
+            )
+        )
+        inst.sendPointerSync(
+            android.view.MotionEvent.obtain(
+                android.os.SystemClock.uptimeMillis(), android.os.SystemClock.uptimeMillis(),
+                android.view.MotionEvent.ACTION_UP, p.x.toFloat(), p.y.toFloat(), 0
+            )
+        )
+        Thread.sleep(5000)
+        save("ui-widget-medallion-tap.png")
+        val out = java.io.ByteArrayOutputStream()
+        inst.uiAutomation.executeShellCommand("dumpsys activity activities | grep -m1 topResumedActivity")
+            .also { fd -> FileInputStreamReader.copy(fd, out) }
+        val top = out.toString().trim()
+        println("TOP-AFTER-MEDALLION-TAP: $top")
+        assertTrue("التطبيق مش في المقدمة بعد الدوس: $top", top.contains(ctx.packageName))
     }
 }
 

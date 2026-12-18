@@ -83,6 +83,17 @@
     <TextView android:id="@+id/tw_t4" style="@style/TwTime" android:layout_marginStart="195dp" />
     <TextView android:id="@+id/tw_t5" style="@style/TwTime" android:layout_marginStart="250dp" />
 
+    <!-- ميدالية الصلاة على النبي: في الفراغ أسفل يمين التصميم (بعيد عن الساعة والمسجد والكروت) -->
+    <ImageView
+        android:id="@+id/tw_medallion"
+        android:layout_width="25dp"
+        android:layout_height="25dp"
+        android:layout_marginStart="174dp"
+        android:layout_marginTop="150dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/salawat_calligraphy"
+        android:contentDescription="الصلاة على النبي" />
+
     <!-- المدينة -->
     <TextView
         android:id="@+id/tw_city"

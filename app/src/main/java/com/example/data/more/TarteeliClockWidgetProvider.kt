@@ -140,6 +140,12 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 box(chips[i], 0.038f + i * 0.19f, 0.735f, 0.145f, 0.09f, 0.050f)
             }
             box(R.id.tw_city, 0.28f, 0.835f, 0.36f, 0.09f, 0.048f)
+
+            // الميدالية في الفراغ أسفل يمين التصميم، وبحجم يكبر مع الويدجت
+            val med = (0.105f * wDp).coerceAtMost(0.22f * hDp)
+            margin(R.id.tw_medallion, 0.745f * wDp - med / 2f, 0.90f * hDp - med / 2f)
+            v.setViewLayoutWidth(R.id.tw_medallion, med, TypedValue.COMPLEX_UNIT_DIP)
+            v.setViewLayoutHeight(R.id.tw_medallion, med, TypedValue.COMPLEX_UNIT_DIP)
         }
 
         private fun updateOne(context: Context, mgr: AppWidgetManager, id: Int) {
@@ -192,6 +198,15 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                     )
                     v.setOnClickPendingIntent(R.id.tw_root, pi)
                 }
+                // الدوس على الميدالية يفتح قسم «الصلاة على النبي» زي «الساعة الإسلامية»
+                val salawat = Intent(context, com.example.MainActivity::class.java)
+                    .putExtra("open_more", "SALAWAT")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                val salawatPi = PendingIntent.getActivity(
+                    context, 462, salawat,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                v.setOnClickPendingIntent(R.id.tw_medallion, salawatPi)
                 mgr.updateAppWidget(id, v)
             } catch (t: Throwable) {
                 CrashLog.record(context, "widget/update", t)
