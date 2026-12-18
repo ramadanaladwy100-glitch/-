@@ -172,3 +172,5 @@ jobs:
 # trigger: medallion tap
 
 # trigger: widget medallion
+
+# trigger: nullable fix
