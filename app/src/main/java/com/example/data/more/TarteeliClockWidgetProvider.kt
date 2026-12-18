@@ -218,14 +218,35 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 val count = String.format(Locale.US, "%d:%02d:%02d", secs / 3600, (secs % 3600) / 60, secs % 60)
                 c.drawText(count, 0.50f * wPx, 0.565f * hPx, paint(white, 0.062f * hPx))
 
+                // الخمس شرائح في عرض الويدجت ناقص عمود الميدالية على اليمين
                 for (i in 0 until 5) {
                     val t = times.getOrNull(i) ?: continue
-                    c.drawText(fmt12(t.second, t.third), (0.09f + i * 0.175f) * wPx, 0.775f * hPx, paint(cream, 0.048f * hPx))
+                    c.drawText(
+                        fmt12(t.second, t.third),
+                        (0.030f + (i + 0.5f) * 0.152f) * wPx,
+                        0.775f * hPx,
+                        paint(cream, 0.046f * hPx)
+                    )
                 }
             } else {
                 c.drawText("افتح ترتيلي مرة", 0.50f * wPx, 0.465f * hPx, paint(gold, 0.070f * hPx))
             }
-            c.drawText(MoreStore.locationLabel(context), 0.44f * wPx, 0.885f * hPx, paint(gold, 0.046f * hPx))
+            c.drawText(MoreStore.locationLabel(context), 0.40f * wPx, 0.885f * hPx, paint(gold, 0.046f * hPx))
+
+            // عمود الميدالية: على يمين الشرائح، في نص ارتفاع صف الشرائح، جوه الإطار
+            try {
+                val med = android.graphics.BitmapFactory.decodeResource(
+                    context.resources, R.drawable.salawat_calligraphy
+                )
+                if (med != null) {
+                    val size = (0.150f * wPx).coerceAtMost(0.26f * hPx)
+                    val cxM = 0.900f * wPx
+                    val cyM = 0.775f * hPx
+                    val dstM = android.graphics.RectF(cxM - size / 2f, cyM - size / 2f, cxM + size / 2f, cyM + size / 2f)
+                    c.drawBitmap(med, null, dstM, android.graphics.Paint().apply { isFilterBitmap = true; isAntiAlias = true })
+                }
+            } catch (_: Throwable) {
+            }
             return bmp
         }
 
