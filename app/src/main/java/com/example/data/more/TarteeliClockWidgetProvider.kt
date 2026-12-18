@@ -143,7 +143,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
          * التصميم كله بيترسم على صورة بمقاس الويدجت الحقيقي (بالبكسل)، وكل عنصر مكانه وحجمه
          * نسبة من العرض/الارتفاع — فـ 3×2 و4×2 و5×2 وأي مقاس بيطلع مضبوط.
          */
-        private fun render(context: Context, wPx: Int, hPx: Int): android.graphics.Bitmap? {
+        private fun render(context: Context, wPx: Int, hPx: Int, wDp: Int): android.graphics.Bitmap? {
             val base = background(context) ?: return null
             val bmp = android.graphics.Bitmap.createBitmap(wPx, hPx, android.graphics.Bitmap.Config.RGB_565)
             val c = android.graphics.Canvas(bmp)
@@ -233,7 +233,8 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             }
             c.drawText(MoreStore.locationLabel(context), 0.40f * wPx, 0.885f * hPx, paint(gold, 0.046f * hPx))
 
-            // عمود الميدالية: على يمين الشرائح، في نص ارتفاع صف الشرائح، جوه الإطار
+            // الميدالية بتترسم بس لو في مساحة كافية ليها (من ٢٠٠dp عرض وطالع) — على الأصغر بتتشال
+            if (wDp < 200) return bmp
             try {
                 val med = android.graphics.BitmapFactory.decodeResource(
                     context.resources, R.drawable.salawat_calligraphy
@@ -260,7 +261,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 val hDp = (opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0).let { if (it in 60..600) it else 180 }
                 val wPx = (wDp * density).toInt().coerceIn(120, 1600)
                 val hPx = (hDp * density).toInt().coerceIn(90, 1200)
-                render(context, wPx, hPx)?.let { v.setImageViewBitmap(R.id.tw_image, it) }
+                render(context, wPx, hPx, wDp)?.let { v.setImageViewBitmap(R.id.tw_image, it) }
 
                 val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
                 if (launch != null) {
@@ -272,10 +273,12 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 val salawat = Intent(context, com.example.MainActivity::class.java)
                     .putExtra("open_more", "SALAWAT")
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                v.setOnClickPendingIntent(
-                    R.id.tw_medallion,
-                    PendingIntent.getActivity(context, 462, salawat, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                )
+                if (wDp >= 200) {
+                    v.setOnClickPendingIntent(
+                        R.id.tw_medallion,
+                        PendingIntent.getActivity(context, 462, salawat, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                    )
+                }
                 mgr.updateAppWidget(id, v)
             } catch (t: Throwable) {
                 CrashLog.record(context, "widget/update", t)
