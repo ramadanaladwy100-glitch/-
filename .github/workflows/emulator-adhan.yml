@@ -230,3 +230,5 @@ jobs:
 # trigger: medallion column
 
 # trigger: imageview strip
+
+# trigger: medallion band
