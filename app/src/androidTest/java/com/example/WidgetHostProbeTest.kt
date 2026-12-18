@@ -62,8 +62,8 @@ class WidgetHostProbeTest {
 
     @Test
     fun the_golden_clock_widget_scales_to_any_size_and_stays_live() {
-        // مقاس كبير (4x3 تقريبًا)
-        launchAt(320, 213)
+        // مقاس 4x3 الافتراضي (نفس «الساعة الإسلامية»)
+        launchAt(250, 180)
         save("ui-widget-big.png")
         assertRendered("BIG-T0")
         Thread.sleep(20_000)
@@ -71,13 +71,13 @@ class WidgetHostProbeTest {
         val big1 = readClockAndCountdown()
         println("WIDGET-BIG-T1: $big1")
 
-        // مقاس صغير (3x2)
-        launchAt(250, 160)
+        // مقاس أصغر (3x2)
+        launchAt(180, 120)
         save("ui-widget-small.png")
         assertRendered("SMALL")
 
-        // مقاس عريض (5x2)
-        launchAt(400, 160)
+        // مقاس أعرض (5x2)
+        launchAt(330, 140)
         save("ui-widget-wide.png")
         assertRendered("WIDE")
     }
