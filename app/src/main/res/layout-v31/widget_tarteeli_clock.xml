@@ -44,8 +44,8 @@
         android:id="@+id/tw_time"
         android:layout_width="176dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="118dp"
-        android:layout_marginTop="54dp"
+        android:layout_marginStart="116dp"
+        android:layout_marginTop="52dp"
         android:gravity="end"
         android:format12Hour="h:mm:ss"
         android:format24Hour="h:mm:ss"
@@ -78,11 +78,11 @@
         android:textSize="14sp"
         android:textStyle="bold" />
 
-    <TextView android:id="@+id/tw_t1" style="@style/TwTime" android:layout_marginStart="20dp" />
-    <TextView android:id="@+id/tw_t2" style="@style/TwTime" android:layout_marginStart="81dp" />
-    <TextView android:id="@+id/tw_t3" style="@style/TwTime" android:layout_marginStart="142dp" />
-    <TextView android:id="@+id/tw_t4" style="@style/TwTime" android:layout_marginStart="203dp" />
-    <TextView android:id="@+id/tw_t5" style="@style/TwTime" android:layout_marginStart="264dp" />
+    <TextView android:id="@+id/tw_t1" style="@style/TwTime" android:layout_marginStart="17dp" />
+    <TextView android:id="@+id/tw_t2" style="@style/TwTime" android:layout_marginStart="78dp" />
+    <TextView android:id="@+id/tw_t3" style="@style/TwTime" android:layout_marginStart="139dp" />
+    <TextView android:id="@+id/tw_t4" style="@style/TwTime" android:layout_marginStart="200dp" />
+    <TextView android:id="@+id/tw_t5" style="@style/TwTime" android:layout_marginStart="258dp" />
 
     <!-- المدينة -->
     <TextView
@@ -90,7 +90,7 @@
         android:layout_width="110dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="96dp"
-        android:layout_marginTop="186dp"
+        android:layout_marginTop="177dp"
         android:gravity="center"
         android:singleLine="true"
         android:textColor="#E8B93C"
