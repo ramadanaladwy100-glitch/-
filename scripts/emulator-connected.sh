@@ -87,6 +87,18 @@ grep -q "OK (" "$OUT/instrument-real-path.txt" || STATUS=$(( STATUS + 1 ))
 grep -E "REAL-CLIP" "$OUT/instrument-real-path.txt" | tee "$OUT/clip-real.txt" || true
 capture real-path
 
+echo "-- 2a3b: a trial before Dhuhr must not touch the real Dhuhr alarm --"
+adb shell am instrument -w -e class com.example.AdhanRuntimeTest#a_trial_before_dhuhr_does_not_touch_the_real_dhuhr_alarm "$RUNNER" 2>&1 | tee "$OUT/instrument-trial-before-dhuhr.txt"
+grep -q "OK (" "$OUT/instrument-trial-before-dhuhr.txt" || STATUS=$(( STATUS + 1 ))
+grep -E "STATE-BEFORE|STATE-AFTER" "$OUT/instrument-trial-before-dhuhr.txt" | tee "$OUT/dhuhr-state.txt" || true
+capture trial-before-dhuhr
+
+echo "-- 2a3c: the real Dhuhr alarm still fires after a trial --"
+adb shell am instrument -w -e class com.example.AdhanRuntimeTest#the_real_dhuhr_alarm_still_fires_after_a_trial "$RUNNER" 2>&1 | tee "$OUT/instrument-dhuhr-after-trial.txt"
+grep -q "OK (" "$OUT/instrument-dhuhr-after-trial.txt" || STATUS=$(( STATUS + 1 ))
+grep -E "DHUHR-AFTER-TRIAL-CLIP" "$OUT/instrument-dhuhr-after-trial.txt" | tee "$OUT/dhuhr-after-trial-clip.txt" || true
+capture dhuhr-after-trial
+
 echo "-- 2a4: the trial uses the same voice as the real prayer --"
 adb shell am instrument -w -e class com.example.AdhanRuntimeTest#the_trial_uses_the_same_voice_as_the_real_prayer "$RUNNER" 2>&1 | tee "$OUT/instrument-same-voice.txt"
 grep -q "OK (" "$OUT/instrument-same-voice.txt" || STATUS=$(( STATUS + 1 ))

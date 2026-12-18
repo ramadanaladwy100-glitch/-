@@ -13,6 +13,7 @@ import com.example.data.notifications.AdhanNotificationScheduler
 import com.example.data.notifications.AdhanPlayerService
 import com.example.data.notifications.CrashLog
 import com.example.data.notifications.FsDiag
+import com.example.data.notifications.AlarmClock
 import com.example.data.notifications.NotificationPrefs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -227,6 +228,62 @@ class AdhanRuntimeTest {
                 trialClip.substringBefore(" idx=") == realClip.substringBefore(" idx="))
         assertTrue("رقم الصلاة مختلف بين التجربة والأذان العادي: trial=$trialClip real=$realClip",
             trialClip.contains("idx=$idx") && realClip.contains("idx=$idx"))
+    }
+
+    /**
+     * حالة المستخدم الحقيقية: تجربة قبل الظهر. التجربة ما لازمش تلمس منبه الظهر
+     * ولا تسجّل إن أذان اتقال، عشان أذان الظهر الحقيقي يجي في معاده.
+     */
+    @Test
+    fun a_trial_before_dhuhr_does_not_touch_the_real_dhuhr_alarm() {
+        assertTrue(
+            "إذن المنبهات الدقيقة مش مسموح",
+            AdhanNotificationScheduler.exactAlarmsAllowed(context)
+        )
+        val keys = (0..4).map { AlarmClock.adhanKey(it) }
+        val before = keys.associateWith { AlarmClock.get(context, it) }
+        val firedBefore = keys.associateWith { AlarmClock.firedAt(context, it) }
+        println("STATE-BEFORE: $before")
+
+        AdhanNotificationScheduler.testNow(context)
+        assertTrue("التجربة ما شغّلتش الأذان", waitForPlayback(20))
+        context.stopService(Intent(context, AdhanPlayerService::class.java))
+        Thread.sleep(3000)
+
+        val after = keys.associateWith { AlarmClock.get(context, it) }
+        val firedAfter = keys.associateWith { AlarmClock.firedAt(context, it) }
+        println("STATE-AFTER: $after")
+        assertEquals("التجربة غيّرت مواعيد منبهات الأذان", before, after)
+        assertEquals("التجربة سجّلت تنفيذ أذان", firedBefore, firedAfter)
+        org.junit.Assert.assertNull(
+            "التجربة سجّلت أذان الظهر كأنه اتقال — ده اللي بيخلي أذان الظهر ما يجيش",
+            firedAfter[AlarmClock.adhanKey(1)]
+        )
+    }
+
+    /** وبعد التجربة، منبه الظهر الحقيقي لازم يشتغل عادي */
+    @Test
+    fun the_real_dhuhr_alarm_still_fires_after_a_trial() {
+        assertTrue(
+            "إذن المنبهات الدقيقة مش مسموح",
+            AdhanNotificationScheduler.exactAlarmsAllowed(context)
+        )
+        NotificationPrefs.setPrayerEnabled(context, 1, true)
+        AdhanNotificationScheduler.testNow(context)
+        assertTrue("التجربة ما شغّلتش الأذان", waitForPlayback(20))
+        context.stopService(Intent(context, AdhanPlayerService::class.java))
+        Thread.sleep(2500)
+
+        FsDiag.clear(context)
+        AdhanNotificationScheduler.fireRealPrayerAlarmSoon(context, 1, 5)
+        assertTrue(
+            "أذان الظهر الحقيقي ما اشتغلش بعد التجربة. تشخيص: " + FsDiag.summary(context),
+            waitForPlayback(45)
+        )
+        assertTrue("النظام مش شايف صوت", musicIsActuallyPlaying(10))
+        val clip = FsDiag.get(context, "clip")
+        println("DHUHR-AFTER-TRIAL-CLIP: $clip")
+        assertTrue("أذان الظهر اشتغل بمؤذن مش بتاعه: $clip", clip != null && clip.contains("idx=1"))
     }
 
     @Test
