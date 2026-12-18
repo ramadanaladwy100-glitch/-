@@ -239,9 +239,10 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                     context.resources, R.drawable.salawat_calligraphy
                 )
                 if (med != null) {
-                    val size = (0.130f * wPx).coerceAtMost(0.20f * hPx)
-                    val cxM = 0.800f * wPx
-                    val cyM = 0.895f * hPx
+                    // الشريط الفاضي بين آخر الكروت والإطار السفلي: بناخد أقصى مقاس يسمح بيه
+                    val size = (0.085f * wPx).coerceAtMost(0.125f * hPx)
+                    val cxM = 0.790f * wPx
+                    val cyM = 0.885f * hPx
                     val dstM = android.graphics.RectF(cxM - size / 2f, cyM - size / 2f, cxM + size / 2f, cyM + size / 2f)
                     c.drawBitmap(med, null, dstM, android.graphics.Paint().apply { isFilterBitmap = true; isAntiAlias = true })
                 }
