@@ -42,10 +42,11 @@ class KhatmaCompletionDeviceTest {
         FsDiag.clear(context)
         val vm = TarteeliViewModel(app)
 
-        // اليوم الأول: ما ينفعش يتكلم
+        // اليوم الأول (نص المصحف): ما ينفعش يقول «الختمة خلصت» — ممكن يقول صوت جزء لو عدّى حد جزء
         vm.completeKhatmaDay(khatma, 0)
         Thread.sleep(2000)
-        assertNull("صوت المكافأة اشتغل قبل آخر يوم", FsDiag.get(context, "khatma"))
+        val early = FsDiag.get(context, "khatma") ?: ""
+        assertTrue("صوت الختمة اشتغل قبل آخر يوم: $early", !early.contains("الختمة خلصت"))
 
         // اليوم الأخير: لازم يقول «بارك الله فيك»
         vm.completeKhatmaDay(khatma, 1)
@@ -77,8 +78,8 @@ class KhatmaCompletionDeviceTest {
         val again = KhatmaCompletion.onDayCompleted(context, id, 20, 1, 30)
         assertTrue("الجزء اشتغل مرتين", !again)
 
-        // يوم تاني لسه جوه نفس الجزء: ممنوع
-        val sameJuz = KhatmaCompletion.onDayCompleted(context, id, 27, 2, 30)
+        // يوم تاني لسه جوه نفس الجزء (صفحة ١٨ = الجزء الأول): ممنوع
+        val sameJuz = KhatmaCompletion.onDayCompleted(context, id, 18, 2, 30)
         assertTrue("صوت في نص الجزء", !sameJuz)
 
         // عدّى الجزء التاني: صوت تاني مرة واحدة
