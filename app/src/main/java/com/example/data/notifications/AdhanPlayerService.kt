@@ -297,6 +297,7 @@ class AdhanPlayerService : Service() {
         const val EXTRA_FAILURE = "failure"
         const val NOTIF_ID = 9001
         const val EXTRA_IQAMA = "iqama"
+        const val EXTRA_TRIAL = "trial"
         const val EXTRA_PRAYER_INDEX = "prayer_index"
 
         fun start(
