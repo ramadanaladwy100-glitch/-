@@ -29,6 +29,7 @@ class AdhanPlayerService : Service() {
     @Volatile private var stopped = false
     @Volatile private var boosted = false
     @Volatile private var prayerIndex: Int = -1
+    @Volatile private var trial: Boolean = false
     private val worker = Executors.newSingleThreadExecutor()
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -69,6 +70,7 @@ class AdhanPlayerService : Service() {
         )
 
         val iqama = intent?.getBooleanExtra(EXTRA_IQAMA, false) == true
+        trial = intent?.getBooleanExtra(EXTRA_TRIAL, false) == true
         prayerIndex = intent?.getIntExtra(EXTRA_PRAYER_INDEX, -1) ?: -1
         AdhanNotificationScheduler.ensureChannels(this)
         val notifChannel = if (iqama) AdhanNotificationScheduler.CHANNEL_IQAMA_SILENT else NotificationPrefs.voiceChannelFor(this, prayerIndex)
@@ -142,6 +144,8 @@ class AdhanPlayerService : Service() {
                 IqamaDiag.record(this, "clip", source.label)
             } else {
                 val selectedVoice = NotificationPrefs.voiceFor(this, prayerIndex)
+                // بنسجّل المؤذن ورقم الصلاة، عشان نقدر نقارن التجربة بالأذان العادي بنفس القيم
+                FsDiag.record(this, "clip", "$selectedVoice idx=$prayerIndex trial=$trial")
                 val custom = NotificationPrefs.customVoice(this, selectedVoice)
                 if (custom != null) {
                     mp.setDataSource(custom.path)
@@ -295,11 +299,17 @@ class AdhanPlayerService : Service() {
         const val EXTRA_IQAMA = "iqama"
         const val EXTRA_PRAYER_INDEX = "prayer_index"
 
-        fun start(context: Context, iqama: Boolean = false, prayerIndex: Int = -1): Boolean {
+        fun start(
+            context: Context,
+            prayerIndex: Int = -1,
+            iqama: Boolean = false,
+            trial: Boolean = false
+        ): Boolean {
             return try {
                 val intent = Intent(context, AdhanPlayerService::class.java)
                     .putExtra(EXTRA_IQAMA, iqama)
                     .putExtra(EXTRA_PRAYER_INDEX, prayerIndex)
+                    .putExtra(EXTRA_TRIAL, trial)
                 if (Build.VERSION.SDK_INT >= 26) {
                     context.startForegroundService(intent)
                 } else {

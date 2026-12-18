@@ -13,6 +13,7 @@ import com.example.data.notifications.AdhanNotificationScheduler
 import com.example.data.notifications.AdhanPlayerService
 import com.example.data.notifications.CrashLog
 import com.example.data.notifications.FsDiag
+import com.example.data.notifications.NotificationPrefs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -174,6 +175,58 @@ class AdhanRuntimeTest {
             try { scenario.close() } catch (_: Exception) {}
             am.setStreamVolume(AudioManager.STREAM_MUSIC, low, 0)
         }
+    }
+
+    /** المسار الحقيقي: منبّه صلاة حقيقية عبر AlarmManager → نفس المستقبل ونفس الخدمة */
+    @Test
+    fun the_real_prayer_alarm_plays_through_the_same_path() {
+        assertTrue(
+            "إذن المنبهات الدقيقة مش مسموح — الاختبار مش هيثبت الـexact",
+            AdhanNotificationScheduler.exactAlarmsAllowed(context)
+        )
+        val idx = AdhanNotificationScheduler.trialPrayerIndex()
+        NotificationPrefs.setPrayerEnabled(context, idx, true)
+        AdhanNotificationScheduler.fireRealPrayerAlarmSoon(context, idx, 5)
+        assertTrue(
+            "الأذان العادي ما اشتغلش خلال ٤٥ ثانية. تشخيص: " + FsDiag.summary(context),
+            waitForPlayback(45)
+        )
+        assertTrue(
+            "الخدمة قالت إن الصوت بدأ بس النظام مش شايف صوت",
+            musicIsActuallyPlaying(10)
+        )
+        val clip = FsDiag.get(context, "clip")
+        println("REAL-CLIP: $clip")
+        assertTrue("مفيش سطر مؤذن في المسار العادي: $clip", clip != null && clip.contains("trial=false"))
+    }
+
+    /** التجربة والمسار العادي لازم يستخدموا نفس المؤذن ونفس رقم الصلاة */
+    @Test
+    fun the_trial_uses_the_same_voice_as_the_real_prayer() {
+        assertTrue(
+            "إذن المنبهات الدقيقة مش مسموح",
+            AdhanNotificationScheduler.exactAlarmsAllowed(context)
+        )
+        val idx = AdhanNotificationScheduler.trialPrayerIndex()
+        NotificationPrefs.setPrayerEnabled(context, idx, true)
+
+        AdhanNotificationScheduler.testNow(context)
+        assertTrue("زرار التجربة ما شغّلش الأذان", waitForPlayback(20))
+        val trialClip = FsDiag.get(context, "clip")
+        println("TRIAL-CLIP: $trialClip")
+        context.stopService(Intent(context, AdhanPlayerService::class.java))
+        Thread.sleep(2000)
+
+        FsDiag.clear(context)
+        AdhanNotificationScheduler.fireRealPrayerAlarmSoon(context, idx, 5)
+        assertTrue("الأذان العادي ما شغّلش الصوت", waitForPlayback(45))
+        val realClip = FsDiag.get(context, "clip")
+        println("REAL-CLIP: $realClip")
+        assertTrue("التجربة مش بتستخدم نفس مؤذن الصلاة الحقيقية: trial=$trialClip real=$realClip",
+            trialClip != null && realClip != null &&
+                trialClip.substringBefore(" idx=") == realClip.substringBefore(" idx="))
+        assertTrue("رقم الصلاة مختلف بين التجربة والأذان العادي: trial=$trialClip real=$realClip",
+            trialClip.contains("idx=$idx") && realClip.contains("idx=$idx"))
     }
 
     @Test

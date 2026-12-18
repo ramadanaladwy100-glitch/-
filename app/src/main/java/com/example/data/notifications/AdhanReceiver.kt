@@ -38,9 +38,12 @@ class AdhanReceiver : BroadcastReceiver() {
 
         if (kind == "adhan" && req in 100..104 && !NotificationPrefs.prayerEnabled(context, req - 100)) return
 
+        // تجربة ولا أذان حقيقي؟ التجربة نفس الكود بالظبط، بس ما بتلمسش الجدول ولا بتتحسب «متأخرة»
+        val trial = intent.getBooleanExtra(AdhanNotificationScheduler.EXTRA_TRIAL, false) || req == 199
+
         // أذان وصل متأخر: نسمعه بس نقول إنه متأخر
         val scheduledKey = AlarmClock.prayerKey(req)
-        val lateMs = if (kind == "adhan") AlarmClock.latenessMs(context, scheduledKey) else 0L
+        val lateMs = if (kind == "adhan" && !trial) AlarmClock.latenessMs(context, scheduledKey) else 0L
         val late = lateMs > AlarmClock.GRACE_MS
         val shownTitle = if (late) "$title (متأخر ${lateMs / 60000} دقيقة)" else title
         if (late) FsDiag.record(context, "late", "أذان متأخر ${lateMs / 60000} دقيقة")
@@ -90,8 +93,16 @@ class AdhanReceiver : BroadcastReceiver() {
             return
         }
         AdhanNotificationScheduler.ensureChannels(context)
-        // رقم الصلاة (0..4) لو ده أذان صلاة، عشان كل صلاة تاخد المؤذن بتاعها
-        val prayerIdx = if (kind == "adhan" && req in 100..104) req - 100 else -1
+        // رقم الصلاة (0..4) عشان كل صلاة تاخد المؤذن بتاعها.
+        // التجربة بتاخد رقم الصلاة الحالية، فبتمشي بنفس المؤذن ونفس الملف بتاع الأذان العادي.
+        val prayerIdx = when {
+            kind == "adhan" && req in 100..104 -> req - 100
+            kind == "adhan" && trial -> intent.getIntExtra(
+                AdhanNotificationScheduler.EXTRA_PRAYER_INDEX,
+                AdhanNotificationScheduler.trialPrayerIndex()
+            )
+            else -> -1
+        }
         val adhanVoiceId = NotificationPrefs.voiceFor(context, prayerIdx)
         val channel = when (kind) {
             "azkar" -> AdhanNotificationScheduler.CHANNEL_AZKAR
@@ -102,7 +113,7 @@ class AdhanReceiver : BroadcastReceiver() {
         val launch = launchIntent(context)
         // الصوت بيشتغل من الخدمة قبل الإشعار، عشان لو الشاشة الكاملة ظهرت نقدر نشيل الإشعار
         // من غير ما نقطع الأذان
-        val foregroundAudio = kind == "adhan" && AdhanPlayerService.start(context, prayerIndex = prayerIdx)
+        val foregroundAudio = kind == "adhan" && AdhanPlayerService.start(context, prayerIndex = prayerIdx, trial = trial)
         var fullScreenPi: PendingIntent? = null
         if (kind == "adhan" && NotificationPrefs.isFullScreenAdhanEnabled(context)) {
             val alertIntent = Intent(context, com.example.ui.screens.AdhanAlertActivity::class.java).apply {
@@ -117,6 +128,7 @@ class AdhanReceiver : BroadcastReceiver() {
                 putExtra(com.example.ui.screens.AdhanAlertActivity.EXTRA_PRAYER_TIME, clock)
                 putExtra(com.example.ui.screens.AdhanAlertActivity.EXTRA_PRAYER_INDEX, prayerIdx)
                 putExtra(com.example.ui.screens.AdhanAlertActivity.EXTRA_AUDIO_IN_SERVICE, foregroundAudio)
+                putExtra(AdhanNotificationScheduler.EXTRA_TRIAL, trial)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             fullScreenPi = PendingIntent.getActivity(
@@ -181,7 +193,8 @@ class AdhanReceiver : BroadcastReceiver() {
         // تشغيل الأذان كاملاً حتى لو قصّ النظام صوت الإشعار الطويل
 
 
-        rescheduleAsync(context, goAsync())
+        // التجربة ما بتعيدش جدولة الأذان العادي — ده الفرق الوحيد بينها وبين الأذان الحقيقي
+        if (!trial) rescheduleAsync(context, goAsync())
     }
 
     private fun playPreVoice(context: Context, idx: Int) {

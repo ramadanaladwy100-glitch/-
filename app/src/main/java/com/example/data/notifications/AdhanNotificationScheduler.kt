@@ -36,6 +36,9 @@ object AdhanNotificationScheduler {
     const val EXTRA_CLOCK = "clock"
     /** اسم الصلاة بس، زي "الظهر" */
     const val EXTRA_PRAYER = "prayer"
+    /** التجربة ماشية على نفس مسار الأذان العادي؛ العلامة دي بتفرّقها عنه في الحاجات الجانبية بس */
+    const val EXTRA_TRIAL = "trial"
+    const val EXTRA_PRAYER_INDEX = "prayer_index"
 
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
@@ -209,17 +212,25 @@ object AdhanNotificationScheduler {
         SystemAlarm.arm(context, key, triggerAt, pi, if (critical) showIntent(context) else null, tracked = req != 199)
     }
 
-    /** جدولة تنبيه تجريبي بعد [secondsFromNow] ثانية حتى يتأكد المستخدم أن الأذان يعمل */
-    private fun testPrayerName(): String {
+    private val prayerNames = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+
+    /**
+     * رقم الصلاة الحالية (0..4). التجربة بتستخدمه عشان تمشي بنفس مؤذن الصلاة دي
+     * ونفس ملف الصوت اللي الأذان العادي بيستخدمه، مش مؤذن افتراضي تاني.
+     */
+    fun trialPrayerIndex(): Int {
         val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
         return when {
-            h < 6 -> "الفجر"
-            h < 12 -> "الظهر"
-            h < 16 -> "العصر"
-            h < 19 -> "المغرب"
-            else -> "العشاء"
+            h < 6 -> 0
+            h < 12 -> 1
+            h < 16 -> 2
+            h < 19 -> 3
+            else -> 4
         }
     }
+
+    /** اسم الصلاة اللي التجربة هتستخدمه */
+    fun trialPrayerName(): String = prayerNames[trialPrayerIndex()]
 
     /** نص الساعة لشاشة الأذان الكاملة: "5:04" */
     private fun clockOf(hour24: Int, minute: Int): String =
@@ -271,26 +282,53 @@ object AdhanNotificationScheduler {
             context,
             System.currentTimeMillis() + secondsFromNow * 1000L,
             alarmPendingIntent(
-                context, 199, "adhan", testPrayerName(),
+                context, 199, "adhan", trialPrayerName(),
                 "حيّ على الصلاة، حيّ على الفلاح",
                 clock = testClockText(System.currentTimeMillis() + secondsFromNow * 1000L),
-                prayer = testPrayerName()
+                prayer = trialPrayerName()
             )
         )
     }
 
+    /**
+     * زرار «اختبار الأذان الآن»: بيبعت **نفس** النية اللي المنبّه الحقيقي بيبعتها لنفس المستقبل
+     * ونفس الخدمة ونفس المؤذن. الفرق الوحيد إن EXTRA_TRIAL معلّم عليها، فما بتلمسش جدول الأذان العادي.
+     */
     fun testNow(context: Context) {
         ensureChannels(context)
+        val idx = trialPrayerIndex()
         val intent = Intent(context, AdhanReceiver::class.java).apply {
             action = ACTION_ALARM
             putExtra(EXTRA_KIND, "adhan")
-            putExtra(EXTRA_TITLE, testPrayerName())
+            putExtra(EXTRA_TITLE, prayerNames[idx])
             putExtra(EXTRA_BODY, testClockText())
             putExtra(EXTRA_REQ, 199)
             putExtra(EXTRA_CLOCK, testClockText())
-            putExtra(EXTRA_PRAYER, testPrayerName())
+            putExtra(EXTRA_PRAYER, prayerNames[idx])
+            putExtra(EXTRA_PRAYER_INDEX, idx)
+            putExtra(EXTRA_TRIAL, true)
         }
         context.sendBroadcast(intent)
+    }
+
+    /**
+     * للمراجعة على المحاكي: بتربط منبّه **حقيقي** لصلاة حقيقية بعد ثواني، بنفس الدالة اللي
+     * جدولة الصلوات بتستخدمها. ده بيستبدل منبّه الصلاة دي على جهاز الاختبار بس.
+     */
+    fun fireRealPrayerAlarmSoon(context: Context, idx: Int = 2, secondsFromNow: Int = 5) {
+        ensureChannels(context)
+        val at = System.currentTimeMillis() + secondsFromNow * 1000L
+        scheduleExact(
+            context,
+            at,
+            alarmPendingIntent(
+                context, 100 + idx, "adhan",
+                "حان الآن وقت صلاة ${prayerNames[idx]}",
+                "حيّ على الصلاة، حيّ على الفلاح",
+                clock = testClockText(at),
+                prayer = prayerNames[idx]
+            )
+        )
     }
 
     fun scheduleTestAlarm(context: Context, secondsFromNow: Int = 15) {
@@ -300,10 +338,10 @@ object AdhanNotificationScheduler {
             context,
             triggerAt,
             alarmPendingIntent(
-                context, 199, "adhan", testPrayerName(),
+                context, 199, "adhan", trialPrayerName(),
                 "حيّ على الصلاة، حيّ على الفلاح",
                 clock = testClockText(triggerAt),
-                prayer = testPrayerName()
+                prayer = trialPrayerName()
             )
         )
     }

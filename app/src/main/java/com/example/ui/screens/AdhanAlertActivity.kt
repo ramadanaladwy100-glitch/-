@@ -91,7 +91,8 @@ class AdhanAlertActivity : ComponentActivity() {
             val started = AdhanPlayerService.start(
                 this,
                 iqama = false,
-                prayerIndex = intent.getIntExtra(EXTRA_PRAYER_INDEX, -1)
+                prayerIndex = intent.getIntExtra(EXTRA_PRAYER_INDEX, -1),
+                trial = intent.getBooleanExtra(com.example.data.notifications.AdhanNotificationScheduler.EXTRA_TRIAL, false)
             )
             FsDiag.record(this, "service", if (started) "الشاشة طلبت تشغيل الخدمة" else "الشاشة فشلت تطلب الخدمة")
         }

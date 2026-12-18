@@ -81,6 +81,18 @@ capture trial-exact
 echo "-- scheduled prayer alarms after the trial --"
 adb shell dumpsys alarm | grep -c "PRAYER_ALARM" | tee "$OUT/prayer-alarms-after.txt"
 
+echo "-- 2a3: real prayer alarm (AlarmManager -> receiver -> service) --"
+adb shell am instrument -w -e class com.example.AdhanRuntimeTest#the_real_prayer_alarm_plays_through_the_same_path "$RUNNER" 2>&1 | tee "$OUT/instrument-real-path.txt"
+grep -q "OK (" "$OUT/instrument-real-path.txt" || STATUS=$(( STATUS + 1 ))
+grep -E "REAL-CLIP" "$OUT/instrument-real-path.txt" | tee "$OUT/clip-real.txt" || true
+capture real-path
+
+echo "-- 2a4: the trial uses the same voice as the real prayer --"
+adb shell am instrument -w -e class com.example.AdhanRuntimeTest#the_trial_uses_the_same_voice_as_the_real_prayer "$RUNNER" 2>&1 | tee "$OUT/instrument-same-voice.txt"
+grep -q "OK (" "$OUT/instrument-same-voice.txt" || STATUS=$(( STATUS + 1 ))
+grep -E "TRIAL-CLIP|REAL-CLIP" "$OUT/instrument-same-voice.txt" | tee "$OUT/clip-compare.txt" || true
+capture same-voice
+
 echo "-- 2a2: immediate button (test now) with the screen OFF --"
 adb shell am instrument -w -e class com.example.AdhanRuntimeTest#test_now_starts_the_adhan_audio "$RUNNER" 2>&1 | tee "$OUT/instrument-now.txt"
 grep -q "OK (" "$OUT/instrument-now.txt" || STATUS=$(( STATUS + 1 ))

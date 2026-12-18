@@ -19,6 +19,8 @@ object FsDiag {
         try { p(c).edit().putString(k, "${now()} $v").apply() } catch (_: Exception) {}
     }
 
+    fun get(c: Context, k: String): String? = try { p(c).getString(k, null) } catch (_: Exception) { null }
+
     fun clear(c: Context) { try { p(c).edit().clear().commit() } catch (_: Exception) {} }
 
     fun canDrawOverlays(c: Context): Boolean = try { Settings.canDrawOverlays(c) } catch (_: Throwable) { false }

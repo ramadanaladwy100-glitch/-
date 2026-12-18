@@ -764,9 +764,29 @@ fun AdhanScreen(
                             ) { Text("اسمح بالعرض فوق التطبيقات") }
                         }
                         var fsDiag by remember { mutableStateOf<String?>(null) }
+                        // نتيجة آخر تجربة: بنقراها من سجل التطبيق نفسه، عشان على الموبايل الحقيقي
+                        // مايكونش فيه أي طريقة تانية نعرف بيها الصوت اشتغل ولا لأ.
+                        var trialTick by remember { mutableStateOf(0) }
+                        var trialLine by remember { mutableStateOf<String?>(null) }
+                        LaunchedEffect(trialTick) {
+                            if (trialTick == 0) return@LaunchedEffect
+                            trialLine = "بنجرب… استنى لحد ٤٠ ثانية"
+                            repeat(40) {
+                                kotlinx.coroutines.delay(1000)
+                                val player = com.example.data.notifications.FsDiag.get(context, "player")
+                                val clip = com.example.data.notifications.FsDiag.get(context, "clip")
+                                if (player != null) {
+                                    trialLine = "المشغل: $player" + (clip?.let { "\nالصوت: $it" } ?: "")
+                                    return@LaunchedEffect
+                                }
+                            }
+                            trialLine = "مفيش صوت خلال ٤٠ ثانية — اضغط «اعرض نتيجة الشاشة الكاملة» وابعتلي اللي مكتوب"
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                         OutlinedButton(
                             onClick = {
+                                com.example.data.notifications.FsDiag.clear(context)
+                                trialTick++
                                 AdhanNotificationScheduler.testAdhanDelayed(context, 20)
                                 fsDiag = "استنى ٢٠ ثانية وإنت قافل الشاشة. التجربة بتشتغل حتى لو إذن المنبهات الدقيقة مقفول، وبعدين افتح هنا واضغط اعرض النتيجة."
                             },
@@ -780,6 +800,8 @@ fun AdhanScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         Button(
                             onClick = {
+                                com.example.data.notifications.FsDiag.clear(context)
+                                trialTick++
                                 AdhanNotificationScheduler.testNow(context)
                             },
                             modifier = Modifier
@@ -788,6 +810,15 @@ fun AdhanScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                         ) {
                             Text("اختبار الأذان الآن", color = Color.White)
+                        }
+                        trialLine?.let {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                it,
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.testTag("trial_result")
+                            )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Spacer(modifier = Modifier.height(6.dp))
