@@ -146,3 +146,5 @@ jobs:
 # trigger: host probe before dist install, card tap fix
 
 # trigger: unified adhan path verification
+
+# trigger: trial-before-dhuhr acceptance
