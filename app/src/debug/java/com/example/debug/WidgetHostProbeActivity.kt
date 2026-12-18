@@ -25,6 +25,15 @@ class WidgetHostProbeActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // نشيل حشوة النافذة الافتراضية عشان الويدجت ياخد مقاسه الحقيقي بالظبط (320x213dp)
+        try {
+            window.setFlags(
+                android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+            )
+            window.decorView.setPadding(0, 0, 0, 0)
+        } catch (_: Throwable) {
+        }
         val root = FrameLayout(this)
         root.setPadding(0, 0, 0, 0)
         root.setBackgroundColor(0xFF06110D.toInt())
