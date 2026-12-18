@@ -40,6 +40,7 @@ object TarteeliClockDesign {
 
     private var bgCache: Bitmap? = null
     private var bgWidth = 0
+    private var medallionCache: Bitmap? = null
 
     /** بيانات الساعة اللي بتترسم */
     data class Model(
@@ -54,6 +55,17 @@ object TarteeliClockDesign {
         val times: List<Pair<String, String>>,
         val city: String
     )
+
+    private fun medallion(context: Context): Bitmap? {
+        val cached = medallionCache
+        if (cached != null && !cached.isRecycled) return cached
+        return try {
+            BitmapFactory.decodeResource(context.resources, R.drawable.salawat_calligraphy)
+                ?.also { medallionCache = it }
+        } catch (_: Throwable) {
+            null
+        }
+    }
 
     private fun background(context: Context, width: Int): Bitmap? {
         val cached = bgCache
@@ -137,6 +149,25 @@ object TarteeliClockDesign {
 
             // المدينة
             canvas.drawText(model.city, 790f, 944f, paint(context, 40f, Paint.Align.RIGHT, false))
+
+            // ميدالية الصلاة على النبي (خط المستخدم بخلفية شفافة) في المساحة الفاضية على اليمين،
+            // بنسبة الصورة نفسها (Fit) فمش بتتمط، ومش بتلمس الساعة ولا النص ولا بطاقات المواقيت.
+            medallion(context)?.let { m ->
+                val left = 1136f
+                val top = 244f
+                val boxW = 316f
+                val boxH = 316f
+                val scale = minOf(boxW / m.width, boxH / m.height)
+                val w = m.width * scale
+                val h = m.height * scale
+                val cx = left + boxW / 2f
+                val cy = top + boxH / 2f
+                canvas.drawBitmap(
+                    m, null,
+                    android.graphics.RectF(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f),
+                    Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+                )
+            }
 
             drawHands(canvas, model)
 
