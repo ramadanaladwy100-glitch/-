@@ -20,10 +20,6 @@ import com.example.data.more.TarteeliClockWidgetProvider
  */
 class WidgetHostProbeActivity : Activity() {
 
-    companion object {
-        @Volatile var hostSize: String = ""
-    }
-
     private var host: AppWidgetHost? = null
     private var hostView: AppWidgetHostView? = null
 
@@ -95,5 +91,7 @@ class WidgetHostProbeActivity : Activity() {
         const val HOST_ID = 1026
         @Volatile
         var medallionCentre: Point? = null
+        @Volatile
+        var hostSize: String = ""
     }
 }
