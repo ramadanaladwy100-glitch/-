@@ -180,3 +180,5 @@ jobs:
 # trigger: v31 layout
 
 # trigger: real path fallback
+
+# trigger: liveness proof
