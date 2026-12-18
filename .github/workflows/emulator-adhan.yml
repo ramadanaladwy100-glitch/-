@@ -154,3 +154,5 @@ jobs:
 # trigger: fixed compile
 
 # trigger: user cannon asset
+
+# trigger: greeting
