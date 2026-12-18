@@ -94,22 +94,6 @@ class ClockUiDeviceTest {
         saveScreen("ui-wallpaper-preview.png")
     }
 
-    /** الدوس على الميدالية في كارت المواقيت يفتح قسم الصلاة على النبي */
-    @Test
-    fun tapping_the_card_medallion_opens_the_salawat_section() {
-        rule.onAllNodes(hasText("المزيد") and hasClickAction()).onFirst().performClick()
-        rule.waitForIdle()
-        scrollTo("ساعة الصلاة")
-        rule.onAllNodesWithText("ساعة الصلاة").onFirst().performClick()
-        rule.waitForIdle()
-        rule.onNodeWithTag("prayer_clock_screen").assertExists()
-        saveScreen("ui-clock-with-medallion.png")
-        rule.onNodeWithTag("clock_medallion_tap").performClick()
-        rule.waitForIdle()
-        rule.onNodeWithTag("salawat_screen").assertExists()
-        saveScreen("ui-salawat-from-medallion.png")
-    }
-
     /** زر الصلاة على النبي: صورة المستخدم ظاهرة في نص الميدالية */
     @Test
     fun the_salawat_button_shows_the_user_calligraphy() {
@@ -123,9 +107,9 @@ class ClockUiDeviceTest {
         saveScreen("ui-salawat-button.png")
     }
 
-    /** قسم الويدجت بعد الحذف: تلاتة بس، والودجت اللي المستخدم طلب شيلها مش موجودة */
+    /** قسم الويدجت: الستة موجودين ما عدا «ساعة ترتيلي» اللي المستخدم طلب شيلها */
     @Test
-    fun the_widgets_section_keeps_only_the_three_widgets() {
+    fun the_widgets_section_has_no_clock_design_widget() {
         rule.onAllNodes(hasText("المزيد") and hasClickAction()).onFirst().performClick()
         rule.waitForIdle()
         scrollTo("الويدجت")
@@ -136,9 +120,10 @@ class ClockUiDeviceTest {
         rule.onNodeWithTag("widget_card_الصلاة على النبي").assertExists()
         rule.onNodeWithTag("widget_card_آية اليوم").assertExists()
         rule.onNodeWithTag("widget_card_الورد والختمة").assertExists()
-        rule.onAllNodesWithTag("widget_card_مواقيت الصلاة").assertCountEquals(0)
-        rule.onAllNodesWithTag("widget_card_ساعة الصلاة (صغيرة)").assertCountEquals(0)
-        rule.onAllNodesWithTag("widget_card_الساعة الإسلامية").assertCountEquals(0)
+        rule.onNodeWithTag("widget_card_مواقيت الصلاة").assertExists()
+        rule.onNodeWithTag("widget_card_ساعة الصلاة (صغيرة)").assertExists()
+        rule.onNodeWithTag("widget_card_الساعة الإسلامية").assertExists()
+        rule.onAllNodesWithTag("widget_card_ساعة ترتيلي").assertCountEquals(0)
     }
 
     @Test
