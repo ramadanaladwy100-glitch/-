@@ -234,3 +234,5 @@ jobs:
 # trigger: medallion band
 
 # trigger: band fit
+
+# trigger: medallion threshold
