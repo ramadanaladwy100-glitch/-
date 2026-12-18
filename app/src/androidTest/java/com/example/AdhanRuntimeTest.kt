@@ -227,7 +227,7 @@ class AdhanRuntimeTest {
             trialClip != null && realClip != null &&
                 trialClip.substringBefore(" idx=") == realClip.substringBefore(" idx="))
         assertTrue("رقم الصلاة مختلف بين التجربة والأذان العادي: trial=$trialClip real=$realClip",
-            trialClip.contains("idx=$idx") && realClip.contains("idx=$idx"))
+            trialClip!!.contains("idx=$idx") && realClip!!.contains("idx=$idx"))
     }
 
     /**
