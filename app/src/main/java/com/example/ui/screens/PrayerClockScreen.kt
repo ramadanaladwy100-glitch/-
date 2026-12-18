@@ -1,8 +1,12 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -40,7 +44,12 @@ private val GoldLight = Color(0xFFE9C86A)
  * نفس الرسم المستخدم في الويدجت، فالنتيجة متطابقة في الاتنين.
  */
 @Composable
-fun PrayerClockScreen(viewModel: TarteeliViewModel, onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun PrayerClockScreen(
+    viewModel: TarteeliViewModel,
+    onClose: () -> Unit,
+    onOpenSalawat: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
     val prayerData by viewModel.prayerTimes.collectAsState()
     val context = LocalContext.current
     var now by remember { mutableStateOf(Calendar.getInstance()) }
@@ -115,14 +124,35 @@ fun PrayerClockScreen(viewModel: TarteeliViewModel, onClose: () -> Unit, modifie
 
             val bmp = bitmap
             if (bmp != null) {
-                Image(
-                    bitmap = bmp.asImageBitmap(),
-                    contentDescription = "ساعة الصلاة والمواقيت",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("clock_design"),
-                    contentScale = ContentScale.FillWidth
-                )
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val cardW = maxWidth
+                    val cardH = cardW * (TarteeliClockDesign.H / TarteeliClockDesign.W)
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = "ساعة الصلاة والمواقيت",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(cardH)
+                            .testTag("clock_design"),
+                        contentScale = ContentScale.FillWidth
+                    )
+                    // ميدالية الصلاة على النبي المرسومة في التصميم: مساحة دوس فوقها بالظبط،
+                    // وبتبان وقت الضغط وبتفتح قسم «الصلاة على النبي».
+                    val mLeft = cardW * (1136f / TarteeliClockDesign.W)
+                    val mTop = cardH * (244f / TarteeliClockDesign.H)
+                    val mSize = cardW * (316f / TarteeliClockDesign.W)
+                    val interaction = remember { MutableInteractionSource() }
+                    val pressed by interaction.collectIsPressedAsState()
+                    Box(
+                        Modifier
+                            .offset(x = mLeft, y = mTop)
+                            .size(mSize)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = if (pressed) 0.18f else 0f))
+                            .clickable(interactionSource = interaction, indication = null) { onOpenSalawat() }
+                            .testTag("clock_medallion_tap")
+                    )
+                }
             } else {
                 Box(
                     Modifier

@@ -94,6 +94,22 @@ class ClockUiDeviceTest {
         saveScreen("ui-wallpaper-preview.png")
     }
 
+    /** الدوس على الميدالية في كارت المواقيت يفتح قسم الصلاة على النبي */
+    @Test
+    fun tapping_the_card_medallion_opens_the_salawat_section() {
+        rule.onAllNodes(hasText("المزيد") and hasClickAction()).onFirst().performClick()
+        rule.waitForIdle()
+        scrollTo("ساعة الصلاة")
+        rule.onAllNodesWithText("ساعة الصلاة").onFirst().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("prayer_clock_screen").assertExists()
+        saveScreen("ui-clock-with-medallion.png")
+        rule.onNodeWithTag("clock_medallion_tap").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("salawat_screen").assertExists()
+        saveScreen("ui-salawat-from-medallion.png")
+    }
+
     /** زر الصلاة على النبي: صورة المستخدم ظاهرة في نص الميدالية */
     @Test
     fun the_salawat_button_shows_the_user_calligraphy() {
