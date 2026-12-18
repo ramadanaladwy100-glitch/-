@@ -222,3 +222,5 @@ jobs:
 # trigger: pixel check
 
 # trigger: 15s refresh
+
+# trigger: intent import
