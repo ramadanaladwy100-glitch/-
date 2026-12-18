@@ -99,6 +99,53 @@ class RamadanCannonDeviceTest {
         RamadanPrefs.setGreetingOn(context, true)
     }
 
+    /** قد إيه قبل المغرب: مجموع مدة المدفع + التهنئة، محسوب من الملفات نفسها */
+    @Test
+    fun the_iftar_lead_is_the_sum_of_the_two_clips() {
+        RamadanPrefs.setGreetingOn(context, true)
+        val cannon = RamadanReminders.cannonMs(context)
+        val greeting = RamadanReminders.greetingMs(context)
+        val lead = RamadanReminders.iftarLeadMs(context)
+        println("LEAD-DIAG: cannon=$cannon greeting=$greeting lead=$lead")
+        assertTrue("مدة المدفع غريبة: $cannon", cannon in 4_000L..12_000L)
+        assertTrue("مدة التهنئة غريبة: $greeting", greeting in 4_000L..12_000L)
+        assertEquals("الليد مش مجموع الملفين", cannon + greeting, lead)
+        // والتهنئة مقفولة: الليد = المدفع بس
+        RamadanPrefs.setGreetingOn(context, false)
+        assertEquals("الليد مع التهنئة المقفولة", cannon, RamadanReminders.iftarLeadMs(context))
+        RamadanPrefs.setGreetingOn(context, true)
+        // المدفع بيتحسب قبل المغرب بالليد ده بالظبط
+        val day = 0L
+        val maghrib = 18 * 60 + 7
+        val fire = RamadanReminders.cannonFireFor(day, maghrib, 5 * 60, true, lead)
+        assertEquals("وقت الضرب مش قبل المغرب بالليد", maghrib * 60_000L - lead, fire)
+    }
+
+    /** المعاينة الكاملة: مدفع ثم تهنئة ثم أذان المغرب — بالترتيب */
+    @Test
+    fun the_preview_plays_cannon_then_greeting_then_the_maghrib_adhan() {
+        RamadanPrefs.setGreetingOn(context, true)
+        FsDiag.clear(context)
+        assertTrue("المعاينة ما اشتغلتش", CannonPlayerService.preview(context))
+        assertTrue("مفيش صوت", musicPlaying(15_000))
+        // المدفع ٦.٣ ثانية + التهنئة ٦.٥ = الأذان يبدأ بعد ~١٣ ثانية
+        val deadline = System.currentTimeMillis() + 40_000
+        var order = ""
+        while (System.currentTimeMillis() < deadline) {
+            val cannon = FsDiag.get(context, "cannon") ?: ""
+            val greeting = FsDiag.get(context, "greeting") ?: ""
+            if (cannon.contains("أذان المغرب") && greeting.contains("اشتغلت")) {
+                order = "cannon=$cannon | greeting=$greeting"
+                break
+            }
+            Thread.sleep(500)
+        }
+        println("PREVIEW-SEQUENCE-DIAG: $order")
+        assertTrue("التسلسل ما كملش لآخر خطوة: $order", order.isNotEmpty())
+        CannonPlayerService.stop(context)
+        Thread.sleep(1500)
+    }
+
     /** زرار المعاينة: بيشغّل نفس صوت المدفع، والزرار التاني بيوقفه */
     @Test
     fun the_preview_button_plays_the_cannon_and_the_stop_button_stops_it() {

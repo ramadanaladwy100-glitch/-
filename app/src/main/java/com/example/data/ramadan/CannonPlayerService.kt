@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Build
 import android.os.IBinder
@@ -27,6 +29,42 @@ class CannonPlayerService : Service() {
     @Volatile private var iftar: Boolean = true
     @Volatile private var greetingPlayed: Boolean = false
     @Volatile private var preview: Boolean = false
+    private var focusRequest: AudioFocusRequest? = null
+
+    /** لو الأذان (أو أي حاجة تانية) خدت تركيز الصوت، المدفع/التهنئة بيقفوا فورًا — مفيش تراكب */
+    private fun requestFocus() {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            val r = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(attrs)
+                .setWillPauseWhenDucked(true)
+                .setOnAudioFocusChangeListener { change ->
+                    if (change == AudioManager.AUDIOFOCUS_LOSS ||
+                        change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                    ) {
+                        FsDiag.record(this, "cannon", "وقف لأن صوت تاني خد التركيز")
+                        stopPlayback()
+                    }
+                }
+                .build()
+            focusRequest = r
+            am.requestAudioFocus(r)
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun releaseFocus() {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+            focusRequest?.let { am.abandonAudioFocusRequest(it) }
+        } catch (_: Throwable) {
+        }
+        focusRequest = null
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -40,6 +78,7 @@ class CannonPlayerService : Service() {
             iftar = intent?.getBooleanExtra(EXTRA_IFTAR, true) ?: true
             preview = intent?.action == ACTION_PREVIEW
             if (preview) previewPlaying.value = true
+            requestFocus()
             val stopIntent = PendingIntent.getService(
                 this, 0,
                 Intent(this, CannonPlayerService::class.java).setAction(ACTION_STOP),
@@ -81,7 +120,7 @@ class CannonPlayerService : Service() {
             mp.setVolume(1f, 1f)
             mp.setDataSource(this, android.net.Uri.parse("android.resource://$packageName/${R.raw.iftar_cannon}"))
             mp.isLooping = false
-            mp.setOnCompletionListener { if (!playGreetingIfNeeded()) stopPlayback() }
+            mp.setOnCompletionListener { if (!playGreetingIfNeeded()) afterLastClip() }
             mp.setOnErrorListener { _, _, _ -> stopPlayback(); true }
             mp.setOnPreparedListener { p ->
                 try {
@@ -108,7 +147,7 @@ class CannonPlayerService : Service() {
      * المدفع والفجر مالهمش تهنئة.
      */
     private fun playGreetingIfNeeded(): Boolean {
-        if (preview || !iftar || greetingPlayed) return false
+        if (!iftar || greetingPlayed) return false
         if (!RamadanPrefs.greetingOn(this)) {
             FsDiag.record(this, "greeting", "متوقفة من الإعدادات")
             return false
@@ -125,7 +164,7 @@ class CannonPlayerService : Service() {
             next.setVolume(1f, 1f)
             next.setDataSource(this, android.net.Uri.parse("android.resource://$packageName/${R.raw.ramadan_greeting}"))
             next.isLooping = false
-            next.setOnCompletionListener { stopPlayback() }
+            next.setOnCompletionListener { afterLastClip() }
             next.setOnErrorListener { _, _, _ -> stopPlayback(); true }
             next.setOnPreparedListener { p ->
                 try {
@@ -151,9 +190,52 @@ class CannonPlayerService : Service() {
         }
     }
 
+    /** بعد آخر كليب في التسلسل: في المعاينة بنكمّل بالأذان، وفي الحقيقي بنقفل */
+    private fun afterLastClip() {
+        if (preview) {
+            startMaghribAdhan()
+            stopSelfOnly()
+        } else {
+            stopPlayback()
+        }
+    }
+
+    /** المعاينة بتكمل بأذان المغرب بنفس مسار وملف وصوت الأذان الحقيقي */
+    private fun startMaghribAdhan() {
+        try {
+            val idx = com.example.data.notifications.AdhanNotificationScheduler.maghribIndex()
+            FsDiag.record(this, "cannon", "المعاينة كمّلت بأذان المغرب (idx=$idx)")
+            com.example.data.notifications.AdhanPlayerService.start(this, idx, iqama = false, trial = false)
+        } catch (t: Throwable) {
+            FsDiag.record(this, "cannon", "فشل تشغيل الأذان في المعاينة: ${t.javaClass.simpleName}")
+        }
+    }
+
+    /** نقفل خدمة المدفع من غير ما نلمس الأذان اللي بدأ */
+    private fun stopSelfOnly() {
+        previewPlaying.value = false
+        preview = false
+        val mp = player
+        player = null
+        if (mp != null) {
+            try {
+                mp.reset()
+                mp.release()
+            } catch (_: Exception) {
+            }
+        }
+        releaseFocus()
+        try {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        } catch (_: Exception) {
+        }
+        try { stopSelf() } catch (_: Exception) {}
+    }
+
     private fun stopPlayback() {
         previewPlaying.value = false
         preview = false
+        releaseFocus()
         val mp = player
         player = null
         if (mp != null) {
@@ -203,10 +285,18 @@ class CannonPlayerService : Service() {
             false
         }
 
+        /** بيوقف كل حاجة المعاينة شغّلتها: المدفع والتهنئة والأذان */
         fun stop(context: Context) {
             try {
                 context.startService(
                     Intent(context, CannonPlayerService::class.java).setAction(ACTION_STOP)
+                )
+            } catch (_: Throwable) {
+            }
+            try {
+                context.startService(
+                    Intent(context, com.example.data.notifications.AdhanPlayerService::class.java)
+                        .setAction(com.example.data.notifications.AdhanPlayerService.ACTION_STOP)
                 )
             } catch (_: Throwable) {
             }

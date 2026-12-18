@@ -232,6 +232,9 @@ object AdhanNotificationScheduler {
     /** اسم الصلاة اللي التجربة هتستخدمه */
     fun trialPrayerName(): String = prayerNames[trialPrayerIndex()]
 
+    /** رقم صلاة المغرب في ترتيب prayerNames (للمعاينة) */
+    fun maghribIndex(): Int = prayerNames.indexOf("المغرب").coerceAtLeast(3)
+
     /** نص الساعة لشاشة الأذان الكاملة: "5:04" */
     private fun clockOf(hour24: Int, minute: Int): String =
         java.text.SimpleDateFormat("h:mm", java.util.Locale.US)

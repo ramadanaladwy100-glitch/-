@@ -129,8 +129,48 @@ object RamadanReminders {
 
     // ---------- مدفع الإفطار ----------
     /** المدفع بيضرب ١٠ ثواني قبل أذان المغرب و٢٠ دقيقة قبل أذان الفجر (مش بإعدادات التنبيهات). */
-    const val CANNON_IFTAR_LEAD_MS = 10_000L
+    /** احتياطي لو مقدرناش نقرا مدة الملف (المدد الحقيقية ٦.٣١ث + ٦.٥٦ث) */
+    const val CANNON_IFTAR_LEAD_MS = 13_000L
     const val CANNON_FAJR_LEAD_MS = 20 * 60_000L
+    private const val CANNON_FALLBACK_MS = 6_310L
+    private const val GREETING_FALLBACK_MS = 6_560L
+
+    private var cannonMsCache: Long = 0L
+    private var greetingMsCache: Long = 0L
+
+    /** مدة ملف صوت حقيقية من الملف نفسه (مش رقم مكتوب في الكود) */
+    private fun clipMs(c: Context, resId: Int, fallback: Long): Long = try {
+        val afd = c.resources.openRawResourceFd(resId) ?: return fallback
+        val retriever = android.media.MediaMetadataRetriever()
+        retriever.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+        val ms = retriever.extractMetadata(
+            android.media.MediaMetadataRetriever.METADATA_KEY_DURATION
+        )?.toLongOrNull() ?: fallback
+        retriever.release()
+        afd.close()
+        if (ms in 500L..120_000L) ms else fallback
+    } catch (_: Throwable) {
+        fallback
+    }
+
+    fun cannonMs(c: Context): Long {
+        if (cannonMsCache == 0L) cannonMsCache = clipMs(c, R.raw.iftar_cannon, CANNON_FALLBACK_MS)
+        return cannonMsCache
+    }
+
+    fun greetingMs(c: Context): Long {
+        if (greetingMsCache == 0L) greetingMsCache = clipMs(c, R.raw.ramadan_greeting, GREETING_FALLBACK_MS)
+        return greetingMsCache
+    }
+
+    /**
+     * قد إيه قبل المغرب نبدأ: مجموع مدة المدفع + مدة التهنئة (لو التهنئة شغالة)،
+     * عشان الاتنين يخلصوا بالظبط مع بداية الأذان. بيتحسب من الملفات نفسها.
+     */
+    fun iftarLeadMs(c: Context): Long {
+        val greeting = if (RamadanPrefs.greetingOn(c)) greetingMs(c) else 0L
+        return cannonMs(c) + greeting
+    }
 
     fun cannonKey(iftar: Boolean) = if (iftar) "ramadan_cannon_iftar" else "ramadan_cannon_fajr"
 
@@ -138,8 +178,14 @@ object RamadanReminders {
      * موعد ضرب المدفع لليوم: بداية اليوم + دقايق الصلاة − مدة التقديم.
      * دالة نقية عشان تتختبر لوحدها.
      */
-    fun cannonFireFor(dayStart: Long, maghribMinutes: Int, fajrMinutes: Int, iftar: Boolean): Long =
-        if (iftar) dayStart + maghribMinutes * 60_000L - CANNON_IFTAR_LEAD_MS
+    fun cannonFireFor(
+        dayStart: Long,
+        maghribMinutes: Int,
+        fajrMinutes: Int,
+        iftar: Boolean,
+        iftarLead: Long = CANNON_IFTAR_LEAD_MS
+    ): Long =
+        if (iftar) dayStart + maghribMinutes * 60_000L - iftarLead
         else dayStart + fajrMinutes * 60_000L - CANNON_FAJR_LEAD_MS
 
     private fun cannonPi(c: Context, iftar: Boolean): PendingIntent {
@@ -173,7 +219,7 @@ object RamadanReminders {
             val noon = dayStart + 12 * 3_600_000L
             if (RamadanCalc.hijri(noon).second != 8) continue
             val t = RamadanCalc.timesFor(noon, settings)
-            val fire = cannonFireFor(dayStart, t[2], t[0], iftar)
+            val fire = cannonFireFor(dayStart, t[2], t[0], iftar, iftarLeadMs(c))
             if (fire > now + 30_000L) return fire
         }
         return null
