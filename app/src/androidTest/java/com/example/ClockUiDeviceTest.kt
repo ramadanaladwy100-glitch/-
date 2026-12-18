@@ -94,6 +94,19 @@ class ClockUiDeviceTest {
         saveScreen("ui-wallpaper-preview.png")
     }
 
+    /** زر الصلاة على النبي: صورة المستخدم ظاهرة في نص الميدالية */
+    @Test
+    fun the_salawat_button_shows_the_user_calligraphy() {
+        rule.onAllNodes(hasText("المزيد") and hasClickAction()).onFirst().performClick()
+        rule.waitForIdle()
+        scrollTo("الصلاة على النبي")
+        rule.onAllNodes(hasText("الصلاة على النبي") and hasClickAction()).onFirst().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("salawat_screen").assertExists()
+        rule.onNodeWithTag("salawat_calligraphy").assertExists()
+        saveScreen("ui-salawat-button.png")
+    }
+
     /** قسم الويدجت بعد الحذف: تلاتة بس، والودجت اللي المستخدم طلب شيلها مش موجودة */
     @Test
     fun the_widgets_section_keeps_only_the_three_widgets() {

@@ -67,6 +67,7 @@ fun MedallionTapButton(
     diameter: Dp = 148.dp,
     beadCount: Int = 33,
     centreText: String? = null,
+    centreImage: Int? = null,
     centreSubText: String? = null,
     progress: Float? = null,
     onTap: () -> Unit = {}
@@ -124,7 +125,18 @@ fun MedallionTapButton(
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize()
             )
-            if (centreText != null) {
+            if (centreImage != null) {
+                // صورة المستخدم (خط الصلاة على النبي) بخلفية شفافة: بتتحط في النص بحجم مناسب
+                // وبتتقصّ لجوّه الصورة نفسها (Fit) فمش بتتمط ولا تتقص ولا تخرج عن الزر.
+                Image(
+                    painter = painterResource(centreImage),
+                    contentDescription = "الصلاة على النبي",
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                    modifier = Modifier
+                        .size(diameter * 0.62f)
+                        .testTag("salawat_calligraphy")
+                )
+            } else if (centreText != null) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         centreText,
@@ -172,7 +184,7 @@ fun SalawatMedallionButton(
         MedallionTapButton(
             diameter = diameter,
             beadCount = beadCount,
-            centreText = "\uFDFA",
+            centreImage = com.example.R.drawable.salawat_calligraphy,
             modifier = Modifier.testTag("salawat_medallion")
         ) {
             SalawatPrefs.addMedallionTap(ctx)
