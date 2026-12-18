@@ -220,3 +220,5 @@ jobs:
 # trigger: bitmap widget
 
 # trigger: pixel check
+
+# trigger: 15s refresh
