@@ -765,9 +765,11 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     /** خلص ورد يوم معيّن: بيتحفظ كمكتمل، والختمة بتتقفل لو كل الأيام خلصت. */
     fun completeKhatmaDay(khatma: KhatmaEntity, dayIndex: Int) {
         val ctx: Context = getApplication()
-        val done = com.example.data.more.MoreStore.khatmaDoneDays(ctx, khatma.id) + dayIndex
+        val done = (com.example.data.more.MoreStore.khatmaDoneDays(ctx, khatma.id) + dayIndex).distinct()
         com.example.data.more.MoreStore.setKhatmaDoneDays(ctx, khatma.id, done)
         val lastPage = com.example.data.more.KhatmaPlan.dayPages(khatma.targetDays, dayIndex).last
+        // آخر يوم في الختمة = الختمة خلصت: نقول «بارك الله فيك» بنفس كليب المكافأة
+        com.example.data.more.KhatmaCompletion.onDayCompleted(ctx, done.size, khatma.targetDays)
         viewModelScope.launch {
             when {
                 done.size >= khatma.targetDays -> quranRepo.updateKhatmaProgress(khatma, khatma.totalPages)

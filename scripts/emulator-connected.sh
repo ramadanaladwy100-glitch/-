@@ -129,6 +129,12 @@ grep -E "CANNON-DIAG" "$OUT/instrument-cannon.txt" | tee "$OUT/cannon-diag.txt" 
 adb shell dumpsys alarm | grep -E "ramadan_cannon" | head -4 | tr -d '\r' | tee "$OUT/cannon-alarms.txt" || true
 capture cannon
 
+echo "== phase 7: khatma completion says barak allahu feek =="
+adb shell am instrument -w -e class com.example.KhatmaCompletionDeviceTest "$RUNNER" 2>&1 | tee "$OUT/instrument-khatma.txt"
+grep -q "OK (" "$OUT/instrument-khatma.txt" || STATUS=$(( STATUS + 1 ))
+grep -E "KHATMA-DIAG" "$OUT/instrument-khatma.txt" | tee "$OUT/khatma-diag.txt" || true
+capture khatma
+
 echo "== phase 5: widget inside a real AppWidgetHost (debug build only) =="
 adb shell appwidget grantbind --package "$PKG" --user 0 2>&1 | tee "$OUT/appwidget-grantbind.txt"
 adb shell am instrument -w -e class com.example.WidgetHostProbeTest "$RUNNER" 2>&1 | tee "$OUT/instrument-widget-host.txt"
