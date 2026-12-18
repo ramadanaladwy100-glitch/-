@@ -84,15 +84,13 @@ class WidgetHostProbeActivity : Activity() {
             m.getLocationOnScreen(loc)
             medallionCentre = Point(loc[0] + m.width / 2, loc[1] + m.height / 2)
             hostSize = "${m.width}x${m.height}"
-            val med = v.findViewById<View>(com.example.R.id.tw_medallion)
-            if (med != null && med.width > 0) {
-                val ml = IntArray(2)
-                med.getLocationOnScreen(ml)
-                medallionAt = Point(ml[0] + med.width / 2, ml[1] + med.height / 2)
-                Log.i("WidgetProbe", "medallion at ${medallionAt} size ${med.width}x${med.height}")
-            } else {
-                medallionAt = null
-            }
+            // مركز الميدالية: مثبتة على الركن أسفل يمين الويدجت بنسبة ٢٠٪ من العرض من اليمين
+            val host = IntArray(2)
+            v.getLocationOnScreen(host)
+            val cx = host[0] + (v.width * (1f - 0.20f - 0.0525f)).toInt()
+            val cy = host[1] + (v.height * (1f - 0.02f - 0.075f)).toInt()
+            medallionAt = Point(cx, cy)
+            Log.i("WidgetProbe", "medallion tap point $cx,$cy host=${v.width}x${v.height} at ${host[0]},${host[1]}")
             Log.i("WidgetProbe", "root at ${loc[0]},${loc[1]} size ${m.width}x${m.height}")
         } catch (t: Throwable) {
             Log.e("WidgetProbe", "medallion lookup failed", t)

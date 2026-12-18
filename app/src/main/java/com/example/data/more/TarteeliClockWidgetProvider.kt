@@ -137,13 +137,14 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
 
             val chips = intArrayOf(R.id.tw_t1, R.id.tw_t2, R.id.tw_t3, R.id.tw_t4, R.id.tw_t5)
             for (i in chips.indices) {
-                box(chips[i], 0.038f + i * 0.19f, 0.735f, 0.145f, 0.09f, 0.050f)
+                box(chips[i], 0.045f + i * 0.185f, 0.735f, 0.130f, 0.09f, 0.048f)
             }
-            box(R.id.tw_city, 0.28f, 0.835f, 0.36f, 0.09f, 0.048f)
+            box(R.id.tw_city, 0.28f, 0.815f, 0.36f, 0.08f, 0.046f)
 
-            // الميدالية في الفراغ أسفل يمين التصميم، وبحجم يكبر مع الويدجت
+            // الميدالية في الفراغ أسفل يمين التصميم: مثبتة على الركن (end|bottom) بحجم نسبي
             val med = (0.105f * wDp).coerceAtMost(0.22f * hDp)
-            margin(R.id.tw_medallion, 0.745f * wDp - med / 2f, 0.90f * hDp - med / 2f)
+            v.setViewLayoutMargin(R.id.tw_medallion, RemoteViews.MARGIN_END, 0.20f * wDp, TypedValue.COMPLEX_UNIT_DIP)
+            v.setViewLayoutMargin(R.id.tw_medallion, RemoteViews.MARGIN_BOTTOM, 0.02f * hDp, TypedValue.COMPLEX_UNIT_DIP)
             v.setViewLayoutWidth(R.id.tw_medallion, med, TypedValue.COMPLEX_UNIT_DIP)
             v.setViewLayoutHeight(R.id.tw_medallion, med, TypedValue.COMPLEX_UNIT_DIP)
         }
