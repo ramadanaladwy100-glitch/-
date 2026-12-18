@@ -12,7 +12,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import com.example.R
-import com.example.data.more.ClockWidgetProvider
+import com.example.data.more.TarteeliClockWidgetProvider
 
 /**
  * شاشة تشخيص في البناء التجريبي بس: بتحط ويدجت «الساعة الإسلامية» جوه AppWidgetHost حقيقي،
@@ -30,7 +30,7 @@ class WidgetHostProbeActivity : Activity() {
         setContentView(root)
 
         val mgr = AppWidgetManager.getInstance(this)
-        val provider = ComponentName(this, ClockWidgetProvider::class.java)
+        val provider = ComponentName(this, TarteeliClockWidgetProvider::class.java)
         val h = AppWidgetHost(this, HOST_ID)
         host = h
         h.startListening()
@@ -50,7 +50,7 @@ class WidgetHostProbeActivity : Activity() {
         val view = h.createView(this, id, info)
         hostView = view
         val w = (resources.displayMetrics.widthPixels * 0.96f).toInt()
-        val hh = (w * 0.60f).toInt()
+        val hh = (w * 0.6656f).toInt()
         root.addView(view, FrameLayout.LayoutParams(w, hh))
         val opts = Bundle().apply {
             val d = resources.displayMetrics.density
@@ -67,11 +67,11 @@ class WidgetHostProbeActivity : Activity() {
 
     private fun recordMedallionCentre(v: AppWidgetHostView) {
         try {
-            val m = v.findViewById<View>(R.id.c_medallion) ?: return
+            val m = v.findViewById<View>(R.id.tw_root) ?: return
             val loc = IntArray(2)
             m.getLocationOnScreen(loc)
             medallionCentre = Point(loc[0] + m.width / 2, loc[1] + m.height / 2)
-            Log.i("WidgetProbe", "medallion at ${loc[0]},${loc[1]} size ${m.width}x${m.height} -> $medallionCentre")
+            Log.i("WidgetProbe", "root at ${loc[0]},${loc[1]} size ${m.width}x${m.height}")
         } catch (t: Throwable) {
             Log.e("WidgetProbe", "medallion lookup failed", t)
         }

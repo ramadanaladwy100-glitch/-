@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ويدجت «ساعة ترتيلي»: صورة التصميم كخلفية + عناصر حقيقية بتتحدّث لوحدها:
+     عقارب AnalogClock بتلف، TextClock بيعرض الوقت بالثانية، Chronometer بيعد تنازلي.
+     النصوص (التاريخ/الصلاة القادمة/المواقيت/المدينة) بتتحدّث من الـprovider. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/tarteeli_clock_bg"
+        android:contentDescription="@null" />
+
+    <!-- وجه الساعة في التصميم: مركزه (0.236، 0.334) من العرض والارتفاع -->
+    <AnalogClock
+        android:id="@+id/tw_hands"
+        android:layout_width="86dp"
+        android:layout_height="86dp"
+        android:layout_marginStart="32dp"
+        android:layout_marginTop="28dp"
+        android:dial="@drawable/clock_dial_clear"
+        android:hand_hour="@drawable/clock_hand_hour"
+        android:hand_minute="@drawable/clock_hand_minute"
+        android:hand_second="@drawable/clock_hand_second" />
+
+    <TextClock
+        android:id="@+id/tw_date"
+        android:layout_width="190dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="112dp"
+        android:layout_marginTop="16dp"
+        android:gravity="end"
+        android:format12Hour="h:mm:ss"
+        android:format24Hour="h:mm:ss"
+        android:textColor="#FFFFFF"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tw_hijri"
+        android:layout_width="190dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="112dp"
+        android:layout_marginTop="44dp"
+        android:gravity="end"
+        android:textColor="#E8B93C"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/tw_next"
+        android:layout_width="150dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="86dp"
+        android:layout_marginTop="92dp"
+        android:gravity="center"
+        android:textColor="#E8B93C"
+        android:textSize="17sp"
+        android:textStyle="bold" />
+
+    <Chronometer
+        android:id="@+id/tw_count"
+        android:layout_width="170dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="76dp"
+        android:layout_marginTop="112dp"
+        android:gravity="center"
+        android:textColor="#FFFFFF"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <TextView android:id="@+id/tw_t1" style="@style/TwTime" android:layout_marginStart="18dp" />
+    <TextView android:id="@+id/tw_t2" style="@style/TwTime" android:layout_marginStart="79dp" />
+    <TextView android:id="@+id/tw_t3" style="@style/TwTime" android:layout_marginStart="140dp" />
+    <TextView android:id="@+id/tw_t4" style="@style/TwTime" android:layout_marginStart="201dp" />
+    <TextView android:id="@+id/tw_t5" style="@style/TwTime" android:layout_marginStart="262dp" />
+
+    <TextView
+        android:id="@+id/tw_city"
+        android:layout_width="120dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="92dp"
+        android:layout_marginTop="188dp"
+        android:gravity="center"
+        android:textColor="#E8B93C"
+        android:textSize="12sp" />
+</FrameLayout>

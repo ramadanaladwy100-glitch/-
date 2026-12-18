@@ -143,6 +143,7 @@ fun TarteeliMainApp(
             com.example.data.more.MoreStore.savePrayerTimes(appCtx, items.map { it.nameArabic }, items.map { it.hour24 }, items.map { it.minute })
             com.example.data.more.PrayerWidgetProvider.refresh(appCtx)
             com.example.data.more.ClockWidgetProvider.refresh(appCtx)
+            com.example.data.more.TarteeliClockWidgetProvider.refreshAll(appCtx)
         } catch (_: Exception) {}
     }
 

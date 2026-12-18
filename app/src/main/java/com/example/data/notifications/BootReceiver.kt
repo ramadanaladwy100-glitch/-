@@ -33,6 +33,8 @@ class BootReceiver : BroadcastReceiver() {
                     pair.first.notificationsEnabled,
                     NotificationPrefs.isAzkarRemindersEnabled(context)
                 )
+                // بعد الريستارت أو تحديث التطبيق: ويدجت «ساعة ترتيلي» يتحدّث ويرجّع منبّه التحديث
+                com.example.data.more.TarteeliClockWidgetProvider.refreshAll(context)
             } catch (e: Exception) {
                 Log.w("TarteeliAlarm", "Could not refresh prayer alarms after $action", e)
             } finally {
