@@ -53,11 +53,27 @@ class WidgetHostProbeTest {
         Thread.sleep(7000)
     }
 
+    /** الويدجت بقى صورة مرسومة، فمفيش نصوص في شجرة الواجهة — بنتأكد إن الصورة اتحطت */
     private fun assertRendered(label: String) {
-        val t = readClockAndCountdown()
-        println("WIDGET-$label: $t | host=${com.example.debug.WidgetHostProbeActivity.hostSize}")
-        assertTrue("الويدجت ما ظهرش ($label): $t", t.isNotBlank() && t != "no-root")
-        assertTrue("الوقت مش ظاهر ($label): $t", t.contains(":"))
+        val info = com.example.debug.WidgetHostProbeActivity.imageInfo
+        val size = com.example.debug.WidgetHostProbeActivity.hostSize
+        println("WIDGET-$label: image=$info host=$size")
+        assertTrue("الويدجت ما اترسمش ($label): $info", info.startsWith("bitmap ok"))
+        assertTrue("مقاس الويدجت غريب ($label): $size", size.contains("x"))
+    }
+
+    /** يقص صورة الشاشة على منطقة الويدجت ويرجّع البكسلات */
+    private fun widgetPixels(): IntArray? {
+        val r = com.example.debug.WidgetHostProbeActivity.hostRect ?: return null
+        val bmp = inst.uiAutomation.takeScreenshot() ?: return null
+        val x0 = r[0].coerceIn(0, bmp.width - 1)
+        val y0 = r[1].coerceIn(0, bmp.height - 1)
+        val x1 = r[2].coerceIn(x0 + 1, bmp.width)
+        val y1 = r[3].coerceIn(y0 + 1, bmp.height)
+        val crop = android.graphics.Bitmap.createBitmap(bmp, x0, y0, x1 - x0, y1 - y0)
+        val px = IntArray(crop.width * crop.height)
+        crop.getPixels(px, 0, crop.width, 0, 0, crop.width, crop.height)
+        return px
     }
 
     @Test
@@ -66,10 +82,16 @@ class WidgetHostProbeTest {
         launchAt(250, 180)
         save("ui-widget-big.png")
         assertRendered("BIG-T0")
+        val p0 = widgetPixels()
         Thread.sleep(20_000)
         save("ui-widget-big-20s.png")
-        val big1 = readClockAndCountdown()
-        println("WIDGET-BIG-T1: $big1")
+        val p1 = widgetPixels()
+        var changed = 0
+        if (p0 != null && p1 != null && p0.size == p1.size) {
+            for (i in p0.indices) if (p0[i] != p1[i]) changed++
+        }
+        println("WIDGET-LIVE-DIFF: $changed pixels changed of ${p0?.size ?: 0}")
+        assertTrue("الويدجت مش حي: مفيش بكسل اتغيّر بعد ٢٠ ثانية", changed > 200)
 
         // مقاس أصغر (3x2)
         launchAt(180, 120)
