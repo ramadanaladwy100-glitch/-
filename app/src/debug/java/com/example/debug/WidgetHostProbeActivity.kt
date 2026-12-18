@@ -95,8 +95,9 @@ class WidgetHostProbeActivity : Activity() {
             // مركز الميدالية: مثبتة على الركن أسفل يمين الويدجت بنسبة ٢٠٪ من العرض من اليمين
             val host = IntArray(2)
             v.getLocationOnScreen(host)
-            val cx = host[0] + (v.width * (1f - 0.20f - 0.0525f)).toInt()
-            val cy = host[1] + (v.height * (1f - 0.02f - 0.075f)).toInt()
+            val d2 = resources.displayMetrics.density
+            val cx = host[0] + v.width - ((6 * d2) + (36 * d2) / 2).toInt()
+            val cy = host[1] + v.height - ((6 * d2) + (36 * d2) / 2).toInt()
             medallionAt = Point(cx, cy)
             hostRect = intArrayOf(host[0], host[1], host[0] + v.width, host[1] + v.height)
             val img = v.findViewById<android.widget.ImageView>(com.example.R.id.tw_image)

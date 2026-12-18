@@ -220,7 +220,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
 
                 for (i in 0 until 5) {
                     val t = times.getOrNull(i) ?: continue
-                    c.drawText(fmt12(t.second, t.third), (0.11f + i * 0.19f) * wPx, 0.775f * hPx, paint(cream, 0.050f * hPx))
+                    c.drawText(fmt12(t.second, t.third), (0.09f + i * 0.175f) * wPx, 0.775f * hPx, paint(cream, 0.048f * hPx))
                 }
             } else {
                 c.drawText("افتح ترتيلي مرة", 0.50f * wPx, 0.465f * hPx, paint(gold, 0.070f * hPx))
