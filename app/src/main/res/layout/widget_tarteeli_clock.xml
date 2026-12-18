@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- ويدجت «ساعة ترتيلي»: صورة التصميم كخلفية + عناصر حقيقية بتتحدّث لوحدها:
      عقارب AnalogClock بتلف، TextClock بيعرض الوقت بالثانية، Chronometer بيعد تنازلي.
-     النصوص (التاريخ/الصلاة القادمة/المواقيت/المدينة) بتتحدّث من الـprovider. -->
+     النصوص (التاريخ/الصلاة القادمة/المواقيت/المدينة) بتتحدّث من الـprovider.
+     المقاسات محسوبة على ٣٢٠×٢١٣dp بنفس نسب صورة التصميم (1313×875). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tw_root"
     android:layout_width="match_parent"
@@ -14,76 +15,84 @@
         android:src="@drawable/tarteeli_clock_bg"
         android:contentDescription="@null" />
 
-    <!-- وجه الساعة في التصميم: مركزه (0.236، 0.334) من العرض والارتفاع -->
+    <!-- وجه الساعة المرسوم: مركزه (75.5، 71.2)dp وقطره 85dp -->
     <AnalogClock
         android:id="@+id/tw_hands"
-        android:layout_width="86dp"
-        android:layout_height="86dp"
-        android:layout_marginStart="32dp"
-        android:layout_marginTop="28dp"
+        android:layout_width="85dp"
+        android:layout_height="85dp"
+        android:layout_marginStart="33dp"
+        android:layout_marginTop="29dp"
         android:dial="@drawable/clock_dial_clear"
         android:hand_hour="@drawable/clock_hand_hour"
         android:hand_minute="@drawable/clock_hand_minute"
         android:hand_second="@drawable/clock_hand_second" />
 
-    <TextClock
-        android:id="@+id/tw_date"
-        android:layout_width="190dp"
+    <!-- سطر التاريخ الهجري (الشريط العلوي) -->
+    <TextView
+        android:id="@+id/tw_hijri"
+        android:layout_width="180dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="112dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginStart="116dp"
+        android:layout_marginTop="17dp"
+        android:gravity="end"
+        android:singleLine="true"
+        android:textColor="#E8B93C"
+        android:textSize="12sp" />
+
+    <!-- الوقت الرقمي (المربع الكبير) -->
+    <TextClock
+        android:id="@+id/tw_time"
+        android:layout_width="176dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="118dp"
+        android:layout_marginTop="54dp"
         android:gravity="end"
         android:format12Hour="h:mm:ss"
         android:format24Hour="h:mm:ss"
         android:textColor="#FFFFFF"
-        android:textSize="20sp"
+        android:textSize="22sp"
         android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/tw_hijri"
-        android:layout_width="190dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="112dp"
-        android:layout_marginTop="44dp"
-        android:gravity="end"
-        android:textColor="#E8B93C"
-        android:textSize="12sp" />
-
+    <!-- اسم الصلاة القادمة -->
     <TextView
         android:id="@+id/tw_next"
-        android:layout_width="150dp"
+        android:layout_width="140dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="86dp"
-        android:layout_marginTop="92dp"
+        android:layout_marginStart="90dp"
+        android:layout_marginTop="89dp"
         android:gravity="center"
+        android:singleLine="true"
         android:textColor="#E8B93C"
-        android:textSize="17sp"
+        android:textSize="16sp"
         android:textStyle="bold" />
 
+    <!-- العدّاد التنازلي -->
     <Chronometer
         android:id="@+id/tw_count"
-        android:layout_width="170dp"
+        android:layout_width="160dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="76dp"
-        android:layout_marginTop="112dp"
+        android:layout_marginStart="80dp"
+        android:layout_marginTop="109dp"
         android:gravity="center"
         android:textColor="#FFFFFF"
-        android:textSize="15sp"
+        android:textSize="14sp"
         android:textStyle="bold" />
 
-    <TextView android:id="@+id/tw_t1" style="@style/TwTime" android:layout_marginStart="18dp" />
-    <TextView android:id="@+id/tw_t2" style="@style/TwTime" android:layout_marginStart="79dp" />
-    <TextView android:id="@+id/tw_t3" style="@style/TwTime" android:layout_marginStart="140dp" />
-    <TextView android:id="@+id/tw_t4" style="@style/TwTime" android:layout_marginStart="201dp" />
-    <TextView android:id="@+id/tw_t5" style="@style/TwTime" android:layout_marginStart="262dp" />
+    <TextView android:id="@+id/tw_t1" style="@style/TwTime" android:layout_marginStart="20dp" />
+    <TextView android:id="@+id/tw_t2" style="@style/TwTime" android:layout_marginStart="81dp" />
+    <TextView android:id="@+id/tw_t3" style="@style/TwTime" android:layout_marginStart="142dp" />
+    <TextView android:id="@+id/tw_t4" style="@style/TwTime" android:layout_marginStart="203dp" />
+    <TextView android:id="@+id/tw_t5" style="@style/TwTime" android:layout_marginStart="264dp" />
 
+    <!-- المدينة -->
     <TextView
         android:id="@+id/tw_city"
-        android:layout_width="120dp"
+        android:layout_width="110dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="92dp"
-        android:layout_marginTop="188dp"
+        android:layout_marginStart="96dp"
+        android:layout_marginTop="186dp"
         android:gravity="center"
+        android:singleLine="true"
         android:textColor="#E8B93C"
         android:textSize="12sp" />
 </FrameLayout>
