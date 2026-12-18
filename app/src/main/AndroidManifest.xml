@@ -148,6 +148,11 @@
         </receiver>
 
         <service
+            android:name=".data.ramadan.CannonPlayerService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <service
             android:name=".data.audio.PlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />

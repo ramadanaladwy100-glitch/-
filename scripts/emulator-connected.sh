@@ -122,6 +122,13 @@ capture trial-denied
 adb shell am force-stop "$PKG"; sleep 1
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow
 
+echo "== phase 6: Ramadan iftar/fajr cannon =="
+adb shell am instrument -w -e class com.example.RamadanCannonDeviceTest "$RUNNER" 2>&1 | tee "$OUT/instrument-cannon.txt"
+grep -q "OK (" "$OUT/instrument-cannon.txt" || STATUS=$(( STATUS + 1 ))
+grep -E "CANNON-DIAG" "$OUT/instrument-cannon.txt" | tee "$OUT/cannon-diag.txt" || true
+adb shell dumpsys alarm | grep -E "ramadan_cannon" | head -4 | tr -d '\r' | tee "$OUT/cannon-alarms.txt" || true
+capture cannon
+
 echo "== phase 5: widget inside a real AppWidgetHost (debug build only) =="
 adb shell appwidget grantbind --package "$PKG" --user 0 2>&1 | tee "$OUT/appwidget-grantbind.txt"
 adb shell am instrument -w -e class com.example.WidgetHostProbeTest "$RUNNER" 2>&1 | tee "$OUT/instrument-widget-host.txt"

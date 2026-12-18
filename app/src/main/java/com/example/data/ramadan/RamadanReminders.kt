@@ -32,6 +32,10 @@ object RamadanPrefs {
 
     fun suhoorBefore(c: Context) = sp(c).getInt("suhoor_before", 30)
     fun setSuhoorBefore(c: Context, v: Int) = sp(c).edit().putInt("suhoor_before", v).apply()
+
+    /** مدفع الإفطار: ١٠ ثواني قبل المغرب و٢٠ دقيقة قبل الفجر. منفصل عن تنبيهات الإفطار/السحور. */
+    fun cannonOn(c: Context) = sp(c).getBoolean("cannon_on", true)
+    fun setCannonOn(c: Context, v: Boolean) = sp(c).edit().putBoolean("cannon_on", v).apply()
 }
 
 /**
@@ -44,9 +48,13 @@ object RamadanReminders {
 
     const val ACTION_IFTAR = "com.example.action.RAMADAN_IFTAR"
     const val ACTION_SUHOOR = "com.example.action.RAMADAN_SUHOOR"
+    const val ACTION_CANNON_IFTAR = "com.example.action.RAMADAN_CANNON_IFTAR"
+    const val ACTION_CANNON_FAJR = "com.example.action.RAMADAN_CANNON_FAJR"
     const val CHANNEL = "ramadan_reminders_v1"
     private const val REQ_IFTAR = 810
     private const val REQ_SUHOOR = 811
+    private const val REQ_CANNON_IFTAR = 812
+    private const val REQ_CANNON_FAJR = 813
     private const val DAY = 86_400_000L
 
     fun ensureChannel(c: Context) {
@@ -115,12 +123,93 @@ object RamadanReminders {
         return c.timeInMillis
     }
 
+    // ---------- مدفع الإفطار ----------
+    /** المدفع بيضرب ١٠ ثواني قبل أذان المغرب و٢٠ دقيقة قبل أذان الفجر (مش بإعدادات التنبيهات). */
+    const val CANNON_IFTAR_LEAD_MS = 10_000L
+    const val CANNON_FAJR_LEAD_MS = 20 * 60_000L
+
+    fun cannonKey(iftar: Boolean) = if (iftar) "ramadan_cannon_iftar" else "ramadan_cannon_fajr"
+
+    /**
+     * موعد ضرب المدفع لليوم: بداية اليوم + دقايق الصلاة − مدة التقديم.
+     * دالة نقية عشان تتختبر لوحدها.
+     */
+    fun cannonFireFor(dayStart: Long, maghribMinutes: Int, fajrMinutes: Int, iftar: Boolean): Long =
+        if (iftar) dayStart + maghribMinutes * 60_000L - CANNON_IFTAR_LEAD_MS
+        else dayStart + fajrMinutes * 60_000L - CANNON_FAJR_LEAD_MS
+
+    private fun cannonPi(c: Context, iftar: Boolean): PendingIntent {
+        val intent = Intent(c, RamadanReminderReceiver::class.java).apply {
+            action = if (iftar) ACTION_CANNON_IFTAR else ACTION_CANNON_FAJR
+        }
+        return PendingIntent.getBroadcast(
+            c, if (iftar) REQ_CANNON_IFTAR else REQ_CANNON_FAJR, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun scheduleCannon(c: Context, iftar: Boolean, at: Long?) {
+        val key = cannonKey(iftar)
+        if (at == null) SystemAlarm.cancel(c, key, cannonPi(c, iftar))
+        else SystemAlarm.arm(c, key, at, cannonPi(c, iftar))
+    }
+
+    /** أقرب موعد مدفع جاي في يوم من أيام رمضان. */
+    private fun nextCannonFire(c: Context, iftar: Boolean, now: Long): Long? {
+        val settings = try {
+            runBlocking {
+                PrayerRepository(TarteeliDatabase.getDatabase(c).tarteeliDao()).getSettingsOnce()
+            }
+        } catch (_: Exception) {
+            return null
+        }
+        val base = startOfDay(now)
+        for (d in 0..5) {
+            val dayStart = base + d * DAY
+            val noon = dayStart + 12 * 3_600_000L
+            if (RamadanCalc.hijri(noon).second != 8) continue
+            val t = RamadanCalc.timesFor(noon, settings)
+            val fire = cannonFireFor(dayStart, t[2], t[0], iftar)
+            if (fire > now + 30_000L) return fire
+        }
+        return null
+    }
+
+    /** بيشغّل صوت المدفع ويطلع إشعار بسيط. */
+    fun playCannon(c: Context, iftar: Boolean) {
+        ensureChannel(c)
+        CannonPlayerService.start(c)
+        val n = NotificationCompat.Builder(c, CHANNEL)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(if (iftar) "مدفع الإفطار 🌙" else "مدفع السحور 🌙")
+            .setContentText(if (iftar) "المغرب قرّب — فطّر بالهنا" else "الفجر قرّب — قوم اتسحّر")
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .build()
+        try {
+            NotificationManagerCompat.from(c).notify(if (iftar) 8121 else 8122, n)
+        } catch (_: SecurityException) {
+        }
+    }
+
+    /** للمراجعة على المحاكي: بتبعت نفس البث اللي المنبه الحقيقي بيبعته. */
+    fun testCannon(c: Context, iftar: Boolean) {
+        val i = Intent(c, RamadanReminderReceiver::class.java).apply {
+            action = if (iftar) ACTION_CANNON_IFTAR else ACTION_CANNON_FAJR
+        }
+        c.sendBroadcast(i)
+    }
+
     /** بيتنادى عند فتح التطبيق وبعد أي تغيير في الإعدادات. */
     fun reschedule(c: Context) {
         ensureChannel(c)
         val now = System.currentTimeMillis()
         schedule(c, true, if (RamadanPrefs.iftarOn(c)) nextFire(c, true, now) else null)
         schedule(c, false, if (RamadanPrefs.suhoorOn(c)) nextFire(c, false, now) else null)
+        val cannon = RamadanPrefs.cannonOn(c)
+        scheduleCannon(c, true, if (cannon) nextCannonFire(c, true, now) else null)
+        scheduleCannon(c, false, if (cannon) nextCannonFire(c, false, now) else null)
     }
 
     fun show(c: Context, iftar: Boolean) {

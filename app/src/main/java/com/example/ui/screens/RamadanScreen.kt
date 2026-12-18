@@ -216,6 +216,30 @@ fun RamadanScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                             RamadanReminders.reschedule(ctx)
                         }
                     )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    var cannonOn by remember { mutableStateOf(RamadanPrefs.cannonOn(ctx)) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().testTag("ramadan_cannon"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("مدفع الإفطار", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "بيضرب قبل المغرب بـ١٠ ثواني، وقبل الفجر بـ٢٠ دقيقة. الإعدادات اللي فوق زي ما هي.",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = cannonOn,
+                            onCheckedChange = {
+                                cannonOn = it
+                                RamadanPrefs.setCannonOn(ctx, it)
+                                RamadanReminders.reschedule(ctx)
+                            },
+                            modifier = Modifier.testTag("ramadan_cannon_switch")
+                        )
+                    }
                 }
             }
 
