@@ -7,7 +7,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.SystemClock
+import android.util.TypedValue
 import android.widget.RemoteViews
 import com.example.R
 import com.example.data.notifications.CrashLog
@@ -106,9 +108,47 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             return target.timeInMillis
         }
 
+        /**
+         * الويدجت بيتظبط على المقاس اللي النظام مديهوله فعلاً (مش مقاس واحد مكتوب في الكود):
+         * كل عنصر مكانه ومقاسه وخطه نسبة من عرض/ارتفاع الويدجت، فـ 3x2 و4x2 و5x2 كلهم يظبطوا.
+         */
+        private fun applyGeometry(v: RemoteViews, wDp: Int, hDp: Int) {
+            if (Build.VERSION.SDK_INT < 31) return
+            fun margin(id: Int, start: Float, top: Float) {
+                v.setViewLayoutMargin(id, RemoteViews.MARGIN_START, start * wDp, TypedValue.COMPLEX_UNIT_DIP)
+                v.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, top * hDp, TypedValue.COMPLEX_UNIT_DIP)
+            }
+            fun box(id: Int, start: Float, top: Float, w: Float, h: Float, textH: Float) {
+                margin(id, start, top)
+                v.setViewLayoutWidth(id, w * wDp, TypedValue.COMPLEX_UNIT_DIP)
+                v.setViewLayoutHeight(id, h * hDp, TypedValue.COMPLEX_UNIT_DIP)
+                v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, textH * hDp)
+            }
+            // وجه الساعة في التصميم: مركزه (0.236، 0.334) وقطره 0.2666 من العرض
+            val dial = (0.2666f * wDp).coerceAtMost(0.62f * hDp)
+            margin(R.id.tw_hands, 0.236f * wDp - dial / 2f, 0.334f * hDp - dial / 2f)
+            v.setViewLayoutWidth(R.id.tw_hands, dial, TypedValue.COMPLEX_UNIT_DIP)
+            v.setViewLayoutHeight(R.id.tw_hands, dial, TypedValue.COMPLEX_UNIT_DIP)
+
+            box(R.id.tw_hijri, 0.355f, 0.055f, 0.40f, 0.09f, 0.055f)
+            box(R.id.tw_time, 0.34f, 0.235f, 0.42f, 0.15f, 0.088f)
+            box(R.id.tw_next, 0.28f, 0.415f, 0.44f, 0.10f, 0.072f)
+            box(R.id.tw_count, 0.25f, 0.505f, 0.50f, 0.10f, 0.062f)
+
+            val chips = intArrayOf(R.id.tw_t1, R.id.tw_t2, R.id.tw_t3, R.id.tw_t4, R.id.tw_t5)
+            for (i in chips.indices) {
+                box(chips[i], 0.038f + i * 0.19f, 0.735f, 0.145f, 0.09f, 0.050f)
+            }
+            box(R.id.tw_city, 0.28f, 0.835f, 0.36f, 0.09f, 0.048f)
+        }
+
         private fun updateOne(context: Context, mgr: AppWidgetManager, id: Int) {
             try {
                 val v = RemoteViews(context.packageName, R.layout.widget_tarteeli_clock)
+                val opts = try { mgr.getAppWidgetOptions(id) } catch (_: Throwable) { null }
+                val wDp = (opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0).let { if (it in 100..800) it else 320 }
+                val hDp = (opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0).let { if (it in 60..600) it else 213 }
+                applyGeometry(v, wDp, hDp)
                 val times = MoreStore.loadPrayerTimes(context).filter { it.first != "الشروق" }
                 val now = Calendar.getInstance()
                 val minutesNow = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)

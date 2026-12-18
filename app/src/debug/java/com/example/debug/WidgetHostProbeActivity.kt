@@ -60,14 +60,16 @@ class WidgetHostProbeActivity : Activity() {
         val view = h.createView(this, id, info)
         hostView = view
         val d = resources.displayMetrics.density
-        val w = (320 * d).toInt()
-        val hh = (213 * d).toInt()
+        val wDp = intent.getIntExtra("w_dp", 320)
+        val hDp = intent.getIntExtra("h_dp", 213)
+        val w = (wDp * d).toInt()
+        val hh = (hDp * d).toInt()
         root.addView(view, FrameLayout.LayoutParams(w, hh))
         val opts = Bundle().apply {
-            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, (w / d).toInt())
-            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, (w / d).toInt())
-            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, (hh / d).toInt())
-            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, (hh / d).toInt())
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, wDp)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, wDp)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, hDp)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, hDp)
         }
         view.updateAppWidgetOptions(opts)
         mgr.updateAppWidgetOptions(id, opts)

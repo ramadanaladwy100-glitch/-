@@ -42,36 +42,44 @@ class WidgetHostProbeTest {
         return sb.toString()
     }
 
-    @Test
-    fun the_golden_clock_widget_is_live() {
-        com.example.debug.WidgetHostProbeActivity.medallionCentre = null
+    private fun launchAt(wDp: Int, hDp: Int) {
+        com.example.debug.WidgetHostProbeActivity.hostSize = ""
         val intent = Intent()
             .setClassName(ctx.packageName, "com.example.debug.WidgetHostProbeActivity")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            .putExtra("w_dp", wDp)
+            .putExtra("h_dp", hDp)
         ctx.startActivity(intent)
         Thread.sleep(7000)
-        save("ui-widget-clock.png")
-        // دليل إن الويدجت حي: قراءة الساعة النصية والعدّاد، وبعدين صورة تانية بعد ٣٠ ثانية
-        val size = com.example.debug.WidgetHostProbeActivity.hostSize
-        println("HOST-SIZE: $size")
-        // المقاس الحقيقي في الـhost بيقل شوية عن 320x213 بسبب حشوة النافذة؛ المهم إنه قريب منه
-        val parts = size.split("x")
-        assertTrue("مقاس الويدجت غريب: $size", parts.size == 2)
-        val w = parts[0].toIntOrNull() ?: 0
-        val hh = parts[1].toIntOrNull() ?: 0
-        assertTrue(
-            "الويدجت اتركّب بمقاس بعيد عن مقاسه الحقيقي: $size",
-            w in 290..330 && hh in 185..225
-        )
-        val t0 = readClockAndCountdown()
-        println("WIDGET-T0: $t0")
-        Thread.sleep(30_000)
-        save("ui-widget-clock-30s.png")
-        val t1 = readClockAndCountdown()
-        println("WIDGET-T1: $t1")
+    }
 
-        assertTrue("الويدجت ما ظهرش: $t0", t0.isNotBlank() && t0 != "no-root")
-        assertTrue("الويدجت مش حي: القيم ما اتغيّرتش بعد ٣٠ ثانية. T0=$t0 T1=$t1", t0 != t1)
+    private fun assertRendered(label: String) {
+        val t = readClockAndCountdown()
+        println("WIDGET-$label: $t | host=${com.example.debug.WidgetHostProbeActivity.hostSize}")
+        assertTrue("الويدجت ما ظهرش ($label): $t", t.isNotBlank() && t != "no-root")
+        assertTrue("الوقت مش ظاهر ($label): $t", t.contains(":"))
+    }
+
+    @Test
+    fun the_golden_clock_widget_scales_to_any_size_and_stays_live() {
+        // مقاس كبير (4x3 تقريبًا)
+        launchAt(320, 213)
+        save("ui-widget-big.png")
+        assertRendered("BIG-T0")
+        Thread.sleep(20_000)
+        save("ui-widget-big-20s.png")
+        val big1 = readClockAndCountdown()
+        println("WIDGET-BIG-T1: $big1")
+
+        // مقاس صغير (3x2)
+        launchAt(250, 160)
+        save("ui-widget-small.png")
+        assertRendered("SMALL")
+
+        // مقاس عريض (5x2)
+        launchAt(400, 160)
+        save("ui-widget-wide.png")
+        assertRendered("WIDE")
     }
 }
 

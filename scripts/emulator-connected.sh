@@ -124,11 +124,19 @@ adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow
 
 echo "== phase 5: clock widget inside a real AppWidgetHost (debug build only) =="
 adb shell appwidget grantbind --package "$PKG" --user 0 2>&1 | tee "$OUT/appwidget-grantbind.txt"
+# نفس مقاس ودقة موبايل المستخدم (720x1600 @ 320dpi) قبل ما نصوّر الويدجت
+adb shell wm size 720x1600 | tee "$OUT/wm-size.txt"
+adb shell wm density 320 | tee "$OUT/wm-density.txt"
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
 adb shell am instrument -w -e class com.example.WidgetHostProbeTest "$RUNNER" 2>&1 | tee "$OUT/instrument-widget-host.txt"
 grep -q "OK (" "$OUT/instrument-widget-host.txt" || STATUS=$(( STATUS + 1 ))
 grep -E "MEDALLION-CENTRE|TOP-AFTER-TAP" "$OUT/instrument-widget-host.txt" | tee "$OUT/widget-host-diag.txt" || true
 adb logcat -d | grep -i "WidgetProbe" | tail -8 | tr -d '\r' | tee "$OUT/widget-probe-log.txt"
 capture widget-host
+adb logcat -d | grep -E "WIDGET-(BIG|SMALL|WIDE)" | tail -8 | tr -d '\r' | tee "$OUT/widget-sizes-diag.txt" || true
+adb shell wm size reset >/dev/null 2>&1 || true
+adb shell wm density reset >/dev/null 2>&1 || true
 
 echo "== phase 6: Ramadan iftar/fajr cannon =="
 adb shell am instrument -w -e class com.example.RamadanCannonDeviceTest "$RUNNER" 2>&1 | tee "$OUT/instrument-cannon.txt"
