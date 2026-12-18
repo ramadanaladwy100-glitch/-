@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.more.KhatmaPlan
 import com.example.data.more.MoreStore
+import com.example.data.ramadan.CannonPlayerService
 import com.example.data.ramadan.RamadanCalc
 import com.example.data.ramadan.RamadanPrefs
 import com.example.data.ramadan.RamadanReminders
@@ -239,6 +240,33 @@ fun RamadanScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                             },
                             modifier = Modifier.testTag("ramadan_cannon_switch")
                         )
+                    }
+                    val previewing by CannonPlayerService.previewPlaying.collectAsState()
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).testTag("ramadan_cannon_preview_row"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            if (previewing) "شغّال دلوقتي…" else "اسمع الصوت الأول",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = {
+                                if (previewing) {
+                                    CannonPlayerService.stop(ctx)
+                                } else {
+                                    CannonPlayerService.preview(ctx)
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (previewing) MaterialTheme.colorScheme.error else EmeraldPrimary
+                            ),
+                            modifier = Modifier.testTag("ramadan_cannon_preview")
+                        ) {
+                            Text(if (previewing) "إيقاف" else "معاينة المدفع", fontSize = 12.sp, color = Color.White)
+                        }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                     var greetingOn by remember { mutableStateOf(RamadanPrefs.greetingOn(ctx)) }

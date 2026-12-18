@@ -15,6 +15,7 @@ import androidx.core.app.ServiceCompat
 import com.example.R
 import com.example.data.notifications.CrashLog
 import com.example.data.notifications.FsDiag
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * يشغّل صوت مدفع الإفطار/السحور في المقدمة لحد ما يخلص.
@@ -25,6 +26,7 @@ class CannonPlayerService : Service() {
     @Volatile private var player: MediaPlayer? = null
     @Volatile private var iftar: Boolean = true
     @Volatile private var greetingPlayed: Boolean = false
+    @Volatile private var preview: Boolean = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -36,6 +38,8 @@ class CannonPlayerService : Service() {
             }
             RamadanReminders.ensureChannel(this)
             iftar = intent?.getBooleanExtra(EXTRA_IFTAR, true) ?: true
+            preview = intent?.action == ACTION_PREVIEW
+            if (preview) previewPlaying.value = true
             val stopIntent = PendingIntent.getService(
                 this, 0,
                 Intent(this, CannonPlayerService::class.java).setAction(ACTION_STOP),
@@ -48,8 +52,8 @@ class CannonPlayerService : Service() {
             )
             val notification: Notification = NotificationCompat.Builder(this, RamadanReminders.CHANNEL)
                 .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle("مدفع رمضان")
-                .setContentText("مدفع الإفطار")
+                .setContentTitle(if (preview) "معاينة مدفع الإفطار" else "مدفع رمضان")
+                .setContentText(if (preview) "بيتشغّل من الإعدادات — مش تنبيه" else "مدفع الإفطار")
                 .setContentIntent(contentPi)
                 .addAction(0, "إيقاف", stopIntent)
                 .setSilent(true)
@@ -82,7 +86,7 @@ class CannonPlayerService : Service() {
             mp.setOnPreparedListener { p ->
                 try {
                     p.start()
-                    FsDiag.record(this, "cannon", "المدفع اشتغل")
+                    FsDiag.record(this, "cannon", if (preview) "المدفع اشتغل (معاينة)" else "المدفع اشتغل")
                 } catch (e: Exception) {
                     FsDiag.record(this, "cannon", "فشل التشغيل: ${e.javaClass.simpleName}")
                     stopPlayback()
@@ -104,7 +108,7 @@ class CannonPlayerService : Service() {
      * المدفع والفجر مالهمش تهنئة.
      */
     private fun playGreetingIfNeeded(): Boolean {
-        if (!iftar || greetingPlayed) return false
+        if (preview || !iftar || greetingPlayed) return false
         if (!RamadanPrefs.greetingOn(this)) {
             FsDiag.record(this, "greeting", "متوقفة من الإعدادات")
             return false
@@ -148,6 +152,8 @@ class CannonPlayerService : Service() {
     }
 
     private fun stopPlayback() {
+        previewPlaying.value = false
+        preview = false
         val mp = player
         player = null
         if (mp != null) {
@@ -178,8 +184,34 @@ class CannonPlayerService : Service() {
 
     companion object {
         const val ACTION_STOP = "com.example.action.CANNON_STOP"
+        const val ACTION_PREVIEW = "com.example.action.CANNON_PREVIEW"
         const val EXTRA_IFTAR = "iftar"
         private const val NOTIF_ID = 8120
+
+        /** بيتغيّر لما المعاينة تشتغل أو تقف، عشان زرار الإيقاف يظهر في الشاشة */
+        val previewPlaying = MutableStateFlow(false)
+
+        /** معاينة صوت المدفع: نفس خدمة التشغيل بتاعة المدفع المجدول، من غير أي منبّه أو تغيير إعداد */
+        fun preview(context: Context): Boolean = try {
+            val i = Intent(context, CannonPlayerService::class.java)
+                .setAction(ACTION_PREVIEW)
+                .putExtra(EXTRA_IFTAR, true)
+            if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(i) else context.startService(i)
+            true
+        } catch (t: Throwable) {
+            FsDiag.record(context, "cannon", "فشل تشغيل المعاينة: ${t.javaClass.simpleName}")
+            false
+        }
+
+        fun stop(context: Context) {
+            try {
+                context.startService(
+                    Intent(context, CannonPlayerService::class.java).setAction(ACTION_STOP)
+                )
+            } catch (_: Throwable) {
+            }
+            previewPlaying.value = false
+        }
 
         fun start(context: Context, iftar: Boolean = true): Boolean = try {
             val i = Intent(context, CannonPlayerService::class.java).putExtra(EXTRA_IFTAR, iftar)

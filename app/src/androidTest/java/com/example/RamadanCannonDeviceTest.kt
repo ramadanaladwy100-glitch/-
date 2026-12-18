@@ -99,6 +99,57 @@ class RamadanCannonDeviceTest {
         RamadanPrefs.setGreetingOn(context, true)
     }
 
+    /** زرار المعاينة: بيشغّل نفس صوت المدفع، والزرار التاني بيوقفه */
+    @Test
+    fun the_preview_button_plays_the_cannon_and_the_stop_button_stops_it() {
+        assertTrue("زر المعاينة ما اشتغلش", CannonPlayerService.preview(context))
+        assertTrue(
+            "صوت المعاينة ما اشتغلش. السجل: " + FsDiag.get(context, "cannon"),
+            musicPlaying(15_000)
+        )
+        val line = FsDiag.get(context, "cannon")
+        println("PREVIEW-DIAG: $line")
+        assertTrue("المعاينة ما سجّلتش إنها معاينة: $line", line?.contains("معاينة") == true)
+        assertTrue("حالة المعاينة ما اتغيّرتش", CannonPlayerService.previewPlaying.value)
+
+        CannonPlayerService.stop(context)
+        val deadline = System.currentTimeMillis() + 10_000
+        var stopped = false
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        while (System.currentTimeMillis() < deadline) {
+            if (am?.isMusicActive != true) { stopped = true; break }
+            Thread.sleep(250)
+        }
+        assertTrue("الصوت ما وقفش بعد زرار الإيقاف", stopped)
+        assertTrue("حالة المعاينة لسه شغالة بعد الإيقاف", !CannonPlayerService.previewPlaying.value)
+    }
+
+    /** المعاينة ما تلمسش منبهات المدفع ولا إعداداته */
+    @Test
+    fun the_preview_does_not_touch_the_cannon_alarms_or_settings() {
+        RamadanPrefs.setIftarOn(context, true)
+        RamadanPrefs.setSuhoorOn(context, true)
+        RamadanPrefs.setIftarBefore(context, 15)
+        RamadanPrefs.setSuhoorBefore(context, 30)
+        RamadanReminders.reschedule(context)
+        Thread.sleep(1500)
+        val alarmsBefore = FsDiag.get(context, "alarms")
+        val before = listOf(
+            RamadanPrefs.iftarOn(context), RamadanPrefs.iftarBefore(context),
+            RamadanPrefs.suhoorOn(context), RamadanPrefs.suhoorBefore(context)
+        )
+        CannonPlayerService.preview(context)
+        Thread.sleep(4000)
+        CannonPlayerService.stop(context)
+        Thread.sleep(1000)
+        val after = listOf(
+            RamadanPrefs.iftarOn(context), RamadanPrefs.iftarBefore(context),
+            RamadanPrefs.suhoorOn(context), RamadanPrefs.suhoorBefore(context)
+        )
+        assertEquals("المعاينة غيّرت إعدادات المدفع", before, after)
+        assertEquals("المعاينة غيّرت سجل المنبهات", alarmsBefore, FsDiag.get(context, "alarms"))
+    }
+
     /** المدفع منفصل: تشغيله ما يلغيش تنبيهات الإفطار/السحور اللي المستخدم ظابطها */
     @Test
     fun the_cannon_does_not_change_the_iftar_and_suhoor_settings() {
