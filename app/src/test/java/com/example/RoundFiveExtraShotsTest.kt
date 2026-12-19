@@ -5,7 +5,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import com.example.ui.screens.AudioScreen
@@ -68,6 +71,17 @@ class RoundFiveExtraShotsTest {
         }
         composeTestRule.waitForIdle()
         Thread.sleep(3000)
+        // نشيل أي نافذة «نزّل المصحف كامل؟» عشان الشريط اللي تحت يبان
+        for (label in listOf("بعدين", "بعدًا", "لاحقًا", "إغلاق")) {
+            try {
+                composeTestRule.onAllNodesWithText(label).onFirst().performClick()
+                composeTestRule.waitForIdle()
+                Thread.sleep(800)
+                break
+            } catch (_: Throwable) {
+            }
+        }
+        Thread.sleep(1200)
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/mushaf-auto-360dp.png")
     }
 }
