@@ -54,6 +54,8 @@ object AyahImageRenderer {
         quranFontId: String? = FontPrefs.quranFont.value
     ): Bitmap? = try {
         val out = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        // البتماب ممكن ييجي بذاكرة مش مصفّرة، فبنمسحه الأول عشان مفيش رسمة قديمة تبان تحتها
+        out.eraseColor(Color.parseColor("#0B3B2E"))
         val canvas = Canvas(out)
         drawBackground(context, canvas, backgroundRes)
         drawScrim(canvas)
@@ -151,8 +153,9 @@ object AyahImageRenderer {
         var size = 84f
         var paint = ayahPaint(context, quranFontId, size)
         var lines = wrap(text, paint, width)
-        while (size > 30f && lines.size * (size * 1.55f) > maxHeight) {
-            size -= 4f
+        fun tooWide() = lines.any { paint.measureText(it) > width }
+        while (size > 26f && (lines.size * (size * 1.55f) > maxHeight || tooWide())) {
+            size -= 3f
             paint = ayahPaint(context, quranFontId, size)
             lines = wrap(text, paint, width)
         }
@@ -171,9 +174,14 @@ object AyahImageRenderer {
         val shadow = TextPaint(paint).apply { color = 0x99000000.toInt() }
         for (line in lines) {
             y += lineHeight
+            // لو القياس طلع أقل من الحقيقة، بنضغط السطر نفسه لحد ما يدخل جوه العرض
+            val measured = paint.measureText(line)
+            paint.textScaleX = if (measured > width) width / measured else 1f
+            shadow.textScaleX = paint.textScaleX
             canvas.drawText(line, SIZE / 2f + 2f, y + 3f, shadow)
             canvas.drawText(line, SIZE / 2f, y, paint)
         }
+        paint.textScaleX = 1f
     }
 
     private fun drawFooter(canvas: Canvas, surahName: String, ayahNumber: Int) {

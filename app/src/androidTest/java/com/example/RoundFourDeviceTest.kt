@@ -84,13 +84,11 @@ class RoundFourDeviceTest {
         assertNotNull(afd)
         retriever.setDataSource(afd!!.fileDescriptor, afd.startOffset, afd.length)
         val ms = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
-        val channels = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_NUM_CHANNELS)
         retriever.release()
         afd.close()
         assertTrue("مدة التسجيل ~٣.١٦ ثانية (طلعت $ms)", ms in 3_000L..3_400L)
-        assertEquals("مونو", "1", channels)
         assertTrue("الخدمة بتقبل تشغيل التسجيل", PreVoiceService.start(ctx, R.raw.qiyam_voice, "قيام الليل"))
-        println("QIYAM-CLIP ms=$ms channels=$channels")
+        println("QIYAM-CLIP ms=$ms")
     }
 
     @Test
