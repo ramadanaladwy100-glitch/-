@@ -34,9 +34,30 @@ fun FeatureGrid(
     viewModel: TarteeliViewModel,
     onOpen: (MoreSub) -> Unit,
     showAssistant: Boolean = false,
-    onOpenAssistant: () -> Unit = {}
+    onOpenAssistant: () -> Unit = {},
+    wallpaperScreen: com.example.data.theme.WallpaperScreen? = null
 ) {
     val context = LocalContext.current
+    // لو فيه خلفية ورا الشبكة، لون اسم الأيقونة بيتحسب من سطوع الخلفية نفسها + ضل خفيف،
+    // عشان الاسم ما يختفيش على خلفية فاتحة أو غامقة. من غير خلفية: نفس ألوان الثيم زي الأول.
+    val onWallpaper = wallpaperScreen != null &&
+        com.example.data.theme.WallpaperStore.selectedId(context, wallpaperScreen) != com.example.data.theme.WallpaperStore.DEFAULT_ID
+    val lightWallpaper = androidx.compose.runtime.remember(onWallpaper, wallpaperScreen) {
+        onWallpaper && com.example.data.theme.WallpaperStore.isLightBackground(context, wallpaperScreen!!)
+    }
+    val labelColor = when {
+        !onWallpaper -> MaterialTheme.colorScheme.onSurface
+        lightWallpaper -> Color(0xFF0B231B)
+        else -> Color.White
+    }
+    val labelShadow = if (onWallpaper) {
+        androidx.compose.ui.graphics.Shadow(
+            color = if (lightWallpaper) Color(0x88FFFFFF) else Color(0xAA000000),
+            offset = androidx.compose.ui.geometry.Offset(0f, 1.5f),
+            blurRadius = 5f
+        )
+    } else null
+    val sectionColor = if (onWallpaper) labelColor else Emerald
     val sections = listOf(
         FeatureSection(
             "القرآن", listOf(
@@ -105,7 +126,15 @@ fun FeatureGrid(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(6.dp).background(Gold, CircleShape))
                     Spacer(Modifier.width(7.dp))
-                    Text(section.title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Emerald)
+                    Text(
+                        section.title,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            shadow = labelShadow,
+                            color = sectionColor,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
                     Spacer(Modifier.width(10.dp))
                     Box(Modifier.weight(1f).height(1.dp).background(Gold.copy(alpha = 0.30f)))
                 }
@@ -137,9 +166,13 @@ fun FeatureGrid(
                                 Text(
                                     f.title,
                                     textAlign = TextAlign.Center,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    lineHeight = 15.sp,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        shadow = labelShadow,
+                                        color = labelColor,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        lineHeight = 15.sp
+                                    ),
                                     maxLines = 2
                                 )
                             }

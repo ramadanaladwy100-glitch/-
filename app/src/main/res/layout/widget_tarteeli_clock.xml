@@ -12,4 +12,15 @@
         android:layout_height="match_parent"
         android:scaleType="fitXY"
         android:contentDescription="ساعة ترتيلي" />
+
+    <!-- ميدالية الصلاة على النبي في الجنب الفاضي، بنفس مقاسها في ويدجت الصلاة على النبي -->
+    <ImageView
+        android:id="@+id/tw_medallion"
+        android:layout_width="86dp"
+        android:layout_height="86dp"
+        android:layout_gravity="start|top"
+        android:layout_marginStart="26dp"
+        android:layout_marginTop="22dp"
+        android:contentDescription="الصلاة على النبي"
+        android:src="@drawable/medallion" />
 </FrameLayout>

@@ -110,6 +110,55 @@ object WallpaperStore {
         return builtInOptions.firstOrNull { it.id == id }?.res ?: 0
     }
 
+    private val lightCache = HashMap<String, Boolean>()
+
+    /**
+     * هل الخلفية المختارة للشاشة دي فاتحة؟
+     * بنقرا صورة الخلفية نفسها (الجاهزة أو صورة المستخدم) ونحسب متوسط السطوع،
+     * عشان أسماء الأيقونات تختار لونها من اللي وراها فعلاً مش من لون ثابت في الكود.
+     */
+    fun isLightBackground(c: Context, screen: WallpaperScreen): Boolean {
+        val id = selectedId(c, screen)
+        if (id == DEFAULT_ID) return false
+        val key = screen.key + "|" + id
+        lightCache[key]?.let { return it }
+        val value = try {
+            val opts = BitmapFactory.Options().apply { inSampleSize = 8 }
+            val bmp = if (id == CUSTOM_ID) {
+                customBitmap(c, screen)
+            } else {
+                val res = resFor(c, screen)
+                if (res == 0) null else BitmapFactory.decodeResource(c.resources, res, opts)
+            }
+            if (bmp == null) false else averageIsLight(bmp).also { if (id != CUSTOM_ID) bmp.recycle() }
+        } catch (_: Throwable) {
+            false
+        }
+        lightCache[key] = value
+        return value
+    }
+
+    private fun averageIsLight(bmp: Bitmap): Boolean {
+        var sum = 0.0
+        var count = 0
+        var y = 0
+        while (y < bmp.height) {
+            var x = 0
+            while (x < bmp.width) {
+                val px = bmp.getPixel(x, y)
+                val r = (px shr 16) and 0xFF
+                val g = (px shr 8) and 0xFF
+                val b = px and 0xFF
+                sum += (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0
+                count++
+                x += 6
+            }
+            y += 6
+        }
+        if (count == 0) return false
+        return (sum / count) > 0.58
+    }
+
     fun customBitmap(c: Context, screen: WallpaperScreen): Bitmap? {
         if (selectedId(c, screen) != CUSTOM_ID) return null
         val f = customFile(c, screen)

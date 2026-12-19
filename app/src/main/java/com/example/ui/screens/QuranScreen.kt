@@ -81,7 +81,22 @@ fun QuranScreen(
     var readingAyahPos by remember { mutableStateOf(0) }
     var readingAyahTotal by remember { mutableStateOf(0) }
     var readingPageNum by remember { mutableStateOf(0) }
+    // التشغيل التلقائي: شغّال افتراضيًا، ومحفوظ لو المستخدم قفله
+    var autoNext by remember { mutableStateOf(com.example.data.more.AutoNextPrefs.on(context)) }
     val textPlayerHolder = remember { arrayOfNulls<com.example.data.audio.PageAyahPlayer>(1) }
+    fun startPage(pageNum: Int, fromIndex: Int = 0) {
+        val page = pageNum.coerceIn(1, 604)
+        val pg = viewModel.quranRepo.getPage(page)
+        val items = pg.ayahs.map { it.surahNumber to it.numberInSurah }
+        if (items.isEmpty()) { isReadingText = false; return }
+        readingPageNum = page
+        readingAyahTotal = items.size
+        readingAyahPos = fromIndex + 1
+        val folder = mushafPrefs.getString("ayah_reciter", "Alafasy_128kbps") ?: "Alafasy_128kbps"
+        textPlayerHolder[0]?.start(folder, items, fromIndex)
+        isReadingText = true
+    }
+
 
     DisposableEffect(Unit) {
         val player = com.example.data.audio.PageAyahPlayer(
@@ -90,7 +105,16 @@ fun QuranScreen(
                 val pg = viewModel.quranRepo.getPage(readingPageNum)
                 highlightedAyah = pg.ayahs.getOrNull(idx)?.globalNumber
             },
-            onFinished = { isReadingText = false },
+            onFinished = {
+                // الصفحة خلصت: لو التشغيل التلقائي شغّال، اللي بعدها تبدأ لوحدها لحد آخر المصحف
+                if (autoNext && readingPageNum in 1 until 604) {
+                    val nextPage = readingPageNum + 1
+                    startPage(nextPage)
+                    viewModel.openMushafAtPage(nextPage)
+                } else {
+                    isReadingText = false
+                }
+            },
             onError = { isReadingText = false }
         )
         textPlayerHolder[0] = player
@@ -342,19 +366,40 @@ fun QuranScreen(
                     }
                 }
 
-                // Reading status chip while listening
+                // Reading status chip while listening + the automatic-next switch
                 if (isReadingText) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Text(
-                            text = "يُقرأ الآن: آية $readingAyahPos من $readingAyahTotal",
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                        )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Text(
+                                text = "يُقرأ الآن: آية $readingAyahPos من $readingAyahTotal",
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        }
+                        Surface(
+                            color = if (autoNext) GoldAccent else MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable {
+                                    autoNext = !autoNext
+                                    com.example.data.more.AutoNextPrefs.setOn(context, autoNext)
+                                }
+                                .testTag("auto_next_toggle")
+                        ) {
+                            Text(
+                                text = if (autoNext) "تلقائي" else "تلقائي مقفول",
+                                color = if (autoNext) EmeraldDark else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
 

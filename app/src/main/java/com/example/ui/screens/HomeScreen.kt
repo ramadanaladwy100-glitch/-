@@ -178,7 +178,13 @@ fun HomeScreen(
 
         item { TodayBoardCard(viewModel) }
 
-        item { FeatureGrid(viewModel, onOpen = { viewModel.openMore(it.name) }) }
+        item {
+            FeatureGrid(
+                viewModel,
+                onOpen = { viewModel.openMore(it.name) },
+                wallpaperScreen = com.example.data.theme.WallpaperScreen.HOME
+            )
+        }
         // Welcome Header with Hero Banner
         item {
             Card(

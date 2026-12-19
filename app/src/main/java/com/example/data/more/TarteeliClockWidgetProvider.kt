@@ -377,6 +377,54 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             return bmp
         }
 
+        /**
+         * الرسمة الكبيرة بقت من نفس كود كارت التطبيق (TarteeliClockDesign) — مش نسخة تانية،
+         * فالشكل والألوان والخط واحد في الاتنين. بنكبّرها لتملا مقاس الويدجت (قص من الزيادة).
+         */
+        internal fun renderDesign(context: Context, wPx: Int, hPx: Int): android.graphics.Bitmap? {
+            return try {
+                val now = Calendar.getInstance()
+                val times = MoreStore.loadPrayerTimes(context).filter { it.first != "الشروق" }.take(5)
+                val next = com.example.ui.clock.TarteeliClockDesign.nextPrayer(times, now)
+                val hijri = try {
+                    val h = HijriUtils.of(now)
+                    "${h.day} ${HijriUtils.MONTHS_AR[h.month]} ${h.year}هـ"
+                } catch (_: Throwable) { "" }
+                val model = com.example.ui.clock.TarteeliClockDesign.Model(
+                    hour24 = now.get(Calendar.HOUR_OF_DAY),
+                    minute = now.get(Calendar.MINUTE),
+                    second = now.get(Calendar.SECOND),
+                    gregorian = com.example.ui.clock.TarteeliClockDesign.gregorian(now),
+                    hijri = hijri,
+                    nextName = next?.first ?: "",
+                    countdown = com.example.ui.clock.TarteeliClockDesign.countdownText(next, now),
+                    times = times.map {
+                        com.example.ui.clock.TarteeliClockDesign.formatTime(it.second, it.third) to
+                            com.example.ui.clock.TarteeliClockDesign.amPm(it.second)
+                    },
+                    city = MoreStore.locationLabel(context)
+                )
+                val design = com.example.ui.clock.TarteeliClockDesign.render(context, wPx, model) ?: return null
+                val out = android.graphics.Bitmap.createBitmap(wPx, hPx, android.graphics.Bitmap.Config.ARGB_8888)
+                val c = android.graphics.Canvas(out)
+                val scale = maxOf(wPx.toFloat() / design.width, hPx.toFloat() / design.height)
+                val dw = design.width * scale
+                val dh = design.height * scale
+                val dx = (wPx - dw) / 2f
+                val dy = (hPx - dh) / 2f
+                c.drawBitmap(
+                    design, null,
+                    android.graphics.RectF(dx, dy, dx + dw, dy + dh),
+                    android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+                )
+                design.recycle()
+                out
+            } catch (t: Throwable) {
+                CrashLog.record(context, "widget/design", t)
+                null
+            }
+        }
+
         private fun updateOne(context: Context, mgr: AppWidgetManager, id: Int) {
             try {
                 val v = RemoteViews(context.packageName, R.layout.widget_tarteeli_clock)
@@ -386,7 +434,19 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 val hDp = (opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0).let { if (it in 60..600) it else 180 }
                 val wPx = (wDp * density).toInt().coerceIn(120, 1600)
                 val hPx = (hDp * density).toInt().coerceIn(90, 1200)
-                render(context, wPx, hPx, wDp, hDp)?.let { v.setImageViewBitmap(R.id.tw_image, it) }
+                val big = hDp >= 135 && wDp >= 185
+                val bmp = if (big) renderDesign(context, wPx, hPx) else render(context, wPx, hPx, wDp, hDp)
+                bmp?.let { v.setImageViewBitmap(R.id.tw_image, WidgetRound.corners(it, 22f * density)) }
+
+                // الميدالية (الصلاة على النبي) في الجنب الفاضي، والدوس عليها بيفتح قسم الصلاة على النبي
+                val salawat = Intent(context, com.example.MainActivity::class.java).apply {
+                    putExtra("open_more", "SALAWAT")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                }
+                v.setOnClickPendingIntent(
+                    R.id.tw_medallion,
+                    PendingIntent.getActivity(context, 462, salawat, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                )
 
                 val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
                 if (launch != null) {
