@@ -90,6 +90,14 @@ class RoundFiveShotsTest {
     @Test
     fun the_clock_widget_bitmap_comes_from_the_in_app_design() {
         val ctx = app()
+        // نجهّز مواقيت ومكان زي اللي على موبايله، عشان الصورة تبان ببيانات حقيقية
+        com.example.data.more.MoreStore.savePrayerTimes(
+            ctx,
+            listOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"),
+            listOf(5, 6, 11, 14, 16, 18),
+            listOf(13, 46, 52, 40, 59, 22)
+        )
+        com.example.data.more.MoreStore.saveLocationLabel(ctx, "طنطا")
         val widget = TarteeliClockWidgetProvider.renderDesign(ctx, 800, 534)
         assertNotNull("الويدجت لازم يترسم من نفس تصميم الكارت", widget)
         assertEquals(800, widget!!.width)

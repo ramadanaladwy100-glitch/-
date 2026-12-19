@@ -105,8 +105,8 @@ object TarteeliClockDesign {
             canvas.scale(k, k)
 
             // التاريخ الميلادي والهجري
-            canvas.drawText(model.gregorian, 1022f, 158f, paint(context, 42f, Paint.Align.RIGHT, false))
-            canvas.drawText(model.hijri, 1032f, 246f, paint(context, 38f, Paint.Align.RIGHT, false))
+            canvas.drawText(arDigits(model.gregorian), 1022f, 158f, paint(context, 42f, Paint.Align.RIGHT, false))
+            canvas.drawText(arDigits(model.hijri), 1032f, 246f, paint(context, 38f, Paint.Align.RIGHT, false))
 
             // الوقت الرقمي
             val hh = when {
@@ -114,29 +114,32 @@ object TarteeliClockDesign {
                 model.hour24 > 12 -> model.hour24 - 12
                 else -> model.hour24
             }
-            val timeText = "$hh:" + model.minute.toString().padStart(2, '0')
+            val timeText = arDigits("$hh:" + model.minute.toString().padStart(2, '0'))
             canvas.drawText(timeText, 985f, 392f, paint(context, 150f, Paint.Align.RIGHT, true))
             canvas.drawText(
-                if (model.hour24 >= 12) "PM" else "AM",
+                if (model.hour24 >= 12) "م" else "ص",
                 998f, 392f, paint(context, 52f, Paint.Align.LEFT, true)
             )
 
             // الصلاة القادمة والعداد
             canvas.drawText(model.nextName, 888f, 505f, paint(context, 62f, Paint.Align.CENTER, false, ruqaa = true))
-            canvas.drawText(model.countdown, 800f, 588f, paint(context, 52f, Paint.Align.CENTER, true))
+            canvas.drawText(arDigits(model.countdown), 800f, 588f, paint(context, 52f, Paint.Align.CENTER, true))
             canvas.drawText("متبقي", 1012f, 586f, paint(context, 34f, Paint.Align.RIGHT, false, ruqaa = true))
 
             // مواقيت الصلوات الخمس (الأسماء مرسومة في الخلفية)
             val timePaint = paint(context, 62f, Paint.Align.CENTER, true)
             val amPmPaint = paint(context, 30f, Paint.Align.CENTER, false)
             for (i in 0 until 5) {
-                val item = model.times.getOrNull(i) ?: continue
-                canvas.drawText(item.first, CARD_CENTERS[i], 838f, timePaint)
-                canvas.drawText(item.second, CARD_CENTERS[i], 864f, amPmPaint)
+                // لو المواقيت لسه مش متسجلة على الجهاز، بنكتب شرطة واضحة بدل ما البطاقة تفضل فاضية
+                val item = model.times.getOrNull(i)
+                canvas.drawText(if (item == null) "--:--" else arDigits(item.first), CARD_CENTERS[i], 838f, timePaint)
+                canvas.drawText(item?.second ?: "", CARD_CENTERS[i], 864f, amPmPaint)
             }
 
             // المدينة
-            canvas.drawText(model.city, 790f, 944f, paint(context, 40f, Paint.Align.RIGHT, false))
+            if (model.city.isNotBlank()) {
+                canvas.drawText(model.city, 790f, 944f, paint(context, 40f, Paint.Align.RIGHT, false))
+            }
 
             drawHands(canvas, model)
 
@@ -181,6 +184,13 @@ object TarteeliClockDesign {
     }
 
     // ---------------- تجهيز البيانات ----------------
+
+    /** أرقام عربي-هندي زي ما بيقراها: ٠١٢٣٤٥٦٧٨٩ */
+    fun arDigits(s: String): String {
+        val sb = StringBuilder(s.length)
+        for (ch in s) sb.append(if (ch in '0'..'9') ('\u0660' + (ch - '0')) else ch)
+        return sb.toString()
+    }
 
     fun formatTime(hour24: Int, minute: Int): String {
         val h = when {
