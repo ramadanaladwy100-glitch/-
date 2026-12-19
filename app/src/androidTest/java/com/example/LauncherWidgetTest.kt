@@ -65,32 +65,37 @@ class LauncherWidgetTest {
 
         val mgr = AppWidgetManager.getInstance(ctx)
         val comp = ComponentName(ctx, TarteeliClockWidgetProvider::class.java)
+        val before = mgr.getAppWidgetIds(comp).size
         val requested = mgr.requestPinAppWidget(comp, null, null)
         println("PIN-REQUESTED: $requested")
         Thread.sleep(2500)
         shot("launcher-pin-dialog.png")
 
-        // دوس على زر التأكيد في نافذة اللانشر (الاسم بيختلف حسب اللغة)
-        val labels = setOf("Add", "ADD", "Add automatically", "ADD AUTOMATICALLY", "إضافة", "إضافة تلقائيًا", "إضافة إلى الشاشة الرئيسية")
+        // نافذة اللانشر بتقول «Add to home screen» / «إضافة إلى الشاشة الرئيسية»
+        val wants = listOf("Add to home screen", "إضافة إلى الشاشة الرئيسية", "إضافة", "Add")
         var tapped = "none"
-        for (attempt in 0 until 10) {
-            val hit = nodes().firstOrNull { it.first in labels }
-            if (hit != null) {
-                tap((hit.second.centerX()), (hit.second.centerY()))
-                tapped = hit.first
-                break
+        for (attempt in 0 until 12) {
+            val list = nodes()
+            for (w in wants) {
+                val hit = list.firstOrNull { it.first.contains(w) }
+                if (hit != null) {
+                    tap(hit.second.centerX(), hit.second.centerY())
+                    tapped = hit.first
+                    break
+                }
             }
+            if (tapped != "none") break
             Thread.sleep(1000)
         }
         println("PIN-TAPPED: $tapped")
-        Thread.sleep(3500)
+        Thread.sleep(4000)
 
         inst.uiAutomation.executeShellCommand("input keyevent KEYCODE_HOME").close()
-        Thread.sleep(5000)
+        Thread.sleep(6000)
         shot("launcher-widget.png")
-        val ids = AppWidgetManager.getInstance(ctx).getAppWidgetIds(comp)
-        println("LAUNCHER-WIDGET-IDS: ${ids.size}")
+        val after = AppWidgetManager.getInstance(ctx).getAppWidgetIds(comp).size
+        println("WIDGET-IDS: $before -> $after")
         println("LAUNCHER-TEXTS: " + nodes().joinToString(" | ") { it.first }.take(400))
-        assertTrue("الويدجت ما اتضافش على اللانشر", ids.isNotEmpty())
+        assertTrue("الويدجت ما اتضافش على اللانشر (زرار الإضافة: $tapped)", after > before)
     }
 }
