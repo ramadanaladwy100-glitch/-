@@ -76,20 +76,6 @@ grep -q "OK (" "$OUT/instrument-roundfour.txt" || STATUS=$(( STATUS + 1 ))
 grep -E "QIYAM-|SHARE-IMAGE|QADA " "$OUT/instrument-roundfour.txt" | tee "$OUT/roundfour-diag.txt" || true
 capture roundfour
 
-echo "-- screenshots of the two new screens at 360dp (1080px wide, density 480) --"
-adb shell wm density 480 || true
-sleep 2
-adb shell am force-stop "$PKG" || true
-adb shell am start -n "$PKG/com.example.MainActivity" --es open_more QIYAM >/dev/null 2>&1 || true
-sleep 5
-adb exec-out screencap -p > "$OUT/ui-qiyam-360dp.png" 2>/dev/null || true
-adb shell am force-stop "$PKG" || true
-adb shell am start -n "$PKG/com.example.MainActivity" --es open_more QADA >/dev/null 2>&1 || true
-sleep 5
-adb exec-out screencap -p > "$OUT/ui-qada-360dp.png" 2>/dev/null || true
-adb shell wm density reset || true
-ls -l "$OUT"/ui-qiyam-360dp.png "$OUT"/ui-qada-360dp.png 2>/dev/null | tee -a "$OUT/artifact.txt"
-
 echo "== phase 2: adhan with the screen OFF =="
 adb shell input keyevent 26
 sleep 3
