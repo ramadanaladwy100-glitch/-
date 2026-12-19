@@ -64,6 +64,12 @@ adb shell am instrument -w -e class com.example.ClockUiDeviceTest "$RUNNER" 2>&1
 grep -q "OK (" "$OUT/instrument-ui.txt" || STATUS=$(( STATUS + 1 ))
 capture ui
 
+echo "== phase 1b: round three screens (home countdown, azkar, qibla, khatma) =="
+adb shell am instrument -w -e class com.example.RoundThreeDeviceTest "$RUNNER" 2>&1 | tee "$OUT/instrument-roundthree.txt"
+grep -q "OK (" "$OUT/instrument-roundthree.txt" || STATUS=$(( STATUS + 1 ))
+grep -E "HOME-COUNTDOWN|AZKAR-COUNT|QIBLA-TEXT|KHATMA-TAGS" "$OUT/instrument-roundthree.txt" | tee "$OUT/roundthree-diag.txt" || true
+capture roundthree
+
 echo "== phase 2: adhan with the screen OFF =="
 adb shell input keyevent 26
 sleep 3
