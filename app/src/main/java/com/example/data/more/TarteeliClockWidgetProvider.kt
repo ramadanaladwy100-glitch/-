@@ -169,8 +169,8 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
 
             val now = Calendar.getInstance()
             // عقارب الساعة: مركزها ونصف قطرها من صورة الخلفية
-            val cx = 0.2337f * wPx
-            val cy = 0.334f * hPx
+            val cx = 0.2227f * wPx
+            val cy = 0.338f * hPx
             val r = 0.1265f * wPx
             val handPaint = android.graphics.Paint().apply {
                 isAntiAlias = true
@@ -216,14 +216,15 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             if (times.isNotEmpty()) {
                 val next = times[idx]
                 // اسم الصلاة جوه البطاقة اللي جنب أيقونة الجامع، والعدّاد جوه البطاقة اللي تحتها
-                c.drawText(next.first, 0.574f * wPx, 0.465f * hPx, paint(gold, 0.075f * hPx))
+                c.drawText(next.first, 0.574f * wPx, 0.497f * hPx, paint(gold, 0.075f * hPx))
                 val remain = (nextPrayerAt(context) ?: System.currentTimeMillis()) - System.currentTimeMillis()
                 val secs = (remain / 1000).coerceAtLeast(0)
                 val count = String.format(Locale.US, "%d:%02d:%02d", secs / 3600, (secs % 3600) / 60, secs % 60)
                 c.drawText(count, 0.527f * wPx, 0.565f * hPx, paint(white, 0.062f * hPx))
 
-                // الخمس شرائح: كل وقت في نص شريحته بالظبط (المراكز مقيسة من الخلفية)
-                val chipCentres = floatArrayOf(0.1327f, 0.3155f, 0.4977f, 0.6777f, 0.8582f)
+                // الخمس شرائح: كل وقت في نص شريحته بالظبط (المراكز مقيسة من الخلفية).
+                // الصف في التصميم متقري من اليمين: الفجر في أقصى اليمين، فالترتيب معكوس.
+                val chipCentres = floatArrayOf(0.8582f, 0.6777f, 0.4977f, 0.3155f, 0.1327f)
                 for (i in 0 until 5) {
                     val t = times.getOrNull(i) ?: continue
                     c.drawText(
@@ -236,7 +237,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             } else {
                 c.drawText("افتح ترتيلي مرة", 0.527f * wPx, 0.465f * hPx, paint(gold, 0.070f * hPx))
             }
-            c.drawText(MoreStore.locationLabel(context), 0.461f * wPx, 0.885f * hPx, paint(gold, 0.046f * hPx))
+            c.drawText(MoreStore.locationLabel(context), 0.461f * wPx, 0.946f * hPx, paint(gold, 0.046f * hPx))
             return bmp
         }
 
@@ -289,7 +290,9 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 if (now.get(Calendar.HOUR) == 0) 12 else now.get(Calendar.HOUR),
                 now.get(Calendar.MINUTE), now.get(Calendar.SECOND)
             )
-            c.drawText(clockText, wPx / 2f, 0.31f * hPx, paint(white, 0.235f * hPx))
+            val pClock = paint(white, 0.235f * hPx)
+            fitToWidth(pClock, clockText, 0.90f * wPx)
+            c.drawText(clockText, wPx / 2f, 0.31f * hPx, pClock)
 
             val times = MoreStore.loadPrayerTimes(context).filter { it.first != "الشروق" }
             val minutesNow = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
@@ -303,12 +306,23 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 val pName = paint(gold, 0.150f * hPx, android.graphics.Paint.Align.RIGHT)
                 val pCount = paint(white, 0.150f * hPx, android.graphics.Paint.Align.LEFT)
                 val nameW = pName.measureText(next.first)
+                val countW = pCount.measureText(count)
                 val gap = 0.030f * wPx
-                val total = nameW + gap + pCount.measureText(count)
-                val x0 = (wPx - total) / 2f
+                val total = nameW + gap + countW
+                val shrink = (0.92f * wPx) / total
+                if (shrink < 1f) {
+                    pName.textSize *= shrink
+                    pCount.textSize *= shrink
+                }
+                val nameW2 = pName.measureText(next.first)
+                val countW2 = pCount.measureText(count)
+                val gap2 = gap * shrink.coerceAtMost(1f)
+                val total2 = nameW2 + gap2 + countW2
+                val x0 = (wPx - total2) / 2f
                 val baseline = 0.545f * hPx
-                c.drawText(next.first, x0 + nameW, baseline, pName)
-                c.drawText(count, x0 + nameW + gap, baseline, pCount)
+                // بالعربي: اسم الصلاة على اليمين والعدّاد على الشمال
+                c.drawText(count, x0, baseline, pCount)
+                c.drawText(next.first, x0 + countW2 + gap2 + nameW2, baseline, pName)
             }
 
             // الخمس شرائح: كارت صغير لكل صلاة، الاسم فوق والوقت تحته
@@ -329,13 +343,19 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             }
             val cardR = 0.045f * wPx
             for (i in 0 until 5) {
-                val left = margin + i * (cardW + gap)
+                // بالعربي الصف بيتقري من اليمين: الفجر في أقصى اليمين والعشاء في أقصى الشمال
+                val left = margin + (4 - i) * (cardW + gap)
                 val rect = android.graphics.RectF(left, top, left + cardW, bottom)
                 c.drawRoundRect(rect, cardR, cardR, cardPaint)
                 c.drawRoundRect(rect, cardR, cardR, cardStroke)
                 val t = times.getOrNull(i) ?: continue
-                c.drawText(t.first, left + cardW / 2f, top + 0.40f * cardH, paint(cream, 0.066f * hPx))
-                c.drawText(fmt12(t.second, t.third), left + cardW / 2f, top + 0.84f * cardH, paint(cream, 0.072f * hPx))
+                val pN = paint(cream, 0.066f * hPx)
+                val pT = paint(cream, 0.072f * hPx)
+                fitToWidth(pN, t.first, 0.86f * cardW)
+                val label = fmt12(t.second, t.third)
+                fitToWidth(pT, label, 0.86f * cardW)
+                c.drawText(t.first, left + cardW / 2f, top + 0.40f * cardH, pN)
+                c.drawText(label, left + cardW / 2f, top + 0.84f * cardH, pT)
             }
             return bmp
         }
@@ -362,6 +382,12 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             } catch (t: Throwable) {
                 CrashLog.record(context, "widget/update", t)
             }
+        }
+
+        /** يصغّر النص لو أعرض من المساحة المتاحة (عشان ما يتعداش حدود الكارت في أي مقاس) */
+        private fun fitToWidth(p: android.graphics.Paint, text: String, maxWidth: Float) {
+            val w = p.measureText(text)
+            if (w > maxWidth && w > 0f) p.textSize = p.textSize * (maxWidth / w)
         }
 
         private fun fmt12(hour24: Int, minute: Int): String {
