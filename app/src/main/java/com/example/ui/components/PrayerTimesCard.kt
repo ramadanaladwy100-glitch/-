@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -285,17 +286,21 @@ fun PrayerTimesCardClassic(
                                 )
                             )
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = item.timeFormatted,
-                                // الوقت و«ص/م» في سطر واحد، والخط بيصغر لو الشريحة ضاقت
-                                maxLines = 1,
-                                softWrap = false,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium,
-                                    fontSize = if (item.timeFormatted.length > 6) 9.sp else 10.sp,
-                                    color = if (isNext) Color.White else Color.White.copy(alpha = 0.95f)
+                            // الوقت و«ص/م» في سطر واحد، والخط بيصغر لحد ما يدخل جوه الشريحة بالظبط
+                            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                val fits = (maxWidth.value / (item.timeFormatted.length * 0.68f)).coerceIn(7.5f, 11f)
+                                Text(
+                                    text = item.timeFormatted,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = fits.sp,
+                                        color = if (isNext) Color.White else Color.White.copy(alpha = 0.95f)
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
                 }
