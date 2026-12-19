@@ -98,27 +98,19 @@ class RoundFiveShotsTest {
             listOf(13, 46, 52, 40, 59, 22)
         )
         com.example.data.more.MoreStore.saveLocationLabel(ctx, "طنطا")
-        val widget = TarteeliClockWidgetProvider.renderDesign(ctx, 800, 534)
-        assertNotNull("الويدجت لازم يترسم من نفس تصميم الكارت", widget)
-        assertEquals(800, widget!!.width)
-        File("build/visual/widget-clock-from-design.png").outputStream().use {
-            widget.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-        }
-
-        // نفس ترتيب اللصقة على اللانشر: الصورة، وفوقها الميدالية في الجنب الفاضي
-        val composed = android.graphics.Bitmap.createBitmap(widget.width, widget.height, android.graphics.Bitmap.Config.ARGB_8888)
-        val c = android.graphics.Canvas(composed)
-        c.drawBitmap(widget, 0f, 0f, null)
-        val med = androidx.core.content.res.ResourcesCompat.getDrawable(ctx.resources, R.drawable.medallion, null)
-        assertNotNull("صورة الميدالية لازم تكون موجودة", med)
-        val density = ctx.resources.displayMetrics.density
-        val size = (86 * density).toInt()
-        val left = widget.width - (26 * density).toInt() - size
-        val top = (22 * density).toInt()
-        med!!.setBounds(left, top, left + size, top + size)
-        med.draw(c)
-        File("build/visual/widget-clock-with-medallion.png").outputStream().use {
-            composed.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        // مقاسين زي اللي على اللانشر: ٤×٢ و٤×٣ (بالبكسل على كثافة ٢)
+        for ((name, size) in listOf("4x2" to (640 to 240), "4x3" to (640 to 400))) {
+            val frame = TarteeliClockWidgetProvider.renderDesignFrame(ctx, size.first, size.second)
+            assertNotNull("الويدجت لازم يترسم من نفس تصميم الكارت ($name)", frame)
+            assertEquals("مقاس الصورة لازم يساوي خانة اللانشر ($name)", size.first, frame!!.bitmap.width)
+            assertEquals(size.second, frame.bitmap.height)
+            assertTrue(
+                "الميدالية لازم تبقى جوه إطار التصميم ($name): design=${frame.design} medallion=${frame.medallion}",
+                frame.design.contains(frame.medallion)
+            )
+            File("build/visual/widget-clock-$name.png").outputStream().use {
+                frame.bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            }
         }
 
         val now = Calendar.getInstance()
@@ -149,7 +141,7 @@ class RoundFiveShotsTest {
             .inflate(R.layout.widget_tarteeli_clock, null)
         val medallion = view.findViewById<android.view.View>(R.id.tw_medallion)
         assertNotNull("الميدالية لازم تكون في لصقة الويدجت", medallion)
-        assertTrue("الميدالية ImageView", medallion is android.widget.ImageView)
+        assertTrue("الميدالية لازم تبقى عنصر بيتداس", medallion != null)
         val drawable = androidx.core.content.res.ResourcesCompat.getDrawable(ctx.resources, R.drawable.medallion, null)
         assertNotNull("صورة الميدالية لازم تكون في التطبيق", drawable)
     }

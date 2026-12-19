@@ -381,7 +381,19 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
          * الرسمة الكبيرة بقت من نفس كود كارت التطبيق (TarteeliClockDesign) — مش نسخة تانية،
          * فالشكل والألوان والخط واحد في الاتنين. بنكبّرها لتملا مقاس الويدجت (قص من الزيادة).
          */
-        internal fun renderDesign(context: Context, wPx: Int, hPx: Int): android.graphics.Bitmap? {
+        /** إطار التصميم جوه مستطيل الويدجت + مكان الميدالية، عشان الدوس يقع على الرسمة بالظبط */
+        internal data class DesignFrame(
+            val bitmap: android.graphics.Bitmap,
+            val design: android.graphics.RectF,
+            val medallion: android.graphics.RectF
+        )
+
+        /**
+         * التصميم كله (بالإطار والزخرفة) بيترسم متناسب مع مستطيل الويدجت اللي اللانشر بيديه فعلاً:
+         * بنحسب النسبة ونكبّر/نصغّر بالحفاظ عليها، والفراغ اللي حواليه بيتملا بلون الخلفية نفسه،
+         * فمافيش قص ولا حواف مقطوعة على أي مقاس. الميدالية بتترسم جوه التصميم نفسه.
+         */
+        internal fun renderDesignFrame(context: Context, wPx: Int, hPx: Int): DesignFrame? {
             return try {
                 val now = Calendar.getInstance()
                 val times = MoreStore.loadPrayerTimes(context).filter { it.first != "الشروق" }.take(5)
@@ -407,23 +419,48 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 val design = com.example.ui.clock.TarteeliClockDesign.render(context, wPx, model) ?: return null
                 val out = android.graphics.Bitmap.createBitmap(wPx, hPx, android.graphics.Bitmap.Config.ARGB_8888)
                 val c = android.graphics.Canvas(out)
-                val scale = maxOf(wPx.toFloat() / design.width, hPx.toFloat() / design.height)
+                // خلفية المستطيل كله بلون التصميم الداخلي (مش قص للتصميم)
+                c.drawRect(
+                    0f, 0f, wPx.toFloat(), hPx.toFloat(),
+                    android.graphics.Paint().apply {
+                        shader = android.graphics.LinearGradient(
+                            0f, 0f, 0f, hPx.toFloat(),
+                            android.graphics.Color.parseColor("#123028"),
+                            android.graphics.Color.parseColor("#07160F"),
+                            android.graphics.Shader.TileMode.CLAMP
+                        )
+                    }
+                )
+                val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+                val scale = minOf(wPx.toFloat() / design.width, hPx.toFloat() / design.height)
                 val dw = design.width * scale
                 val dh = design.height * scale
                 val dx = (wPx - dw) / 2f
                 val dy = (hPx - dh) / 2f
-                c.drawBitmap(
-                    design, null,
-                    android.graphics.RectF(dx, dy, dx + dw, dy + dh),
-                    android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
-                )
+                c.drawBitmap(design, null, android.graphics.RectF(dx, dy, dx + dw, dy + dh), paint)
+                // الميدالية (الصلاة على النبي) جوه إطار التصميم في الجنب الفاضي فوق يمين
+                val mSize = 0.19f * dw
+                val mx = dx + dw - mSize - 0.035f * dw
+                val my = dy + 0.05f * dh
+                val medRect = android.graphics.RectF(mx, my, mx + mSize, my + mSize)
+                try {
+                    val med = android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.medallion)
+                    if (med != null) {
+                        c.drawBitmap(med, null, medRect, paint)
+                        med.recycle()
+                    }
+                } catch (_: Throwable) {
+                }
                 design.recycle()
-                out
+                DesignFrame(out, android.graphics.RectF(dx, dy, dx + dw, dy + dh), medRect)
             } catch (t: Throwable) {
                 CrashLog.record(context, "widget/design", t)
                 null
             }
         }
+
+        internal fun renderDesign(context: Context, wPx: Int, hPx: Int): android.graphics.Bitmap? =
+            renderDesignFrame(context, wPx, hPx)?.bitmap
 
         private fun updateOne(context: Context, mgr: AppWidgetManager, id: Int) {
             try {
@@ -434,8 +471,9 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 val hDp = (opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0).let { if (it in 60..600) it else 180 }
                 val wPx = (wDp * density).toInt().coerceIn(120, 1600)
                 val hPx = (hDp * density).toInt().coerceIn(90, 1200)
-                val big = hDp >= 135 && wDp >= 185
-                val bmp = if (big) renderDesign(context, wPx, hPx) else render(context, wPx, hPx, wDp, hDp)
+                val big = hDp >= 110 && wDp >= 180
+                val frame = if (big) renderDesignFrame(context, wPx, hPx) else null
+                val bmp = frame?.bitmap ?: render(context, wPx, hPx, wDp, hDp)
                 bmp?.let { v.setImageViewBitmap(R.id.tw_image, WidgetRound.corners(it, 22f * density)) }
 
                 // الميدالية (الصلاة على النبي) في الجنب الفاضي، والدوس عليها بيفتح قسم الصلاة على النبي
@@ -447,6 +485,16 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                     R.id.tw_medallion,
                     PendingIntent.getActivity(context, 462, salawat, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 )
+                // مكان الميدالية المرسومة نفسه: بنحط فوقها مربع شفاف بيستقبل الدوس
+                frame?.let { f ->
+                    val size = (f.medallion.width()).toInt().coerceAtLeast(1)
+                    if (android.os.Build.VERSION.SDK_INT >= 31) {
+                        v.setViewLayoutWidth(R.id.tw_medallion, size, android.util.TypedValue.COMPLEX_UNIT_PX)
+                        v.setViewLayoutHeight(R.id.tw_medallion, size, android.util.TypedValue.COMPLEX_UNIT_PX)
+                    }
+                    v.setFloat(R.id.tw_medallion, "setX", f.medallion.left)
+                    v.setFloat(R.id.tw_medallion, "setY", f.medallion.top)
+                }
 
                 val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
                 if (launch != null) {
