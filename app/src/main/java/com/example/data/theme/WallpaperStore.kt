@@ -110,18 +110,22 @@ object WallpaperStore {
         return builtInOptions.firstOrNull { it.id == id }?.res ?: 0
     }
 
-    private val lightCache = HashMap<String, Boolean>()
+    private val lumCache = HashMap<String, Double>()
 
     /**
      * هل الخلفية المختارة للشاشة دي فاتحة؟
      * بنقرا صورة الخلفية نفسها (الجاهزة أو صورة المستخدم) ونحسب متوسط السطوع،
      * عشان أسماء الأيقونات تختار لونها من اللي وراها فعلاً مش من لون ثابت في الكود.
      */
-    fun isLightBackground(c: Context, screen: WallpaperScreen): Boolean {
+    fun isLightBackground(c: Context, screen: WallpaperScreen): Boolean =
+        luminance(c, screen) > 0.58
+
+    /** متوسط سطوع الخلفية من ٠ لـ١ (٠ = غامقة جدًا، ١ = بيضاء). */
+    fun luminance(c: Context, screen: WallpaperScreen): Double {
         val id = selectedId(c, screen)
-        if (id == DEFAULT_ID) return false
+        if (id == DEFAULT_ID) return 0.0
         val key = screen.key + "|" + id
-        lightCache[key]?.let { return it }
+        lumCache[key]?.let { return it }
         val value = try {
             val opts = BitmapFactory.Options().apply { inSampleSize = 8 }
             val bmp = if (id == CUSTOM_ID) {
@@ -130,15 +134,15 @@ object WallpaperStore {
                 val res = resFor(c, screen)
                 if (res == 0) null else BitmapFactory.decodeResource(c.resources, res, opts)
             }
-            if (bmp == null) false else averageIsLight(bmp).also { if (id != CUSTOM_ID) bmp.recycle() }
+            if (bmp == null) 0.0 else averageLuminance(bmp).also { if (id != CUSTOM_ID) bmp.recycle() }
         } catch (_: Throwable) {
-            false
+            0.0
         }
-        lightCache[key] = value
+        lumCache[key] = value
         return value
     }
 
-    private fun averageIsLight(bmp: Bitmap): Boolean {
+    private fun averageLuminance(bmp: Bitmap): Double {
         var sum = 0.0
         var count = 0
         var y = 0
@@ -155,8 +159,8 @@ object WallpaperStore {
             }
             y += 6
         }
-        if (count == 0) return false
-        return (sum / count) > 0.58
+        if (count == 0) return 0.0
+        return sum / count
     }
 
     fun customBitmap(c: Context, screen: WallpaperScreen): Bitmap? {

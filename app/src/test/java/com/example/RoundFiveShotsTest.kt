@@ -97,6 +97,22 @@ class RoundFiveShotsTest {
             widget.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
         }
 
+        // نفس ترتيب اللصقة على اللانشر: الصورة، وفوقها الميدالية في الجنب الفاضي
+        val composed = android.graphics.Bitmap.createBitmap(widget.width, widget.height, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(composed)
+        c.drawBitmap(widget, 0f, 0f, null)
+        val med = androidx.core.content.res.ResourcesCompat.getDrawable(ctx.resources, R.drawable.medallion, null)
+        assertNotNull("صورة الميدالية لازم تكون موجودة", med)
+        val density = ctx.resources.displayMetrics.density
+        val size = (86 * density).toInt()
+        val left = (26 * density).toInt()
+        val top = (22 * density).toInt()
+        med!!.setBounds(left, top, left + size, top + size)
+        med.draw(c)
+        File("build/visual/widget-clock-with-medallion.png").outputStream().use {
+            composed.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }
+
         val now = Calendar.getInstance()
         val card = TarteeliClockDesign.render(
             ctx, 800,

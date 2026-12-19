@@ -42,8 +42,15 @@ fun FeatureGrid(
     // عشان الاسم ما يختفيش على خلفية فاتحة أو غامقة. من غير خلفية: نفس ألوان الثيم زي الأول.
     val onWallpaper = wallpaperScreen != null &&
         com.example.data.theme.WallpaperStore.selectedId(context, wallpaperScreen) != com.example.data.theme.WallpaperStore.DEFAULT_ID
-    val lightWallpaper = androidx.compose.runtime.remember(onWallpaper, wallpaperScreen) {
-        onWallpaper && com.example.data.theme.WallpaperStore.isLightBackground(context, wallpaperScreen!!)
+    // السطوع الفعلي = سطوع صورة الخلفية بعد طبقة التعتيم اللي الشاشة بتحطها فوقها،
+    // عشان اللون يتحسب من اللي العين شايفاه مش من الصورة الخام.
+    val darkTheme = androidx.compose.foundation.isSystemInDarkTheme()
+    val lightWallpaper = androidx.compose.runtime.remember(onWallpaper, wallpaperScreen, darkTheme) {
+        if (!onWallpaper) false else {
+            val lum = com.example.data.theme.WallpaperStore.luminance(context, wallpaperScreen!!)
+            val scrim = com.example.data.theme.WallpaperStore.scrimFor(darkTheme)
+            lum * (1.0 - scrim) > 0.42
+        }
     }
     val labelColor = when {
         !onWallpaper -> MaterialTheme.colorScheme.onSurface
