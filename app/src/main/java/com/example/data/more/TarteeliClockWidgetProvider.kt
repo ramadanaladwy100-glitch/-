@@ -482,6 +482,19 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                         v.setViewLayoutWidth(R.id.tw_medallion, size.toFloat(), android.util.TypedValue.COMPLEX_UNIT_PX)
                         v.setViewLayoutHeight(R.id.tw_medallion, size.toFloat(), android.util.TypedValue.COMPLEX_UNIT_PX)
                     }
+                    // نزحزح صندوق الميدالية بمقدار الفراغ اللي حوالين التصميم + هامشه،
+                    // فالميدالية تفضل في ركن التصميم نفسه على أي مقاس
+                    val insetX = (0.035f * f.design.width()).toInt()
+                    val insetY = (0.05f * f.design.height()).toInt()
+                    val padEnd = (wPx - f.design.right).toInt() + insetX
+                    val padTop = f.design.top.toInt() + insetY
+                    v.setViewPadding(
+                        R.id.tw_medallion_box,
+                        0,
+                        padTop.coerceAtLeast(0),
+                        padEnd.coerceAtLeast(0),
+                        0
+                    )
                 }
 
                 val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
