@@ -58,7 +58,7 @@ class AyahImageShareTest {
             ayahText = ayah().text,
             surahName = ayah().surahName,
             ayahNumber = ayah().numberInSurah,
-            backgroundRes = R.drawable.wall_ivory_01,
+            backgroundRes = R.drawable.wall_sea_03,
             quranFontId = "scheherazade"
         )
         assertNotNull("الصورة لازم تترسم", bmp)
@@ -118,6 +118,19 @@ class AyahImageShareTest {
         assertTrue("الملف لازم يبدأ بعلامة PNG", bytes[0] == 0x89.toByte() && bytes[1] == 'P'.code.toByte())
 
         file.copyTo(File("build/visual/ayah-share-sample.png"), overwrite = true)
+
+        // نفس الآية على خلفية فيها خط مرسوم — التمويه لازم يمنع النص المزدوج
+        val onTextWallpaper = AyahImageRenderer.bitmap(
+            ctx,
+            ayahText = ayah().text,
+            surahName = ayah().surahName,
+            ayahNumber = ayah().numberInSurah,
+            backgroundRes = R.drawable.wall_ivory_01,
+            quranFontId = "scheherazade"
+        )
+        val file2 = onTextWallpaper?.let { AyahImageRenderer.save(ctx, it) }
+        assertNotNull(file2)
+        file2!!.copyTo(File("build/visual/ayah-share-on-text-wallpaper.png"), overwrite = true)
     }
 
     @Test

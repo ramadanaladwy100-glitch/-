@@ -81,8 +81,24 @@ object AyahImageRenderer {
         val left = (src.width - side) / 2
         val top = (src.height - side) / 2
         val crop = Rect(left, top, left + side, top + side)
+        // الخلفية بتتصغّر لدرجة صغيرة وبعدين تتكبّر: ده بيعمل تمويه ناعم، فأي خط أو آية
+        // مرسومة جوه صورة الخلفية ما تتنافسش مع نص الآية اللي بنكتبه
+        val tiny = try {
+            val square = Bitmap.createBitmap(src, crop.left, crop.top, side, side)
+            val small = Bitmap.createScaledBitmap(square, 72, 72, true)
+            square.recycle()
+            small
+        } catch (_: Throwable) {
+            null
+        }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        canvas.drawBitmap(src, crop, RectF(0f, 0f, SIZE.toFloat(), SIZE.toFloat()), paint)
+        val target = RectF(0f, 0f, SIZE.toFloat(), SIZE.toFloat())
+        if (tiny != null) {
+            canvas.drawBitmap(tiny, null, target, paint)
+            tiny.recycle()
+        } else {
+            canvas.drawBitmap(src, crop, target, paint)
+        }
         src.recycle()
     }
 
