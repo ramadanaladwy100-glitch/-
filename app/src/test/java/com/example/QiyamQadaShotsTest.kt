@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import com.example.data.more.QadaStore
+import com.example.data.notifications.QiyamPrefs
 import com.example.data.notifications.QiyamReminder
 import com.example.ui.screens.QadaScreen
 import com.example.ui.screens.QiyamScreen
@@ -96,6 +97,20 @@ class QiyamQadaShotsTest {
         composeTestRule.onNodeWithTag("qiyam_switch").assertExists()
         composeTestRule.onNodeWithTag("qiyam_plan").assertExists()
         composeTestRule.onRoot().captureRoboImage("build/visual/qiyam-360dp.png")
+    }
+
+    @Test
+    fun qiyam_screen_with_the_switch_on_360dp() {
+        val start = dayStart()
+        val plan = QiyamReminder.nightPlan(start, ishaMinutes = 19 * 60 + 12, fajrNextMinutes = 5 * 60 + 14)
+        QiyamPrefs.setOn(RuntimeEnvironment.getApplication(), true)
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                QiyamScreen(onBack = {}, previewPlan = plan, previewExactAllowed = true)
+            }
+        }
+        composeTestRule.onNodeWithTag("qiyam_switch").assertExists()
+        composeTestRule.onRoot().captureRoboImage("build/visual/qiyam-on-360dp.png")
     }
 
     @Test

@@ -11,6 +11,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -34,6 +36,7 @@ import com.example.data.notifications.QiyamReminder
 import com.example.data.notifications.SystemAlarm
 import com.example.ui.components.AlarmAccessCard
 import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.GoldAccent
 
 /**
  * منبه قيام الليل: مفتاح واحد يشتغل ويقفل، والوقت بيتحسب من عشاء الليلة وفجر اللي بعدها.
@@ -63,13 +66,19 @@ fun QiyamScreen(
     SubScaffold("قيام الليل", onBack) {
         Card(
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+            colors = CardDefaults.cardColors(containerColor = EmeraldPrimary),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(Modifier.padding(14.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("منبه قيام الليل", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text("ينبهك في الثلث الأخير من الليل، ويشغّل صوت", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("منبه قيام الليل", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
+                    Text(
+                        "ينبّهك في الثلث الأخير ويشغّل صوت",
+                        fontSize = 12.sp,
+                        color = Color.White.copy(alpha = 0.92f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
                 Switch(
                     checked = on,
@@ -79,6 +88,14 @@ fun QiyamScreen(
                         QiyamReminder.reschedule(ctx)
                         plan = previewPlan ?: QiyamReminder.plan(ctx)
                     },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = GoldAccent,
+                        checkedBorderColor = Color.White,
+                        uncheckedThumbColor = Color.White,
+                        uncheckedTrackColor = Color.White.copy(alpha = 0.22f),
+                        uncheckedBorderColor = Color.White
+                    ),
                     modifier = Modifier.testTag("qiyam_switch")
                 )
             }
