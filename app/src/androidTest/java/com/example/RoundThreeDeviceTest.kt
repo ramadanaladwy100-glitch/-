@@ -81,6 +81,31 @@ class RoundThreeDeviceTest {
         }
     }
 
+
+    /** ارتفاع النص بالـdp: سطر واحد ≈ 16dp، سطرين ≈ 32dp */
+    private fun lineHeights(matcher: SemanticsMatcher): List<Float> {
+        val d = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
+        return rule.onAllNodes(matcher).fetchSemanticsNodes().map { it.boundsInRoot.height / d }
+    }
+
+    private val countdownMatcher = SemanticsMatcher("countdown") { node ->
+        node.config.getOrNull(SemanticsProperties.Text)?.any { it.text.startsWith("باقي") } == true
+    }
+
+    private val chipTimeMatcher = SemanticsMatcher("chip time") { node ->
+        node.config.getOrNull(SemanticsProperties.Text)?.any {
+            it.text.contains(":") && (it.text.endsWith("\u00A0ص") || it.text.endsWith("\u00A0م"))
+        } == true
+    }
+
+    private fun assertOneLine(what: String, matcher: SemanticsMatcher) {
+        val heights = lineHeights(matcher)
+        println("LINE-HEIGHT $what: $heights")
+        assertTrue("$what مش موجود", heights.isNotEmpty())
+        val max = heights.max()
+        assertTrue("$what اتقسم على أكتر من سطر (أطول نص $max dp)", max < 24f)
+    }
+
     private fun tagsPresent(candidates: List<String>): List<String> = candidates.filter { tag ->
         rule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
     }
@@ -101,6 +126,9 @@ class RoundThreeDeviceTest {
         println("HOME-COUNTDOWN: t0=$t0 t6=$t6")
         assertTrue("مفيش عدّاد تنازلي في الرئيسية", t0.isNotEmpty())
         assertTrue("العدّاد مش بيتحرك: $t0 == $t6", t0 != t6)
+        // مفيش كسر جوه الوحدة ولا في الشرائح، على أضيق عرض عندنا (320dp)
+        assertOneLine("countdown-320dp", countdownMatcher)
+        assertOneLine("chips-320dp", chipTimeMatcher)
     }
 
     /** الأذكار: الشاشة بتفتح بأقسامها وتنبيهاتها، والدوس على العدّاد بيزوّده */
@@ -172,5 +200,18 @@ class RoundThreeDeviceTest {
         saveScreen("ui-khatma.png")
         println("KHATMA-TAGS: $present")
         assertTrue("شاشة الختمة مفتحتش (مفيش خطة ولا زرار بدء)", present.isNotEmpty())
+    }
+
+    /** الرئيسية بعرض موبايله 360dp: الشرائح والعدّاد سطر واحد برضه */
+    @Test
+    fun the_home_stays_on_one_line_at_the_user_width() {
+        rule.onNodeWithTag("nav_tab_home").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("home_screen").assertExists()
+        val w = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics
+        println("HOME-WIDTH: ${w.widthPixels}px ${w.densityDpi}dpi = ${w.widthPixels / w.density}dp")
+        saveScreen("ui-home-user-width.png")
+        assertOneLine("countdown-user-width", countdownMatcher)
+        assertOneLine("chips-user-width", chipTimeMatcher)
     }
 }

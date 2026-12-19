@@ -86,7 +86,15 @@ fun HomeScreen(
             val subColor = if (onWallpaper) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(if (name.isBlank()) "أهلاً بك في ترتيلي" else "أهلاً يا $name", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = titleColor)
+                    // الاسم اللي المستخدم كتبه بنفسه في أول تشغيل (shared_prefs/tarteeli_profile).
+                    // لو الاسم مش عربي منعرضهوش زي ما هو، ومش بنحرّفه — بنقول «أهلاً بك».
+                    val nameIsArabic = name.any { it.code in 0x0600..0x06FF }
+                    val greeting = when {
+                        name.isBlank() -> "أهلاً بك في ترتيلي"
+                        nameIsArabic -> "أهلاً يا $name"
+                        else -> "أهلاً بك"
+                    }
+                    Text(greeting, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = titleColor)
                     Text(prayerData.hijriDateFormatted, color = subColor, fontSize = 14.sp)
                 }
                 IconButton(

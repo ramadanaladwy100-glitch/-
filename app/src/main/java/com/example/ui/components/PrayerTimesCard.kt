@@ -217,7 +217,7 @@ fun PrayerTimesCardClassic(
                             )
                         }
 
-                        Column(Modifier.weight(0.85f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -230,10 +230,12 @@ fun PrayerTimesCardClassic(
                                 )
                                 Text(
                                     text = formatRemaining(nextAt - now),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
+                                    // سطر واحد دايمًا: الوحدات بتصغر مع بعض بدل ما الرقم يتفصل عن وحدته
+                                    maxLines = 1,
+                                    softWrap = false,
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
                                         color = Color.White
                                     )
                                 )
@@ -285,9 +287,12 @@ fun PrayerTimesCardClassic(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = item.timeFormatted,
+                                // الوقت و«ص/م» في سطر واحد، والخط بيصغر لو الشريحة ضاقت
+                                maxLines = 1,
+                                softWrap = false,
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium,
-                                    fontSize = 11.sp,
+                                    fontSize = if (item.timeFormatted.length > 6) 9.sp else 10.sp,
                                     color = if (isNext) Color.White else Color.White.copy(alpha = 0.95f)
                                 )
                             )

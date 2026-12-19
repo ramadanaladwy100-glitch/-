@@ -67,10 +67,12 @@ fun formatRemaining(ms: Long): String {
     val h = total / 3600L
     val m = (total % 3600L) / 60L
     val s = total % 60L
+    // مسافة غير قابلة للكسر بين الرقم ووحدته: «2 س» ما يتقسموش على سطرين
+    val nb = "\u00A0"
     return when {
-        h > 0 -> "باقي $h س $m د $s ث"
-        m > 0 -> "باقي $m د $s ث"
-        else -> "باقي $s ث"
+        h > 0 -> "باقي${nb}$h${nb}س${nb}$m${nb}د${nb}$s${nb}ث"
+        m > 0 -> "باقي${nb}$m${nb}د${nb}$s${nb}ث"
+        else -> "باقي${nb}$s${nb}ث"
     }
 }
 

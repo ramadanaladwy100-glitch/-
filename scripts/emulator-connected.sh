@@ -133,6 +133,11 @@ adb shell appwidget grantbind --package "$PKG" --user 0 2>&1 | tee "$OUT/appwidg
 # نفس مقاس ودقة موبايل المستخدم (720x1600 @ 320dpi) قبل ما نصوّر الويدجت
 adb shell wm size 720x1600 | tee "$OUT/wm-size.txt"
 adb shell wm density 320 | tee "$OUT/wm-density.txt"
+echo "-- home at the user width (720x1600 @320dpi = 360dp) --"
+adb shell am instrument -w -e class com.example.RoundThreeDeviceTest#the_home_stays_on_one_line_at_the_user_width "$RUNNER" 2>&1 | tee "$OUT/instrument-home-user-width.txt"
+grep -q "OK (" "$OUT/instrument-home-user-width.txt" || STATUS=$(( STATUS + 1 ))
+grep -E "HOME-WIDTH|LINE-HEIGHT" "$OUT/instrument-home-user-width.txt" | tee "$OUT/home-user-width-diag.txt" || true
+adb logcat -d | grep -E "HOME-WIDTH|LINE-HEIGHT" | tail -6 | tr -d '\r' | tee -a "$OUT/home-user-width-diag.txt"
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
 adb shell am instrument -w -e class com.example.WidgetHostProbeTest "$RUNNER" 2>&1 | tee "$OUT/instrument-widget-host.txt"

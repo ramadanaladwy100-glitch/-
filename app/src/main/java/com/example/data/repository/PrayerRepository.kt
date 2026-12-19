@@ -284,7 +284,8 @@ class PrayerRepository(private val dao: TarteeliDao) {
             val h12 = if (h % 12 == 0) 12 else h % 12
             val mStr = if (m < 10) "0$m" else "$m"
             val period = if (isPm) "م" else "ص"
-            return "$h12:$mStr $period"
+            // مسافة غير قابلة للكسر: الوقت و«ص/م» ما يتقسموش على سطرين
+            return "$h12:$mStr\u00A0$period"
         }
 
         fun createItem(index: Int, icon: String): PrayerTimeItem {
