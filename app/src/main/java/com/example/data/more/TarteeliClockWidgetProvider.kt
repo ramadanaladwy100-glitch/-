@@ -438,9 +438,19 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 val dx = (wPx - dw) / 2f
                 val dy = (hPx - dh) / 2f
                 c.drawBitmap(design, null, android.graphics.RectF(dx, dy, dx + dw, dy + dh), paint)
-                // الميدالية بتتحط كـView فوق التصميم (في updateOne) عشان الدوس يقع عليها بالظبط
+                // الميدالية (الصلاة على النبي) في ركن التصميم نفسه: فوق يمين، جوه الإطار
                 val mSize = 0.19f * dw
-                val medRect = android.graphics.RectF(dx + dw - mSize, dy, dx + dw, dy + mSize)
+                val mx = dx + dw - mSize - 0.035f * dw
+                val my = dy + 0.05f * dh
+                val medRect = android.graphics.RectF(mx, my, mx + mSize, my + mSize)
+                try {
+                    val med = android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.medallion)
+                    if (med != null) {
+                        c.drawBitmap(med, null, medRect, paint)
+                        med.recycle()
+                    }
+                } catch (_: Throwable) {
+                }
                 design.recycle()
                 DesignFrame(out, android.graphics.RectF(dx, dy, dx + dw, dy + dh), medRect)
             } catch (t: Throwable) {
@@ -486,6 +496,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                     // فالميدالية تفضل في ركن التصميم نفسه على أي مقاس
                     val insetX = (0.035f * f.design.width()).toInt()
                     val insetY = (0.05f * f.design.height()).toInt()
+                    v.setImageViewResource(R.id.tw_medallion, android.R.color.transparent)
                     val padEnd = (wPx - f.design.right).toInt() + insetX
                     val padTop = f.design.top.toInt() + insetY
                     v.setViewPadding(
