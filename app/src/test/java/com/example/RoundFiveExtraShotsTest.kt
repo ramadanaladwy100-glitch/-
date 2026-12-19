@@ -121,6 +121,14 @@ class RoundFiveExtraShotsTest {
         }
         composeTestRule.waitForIdle()
 
+        // نروح للمصحف النصي (الشارة عايشة هناك، مش في وضع الصفحات المصوّرة)
+        composeTestRule.onAllNodesWithTag("mushaf_menu_المزيد").onFirst().performClick()
+        composeTestRule.waitForIdle()
+        Thread.sleep(800)
+        composeTestRule.onAllNodesWithTag("mushaf_text_mode_btn").onFirst().performClick()
+        composeTestRule.waitForIdle()
+        Thread.sleep(1500)
+
         // ١) الشاشة واقفة: مفيش شارة
         assertEquals(
             "الشارة ظاهرة والصفحة واقفة",
