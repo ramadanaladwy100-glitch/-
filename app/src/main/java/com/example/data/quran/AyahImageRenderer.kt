@@ -12,8 +12,6 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
-import android.text.Layout
-import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
@@ -120,37 +118,62 @@ object AyahImageRenderer {
             typeface = typeface(context, quranFontId)
             textSize = size
             color = Color.WHITE
-            textAlign = Paint.Align.RIGHT
-            setShadowLayer(10f, 0f, 3f, 0xCC000000.toInt())
+            textAlign = Paint.Align.CENTER
         }
 
-    /** يصغّر الخط نص درجة لحد ما الآية تدخل في المساحة من غير قص. */
-    private fun layoutAyah(context: Context, text: String, quranFontId: String?, width: Int, maxHeight: Int): StaticLayout {
-        var size = 76f
-        var layout = buildLayout(ayahPaint(context, quranFontId, size), text, width)
-        while (layout.height > maxHeight && size > 34f) {
-            size -= 4f
-            layout = buildLayout(ayahPaint(context, quranFontId, size), text, width)
+    /** يقسّم الآية سطور على عرض المساحة، من غير أي قص لكلمة. */
+    private fun wrap(text: String, paint: TextPaint, maxWidth: Float): List<String> {
+        val words = text.split(' ').filter { it.isNotBlank() }
+        if (words.isEmpty()) return emptyList()
+        val lines = ArrayList<String>()
+        var current = words.first()
+        for (i in 1 until words.size) {
+            val candidate = current + " " + words[i]
+            if (paint.measureText(candidate) <= maxWidth) {
+                current = candidate
+            } else {
+                lines.add(current)
+                current = words[i]
+            }
         }
-        return layout
+        lines.add(current)
+        return lines
     }
 
-    private fun buildLayout(paint: TextPaint, text: String, width: Int): StaticLayout =
-        StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
-            .setAlignment(Layout.Alignment.ALIGN_CENTER)
-            .setLineSpacing(0f, 1.18f)
-            .setIncludePad(false)
-            .build()
+    /** يصغّر الخط لحد ما الآية تدخل في المساحة كلها، وبيرجّع السطور والخط النهائي. */
+    private fun fit(
+        context: Context,
+        quranFontId: String?,
+        text: String,
+        width: Float,
+        maxHeight: Float
+    ): Pair<List<String>, TextPaint> {
+        var size = 84f
+        var paint = ayahPaint(context, quranFontId, size)
+        var lines = wrap(text, paint, width)
+        while (size > 30f && lines.size * (size * 1.55f) > maxHeight) {
+            size -= 4f
+            paint = ayahPaint(context, quranFontId, size)
+            lines = wrap(text, paint, width)
+        }
+        return lines to paint
+    }
 
     private fun drawAyah(context: Context, canvas: Canvas, ayahText: String, quranFontId: String?) {
-        val width = (SIZE - 2 * PAD).toInt()
+        val width = SIZE - 2 * PAD
         val text = "﴿ $ayahText ﴾"
-        val layout = layoutAyah(context, text, quranFontId, width, (SIZE * 0.62f).toInt())
-        val top = ((SIZE - layout.height) / 2f) - 40f
-        canvas.save()
-        canvas.translate(PAD, top)
-        layout.draw(canvas)
-        canvas.restore()
+        val (lines, paint) = fit(context, quranFontId, text, width, SIZE * 0.56f)
+        if (lines.isEmpty()) return
+        val lineHeight = paint.textSize * 1.55f
+        val blockHeight = lineHeight * lines.size
+        var y = (SIZE - blockHeight) / 2f - paint.textSize * 0.35f
+        // ظل خفيف بسيط: نفس السطر بلون داكن شفاف تحت السطر الأبيض، عشان النص يبان على أي خلفية
+        val shadow = TextPaint(paint).apply { color = 0x99000000.toInt() }
+        for (line in lines) {
+            y += lineHeight
+            canvas.drawText(line, SIZE / 2f + 2f, y + 3f, shadow)
+            canvas.drawText(line, SIZE / 2f, y, paint)
+        }
     }
 
     private fun drawFooter(canvas: Canvas, surahName: String, ayahNumber: Int) {

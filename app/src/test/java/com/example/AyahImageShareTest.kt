@@ -87,6 +87,23 @@ class AyahImageShareTest {
         }
         assertTrue("الصورة فيها تفاصيل مش لون واحد (${colours.size} لون)", colours.size > 30)
 
+        // النص نفسه باين: بكسلات فاتحة كتير في نص الصورة (نص الآية أبيض)
+        var light = 0
+        var yy = 300
+        while (yy < 720) {
+            var xx = 100
+            while (xx < 980) {
+                val px = decoded.getPixel(xx, yy)
+                val r = (px shr 16) and 0xFF
+                val g = (px shr 8) and 0xFF
+                val b = px and 0xFF
+                if (r > 190 && g > 190 && b > 190) light++
+                xx += 4
+            }
+            yy += 4
+        }
+        assertTrue("لازم يكون فيه نص أبيض واضح في وسط الصورة (طلع $light بكسل)", light > 400)
+
         // Intent حقيقي بيشيل الصورة، والـURI بيتقرا من بره التطبيق
         val intent = AyahImageRenderer.share(ctx, file)
         assertEquals(Intent.ACTION_SEND, intent.action)
@@ -113,7 +130,8 @@ class AyahImageShareTest {
         composeTestRule.onNodeWithTag("share_ayah_dialog").assertExists()
         composeTestRule.onNodeWithTag("ayah_image_preview").assertExists()
         composeTestRule.onNodeWithTag("share_ayah_image_btn").assertExists()
-        composeTestRule.onNodeWithTag("ayah_bg_g:wall_sea_03").assertExists()
+        composeTestRule.onNodeWithTag("ayah_bg_g:wall_ivory_01").assertExists()
+        org.junit.Assert.assertEquals("الـ٣٠ خلفية كلهم في الاختيار", 30, com.example.data.theme.WallpaperGallery.items.size)
         composeTestRule.onNodeWithTag("share_ayah_dialog").captureRoboImage("build/visual/share-ayah-image-360dp.png")
     }
 }

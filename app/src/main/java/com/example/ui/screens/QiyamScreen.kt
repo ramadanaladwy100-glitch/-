@@ -125,19 +125,12 @@ fun QiyamScreen(
         }
 
         if (!exact) {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+            Text(
+                "منبه قيام الليل مش مضمون إنه يشتغل في معاده: إذن المنبهات الدقيقة مقفول. اسمح لترتيلي من الزرار اللي تحت.",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.fillMaxWidth().testTag("qiyam_exact_warning")
-            ) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("إذن المنبهات الدقيقة مقفول", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(
-                        "منبه قيام الليل مش مضمون إنه يشتغل في معاده على الموبايل ده. اسمح لترتيلي بالمنبهات الدقيقة من الزرار تحت.",
-                        fontSize = 12.sp
-                    )
-                }
-            }
+            )
         }
 
         AlarmAccessCard()
