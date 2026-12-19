@@ -85,7 +85,7 @@ object AyahImageRenderer {
         // مرسومة جوه صورة الخلفية ما تتنافسش مع نص الآية اللي بنكتبه
         val tiny = try {
             val square = Bitmap.createBitmap(src, crop.left, crop.top, side, side)
-            val small = Bitmap.createScaledBitmap(square, 72, 72, true)
+            val small = Bitmap.createScaledBitmap(square, 28, 28, true)
             square.recycle()
             small
         } catch (_: Throwable) {
@@ -107,7 +107,7 @@ object AyahImageRenderer {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 0f, 0f, 0f, SIZE.toFloat(),
-                intArrayOf(0x59000000, 0x99000000.toInt(), 0x59000000),
+                intArrayOf(0x66000000, 0xB3000000.toInt(), 0x66000000),
                 floatArrayOf(0f, 0.5f, 1f),
                 Shader.TileMode.CLAMP
             )
