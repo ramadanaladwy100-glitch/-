@@ -327,8 +327,8 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
 
             // الخمس شرائح: كارت صغير لكل صلاة، الاسم فوق والوقت تحته
             val margin = 0.026f * wPx
-            val gap = 0.012f * wPx
-            val cardW = (wPx - 2 * margin - 4 * gap) / 5f
+            val cardGap = 0.012f * wPx
+            val cardW = (wPx - 2 * margin - 4 * cardGap) / 5f
             val top = 0.635f * hPx
             val bottom = 0.945f * hPx
             val cardH = bottom - top
@@ -344,7 +344,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             val cardR = 0.045f * wPx
             for (i in 0 until 5) {
                 // بالعربي الصف بيتقري من اليمين: الفجر في أقصى اليمين والعشاء في أقصى الشمال
-                val left = margin + (4 - i) * (cardW + gap)
+                val left = margin + (4 - i) * (cardW + cardGap)
                 val rect = android.graphics.RectF(left, top, left + cardW, bottom)
                 c.drawRoundRect(rect, cardR, cardR, cardPaint)
                 c.drawRoundRect(rect, cardR, cardR, cardStroke)
