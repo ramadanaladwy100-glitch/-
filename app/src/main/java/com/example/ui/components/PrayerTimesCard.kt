@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -286,17 +287,34 @@ fun PrayerTimesCardClassic(
                                 )
                             )
                             Spacer(modifier = Modifier.height(4.dp))
-                            // الوقت و«ص/م» في سطر واحد، والخط بيصغر لحد ما يدخل جوه الشريحة بالظبط
+                            // الوقت و«ص/م» في سطر واحد: بنقيس عرض النص الفعلي ونصغّر الخط لحد ما يدخل
+                            // جوه الشريحة، فمفيش لف ومفيش قص
                             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                                val fits = (maxWidth.value / (item.timeFormatted.length * 0.68f)).coerceIn(7.5f, 11f)
+                                val room = constraints.maxWidth
+                                val base = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium
+                                )
+                                val measurer = rememberTextMeasurer()
+                                val probe = androidx.compose.ui.text.AnnotatedString(item.timeFormatted)
+                                var fitSize = 11f
+                                while (fitSize > 6.5f) {
+                                    val w = measurer.measure(
+                                        text = probe,
+                                        style = base.copy(fontSize = fitSize.sp),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        constraints = androidx.compose.ui.unit.Constraints()
+                                    ).size.width
+                                    if (w <= room) break
+                                    fitSize -= 0.5f
+                                }
                                 Text(
                                     text = item.timeFormatted,
                                     maxLines = 1,
                                     softWrap = false,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = fits.sp,
+                                    style = base.copy(
+                                        fontSize = fitSize.sp,
                                         color = if (isNext) Color.White else Color.White.copy(alpha = 0.95f)
                                     )
                                 )
