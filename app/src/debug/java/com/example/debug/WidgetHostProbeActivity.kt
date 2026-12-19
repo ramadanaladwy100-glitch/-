@@ -17,7 +17,7 @@ import com.example.data.more.TarteeliClockWidgetProvider
 
 /**
  * شاشة تشخيص في البناء التجريبي بس: بتحط ويدجت «الساعة الإسلامية» جوه AppWidgetHost حقيقي،
- * عشان نتأكد إن الشكل (والميدالية اللي جواه) بيترسموا فعلًا. مش بديل عن الشاشة الرئيسية.
+ * عشان نتأكد إن الشكل بيترسم فعلًا على المقاسات المختلفة. مش بديل عن الشاشة الرئيسية.
  */
 class WidgetHostProbeActivity : Activity() {
 
@@ -82,31 +82,29 @@ class WidgetHostProbeActivity : Activity() {
             )
         } catch (_: Throwable) {
         }
-        view.postDelayed({ recordMedallionCentre(view) }, 2500)
+        view.postDelayed({ recordGeometry(view) }, 2500)
     }
 
-    private fun recordMedallionCentre(v: AppWidgetHostView) {
+    private fun recordGeometry(v: AppWidgetHostView) {
         try {
             val m = v.findViewById<View>(R.id.tw_root) ?: return
             val loc = IntArray(2)
             m.getLocationOnScreen(loc)
-            medallionCentre = Point(loc[0] + m.width / 2, loc[1] + m.height / 2)
+            widgetCentre = Point(loc[0] + m.width / 2, loc[1] + m.height / 2)
             hostSize = "${m.width}x${m.height}"
-            // مركز الميدالية: مثبتة على الركن أسفل يمين الويدجت بنسبة ٢٠٪ من العرض من اليمين
             val host = IntArray(2)
             v.getLocationOnScreen(host)
-            val d2 = resources.displayMetrics.density
-            // نص عمود الميدالية على اليمين، في نفس ارتفاع صف الشرائح
-            val cx = host[0] + (v.width * 0.80f).toInt()
-            val cy = host[1] + (v.height * 0.895f).toInt()
-            medallionAt = Point(cx, cy)
+            // الدوس في أي مكان في الويدجت بيفتح التطبيق
+            val cx = host[0] + v.width / 2
+            val cy = host[1] + v.height / 2
+            tapAt = Point(cx, cy)
             hostRect = intArrayOf(host[0], host[1], host[0] + v.width, host[1] + v.height)
             val img = v.findViewById<android.widget.ImageView>(com.example.R.id.tw_image)
             imageInfo = if (img?.drawable != null) "bitmap ok ${img.width}x${img.height}" else "no bitmap"
-            Log.i("WidgetProbe", "medallion tap point $cx,$cy host=${v.width}x${v.height} at ${host[0]},${host[1]}")
+            Log.i("WidgetProbe", "tap point $cx,$cy host=${v.width}x${v.height} at ${host[0]},${host[1]}")
             Log.i("WidgetProbe", "root at ${loc[0]},${loc[1]} size ${m.width}x${m.height}")
         } catch (t: Throwable) {
-            Log.e("WidgetProbe", "medallion lookup failed", t)
+            Log.e("WidgetProbe", "geometry lookup failed", t)
         }
     }
 
@@ -121,11 +119,11 @@ class WidgetHostProbeActivity : Activity() {
     companion object {
         const val HOST_ID = 1026
         @Volatile
-        var medallionCentre: Point? = null
+        var widgetCentre: Point? = null
         @Volatile
         var hostSize: String = ""
         @Volatile
-        var medallionAt: Point? = null
+        var tapAt: Point? = null
         @Volatile
         var hostRect: IntArray? = null
         @Volatile

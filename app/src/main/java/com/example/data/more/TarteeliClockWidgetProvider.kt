@@ -142,8 +142,11 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
         /**
          * التصميم كله بيترسم على صورة بمقاس الويدجت الحقيقي (بالبكسل)، وكل عنصر مكانه وحجمه
          * نسبة من العرض/الارتفاع — فـ 3×2 و4×2 و5×2 وأي مقاس بيطلع مضبوط.
+         * كل الإحداثيات مقيسة من صورة الخلفية نفسها (1100×733) بعد ما اتظبطت هوامش الشرائح.
          */
-        private fun render(context: Context, wPx: Int, hPx: Int, wDp: Int): android.graphics.Bitmap? {
+        private fun render(context: Context, wPx: Int, hPx: Int, wDp: Int, hDp: Int): android.graphics.Bitmap? {
+            // المقاسات الصغيرة (3×2 وأصغر) ليها تصميم مختصر لوحده — التصميم الكبير بيتزنق فيها
+            if (hDp < 135 || wDp < 185) return renderCompact(context, wPx, hPx)
             val base = background(context) ?: return null
             val bmp = android.graphics.Bitmap.createBitmap(wPx, hPx, android.graphics.Bitmap.Config.RGB_565)
             val c = android.graphics.Canvas(bmp)
@@ -165,10 +168,10 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             }
 
             val now = Calendar.getInstance()
-            // عقارب الساعة: مركزها (0.236، 0.334) ونصف قطرها 0.133 من العرض
-            val cx = 0.236f * wPx
+            // عقارب الساعة: مركزها ونصف قطرها من صورة الخلفية
+            val cx = 0.2337f * wPx
             val cy = 0.334f * hPx
-            val r = 0.128f * wPx
+            val r = 0.1265f * wPx
             val handPaint = android.graphics.Paint().apply {
                 isAntiAlias = true
                 color = gold
@@ -201,53 +204,138 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 "${h.day} ${HijriUtils.MONTHS_AR[h.month]} ${h.year}هـ"
             } catch (_: Throwable) { "" }
 
-            c.drawText(hijri, 0.555f * wPx, 0.145f * hPx, paint(gold, 0.055f * hPx, false))
+            c.drawText(hijri, 0.549f * wPx, 0.145f * hPx, paint(gold, 0.055f * hPx, false))
 
             val clockText = String.format(
                 Locale.US, "%d:%02d:%02d",
                 if (now.get(Calendar.HOUR) == 0) 12 else now.get(Calendar.HOUR),
                 now.get(Calendar.MINUTE), now.get(Calendar.SECOND)
             )
-            c.drawText(clockText, 0.555f * wPx, 0.335f * hPx, paint(white, 0.098f * hPx))
+            c.drawText(clockText, 0.549f * wPx, 0.335f * hPx, paint(white, 0.098f * hPx))
 
             if (times.isNotEmpty()) {
                 val next = times[idx]
-                c.drawText(next.first, 0.50f * wPx, 0.465f * hPx, paint(gold, 0.075f * hPx))
+                // اسم الصلاة جوه البطاقة اللي جنب أيقونة الجامع، والعدّاد جوه البطاقة اللي تحتها
+                c.drawText(next.first, 0.574f * wPx, 0.465f * hPx, paint(gold, 0.075f * hPx))
                 val remain = (nextPrayerAt(context) ?: System.currentTimeMillis()) - System.currentTimeMillis()
                 val secs = (remain / 1000).coerceAtLeast(0)
                 val count = String.format(Locale.US, "%d:%02d:%02d", secs / 3600, (secs % 3600) / 60, secs % 60)
-                c.drawText(count, 0.50f * wPx, 0.565f * hPx, paint(white, 0.062f * hPx))
+                c.drawText(count, 0.527f * wPx, 0.565f * hPx, paint(white, 0.062f * hPx))
 
-                // الخمس شرائح في عرض الويدجت ناقص عمود الميدالية على اليمين
+                // الخمس شرائح: كل وقت في نص شريحته بالظبط (المراكز مقيسة من الخلفية)
+                val chipCentres = floatArrayOf(0.1327f, 0.3155f, 0.4977f, 0.6777f, 0.8582f)
                 for (i in 0 until 5) {
                     val t = times.getOrNull(i) ?: continue
                     c.drawText(
                         fmt12(t.second, t.third),
-                        (0.030f + (i + 0.5f) * 0.152f) * wPx,
-                        0.775f * hPx,
+                        chipCentres[i] * wPx,
+                        0.805f * hPx,
                         paint(cream, 0.046f * hPx)
                     )
                 }
             } else {
-                c.drawText("افتح ترتيلي مرة", 0.50f * wPx, 0.465f * hPx, paint(gold, 0.070f * hPx))
+                c.drawText("افتح ترتيلي مرة", 0.527f * wPx, 0.465f * hPx, paint(gold, 0.070f * hPx))
             }
-            c.drawText(MoreStore.locationLabel(context), 0.40f * wPx, 0.885f * hPx, paint(gold, 0.046f * hPx))
+            c.drawText(MoreStore.locationLabel(context), 0.461f * wPx, 0.885f * hPx, paint(gold, 0.046f * hPx))
+            return bmp
+        }
 
-            // الميدالية بتترسم بس لو في مساحة كافية ليها (من ٢٠٠dp عرض وطالع) — على الأصغر بتتشال
-            if (wDp < 200) return bmp
-            try {
-                val med = android.graphics.BitmapFactory.decodeResource(
-                    context.resources, R.drawable.salawat_calligraphy
+        /**
+         * التصميم المختصر للمقاسات الصغيرة (3×2 وأصغر): مفيش عقارب ولا بطاقات كبيرة ولا شريط مدينة،
+         * لأنهم بيتزنقوا فوق بعض. اللي بيفضل: الوقت، والعدّاد مع اسم الصلاة الجاية، والخمس شرائح.
+         */
+        private fun renderCompact(context: Context, wPx: Int, hPx: Int): android.graphics.Bitmap {
+            val bmp = android.graphics.Bitmap.createBitmap(wPx, hPx, android.graphics.Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(bmp)
+            val gold = android.graphics.Color.parseColor("#E8B93C")
+            val cream = android.graphics.Color.parseColor("#F6EBC8")
+            val white = android.graphics.Color.WHITE
+
+            // نفس استدارة «الساعة الإسلامية»: 10.4٪ من العرض
+            val rx = 0.104f * wPx
+            val ry = 0.104f * hPx
+            val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                shader = android.graphics.LinearGradient(
+                    0f, 0f, 0f, hPx.toFloat(),
+                    android.graphics.Color.parseColor("#17503F"),
+                    android.graphics.Color.parseColor("#05100C"),
+                    android.graphics.Shader.TileMode.CLAMP
                 )
-                if (med != null) {
-                    // الشريط الفاضي بين آخر الكروت والإطار السفلي: بناخد أقصى مقاس يسمح بيه
-                    val size = (0.085f * wPx).coerceAtMost(0.125f * hPx)
-                    val cxM = 0.790f * wPx
-                    val cyM = 0.885f * hPx
-                    val dstM = android.graphics.RectF(cxM - size / 2f, cyM - size / 2f, cxM + size / 2f, cyM + size / 2f)
-                    c.drawBitmap(med, null, dstM, android.graphics.Paint().apply { isFilterBitmap = true; isAntiAlias = true })
+            }
+            c.drawRoundRect(android.graphics.RectF(0f, 0f, wPx.toFloat(), hPx.toFloat()), rx, ry, fill)
+            val stroke = (0.012f * hPx).coerceAtLeast(2f)
+            val border = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                style = android.graphics.Paint.Style.STROKE
+                color = gold
+                strokeWidth = stroke
+            }
+            c.drawRoundRect(
+                android.graphics.RectF(stroke / 2f, stroke / 2f, wPx - stroke / 2f, hPx - stroke / 2f),
+                rx, ry, border
+            )
+
+            fun paint(color: Int, sizePx: Float, align: android.graphics.Paint.Align = android.graphics.Paint.Align.CENTER) =
+                android.graphics.Paint().apply {
+                    isAntiAlias = true
+                    this.color = color
+                    textSize = sizePx
+                    textAlign = align
+                    typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
                 }
-            } catch (_: Throwable) {
+
+            val now = Calendar.getInstance()
+            val clockText = String.format(
+                Locale.US, "%d:%02d:%02d",
+                if (now.get(Calendar.HOUR) == 0) 12 else now.get(Calendar.HOUR),
+                now.get(Calendar.MINUTE), now.get(Calendar.SECOND)
+            )
+            c.drawText(clockText, wPx / 2f, 0.31f * hPx, paint(white, 0.235f * hPx))
+
+            val times = MoreStore.loadPrayerTimes(context).filter { it.first != "الشروق" }
+            val minutesNow = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+            val idx = times.indexOfFirst { it.second * 60 + it.third > minutesNow }.let { if (it < 0) 0 else it }
+
+            if (times.isNotEmpty()) {
+                val next = times[idx]
+                val remain = (nextPrayerAt(context) ?: System.currentTimeMillis()) - System.currentTimeMillis()
+                val secs = (remain / 1000).coerceAtLeast(0)
+                val count = String.format(Locale.US, "%d:%02d:%02d", secs / 3600, (secs % 3600) / 60, secs % 60)
+                val pName = paint(gold, 0.150f * hPx, android.graphics.Paint.Align.RIGHT)
+                val pCount = paint(white, 0.150f * hPx, android.graphics.Paint.Align.LEFT)
+                val nameW = pName.measureText(next.first)
+                val gap = 0.030f * wPx
+                val total = nameW + gap + pCount.measureText(count)
+                val x0 = (wPx - total) / 2f
+                val baseline = 0.545f * hPx
+                c.drawText(next.first, x0 + nameW, baseline, pName)
+                c.drawText(count, x0 + nameW + gap, baseline, pCount)
+            }
+
+            // الخمس شرائح: كارت صغير لكل صلاة، الاسم فوق والوقت تحته
+            val margin = 0.026f * wPx
+            val gap = 0.012f * wPx
+            val cardW = (wPx - 2 * margin - 4 * gap) / 5f
+            val top = 0.635f * hPx
+            val bottom = 0.945f * hPx
+            val cardH = bottom - top
+            val cardPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                style = android.graphics.Paint.Style.FILL
+                color = android.graphics.Color.parseColor("#0E3227")
+            }
+            val cardStroke = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                style = android.graphics.Paint.Style.STROKE
+                color = gold
+                strokeWidth = (0.006f * hPx).coerceAtLeast(1f)
+            }
+            val cardR = 0.045f * wPx
+            for (i in 0 until 5) {
+                val left = margin + i * (cardW + gap)
+                val rect = android.graphics.RectF(left, top, left + cardW, bottom)
+                c.drawRoundRect(rect, cardR, cardR, cardPaint)
+                c.drawRoundRect(rect, cardR, cardR, cardStroke)
+                val t = times.getOrNull(i) ?: continue
+                c.drawText(t.first, left + cardW / 2f, top + 0.40f * cardH, paint(cream, 0.066f * hPx))
+                c.drawText(fmt12(t.second, t.third), left + cardW / 2f, top + 0.84f * cardH, paint(cream, 0.072f * hPx))
             }
             return bmp
         }
@@ -261,22 +349,13 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 val hDp = (opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0).let { if (it in 60..600) it else 180 }
                 val wPx = (wDp * density).toInt().coerceIn(120, 1600)
                 val hPx = (hDp * density).toInt().coerceIn(90, 1200)
-                render(context, wPx, hPx, wDp)?.let { v.setImageViewBitmap(R.id.tw_image, it) }
+                render(context, wPx, hPx, wDp, hDp)?.let { v.setImageViewBitmap(R.id.tw_image, it) }
 
                 val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
                 if (launch != null) {
                     v.setOnClickPendingIntent(
                         R.id.tw_root,
                         PendingIntent.getActivity(context, 461, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                    )
-                }
-                val salawat = Intent(context, com.example.MainActivity::class.java)
-                    .putExtra("open_more", "SALAWAT")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                if (wDp >= 200) {
-                    v.setOnClickPendingIntent(
-                        R.id.tw_medallion,
-                        PendingIntent.getActivity(context, 462, salawat, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                     )
                 }
                 mgr.updateAppWidget(id, v)

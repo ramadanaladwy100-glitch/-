@@ -13,8 +13,8 @@ import java.io.File
 import java.io.FileOutputStream
 
 /**
- * ويدجت «الساعة الإسلامية» جوه AppWidgetHost حقيقي: صورة للشكل، وبعدين دوس على الميدالية
- * والتأكد إنها فتحت قسم الصلاة على النبي.
+ * ويدجت «الساعة الإسلامية» جوه AppWidgetHost حقيقي: صورة للشكل على تلات مقاسات، والتأكد إنه حي،
+ * وبعدين دوس عليه والتأكد إنه فتح التطبيق.
  */
 @RunWith(AndroidJUnit4::class)
 class WidgetHostProbeTest {
@@ -103,10 +103,10 @@ class WidgetHostProbeTest {
         save("ui-widget-wide.png")
         assertRendered("WIDE")
 
-        // الدوس على الميدالية جوه الويدجت لازم يفتح قسم الصلاة على النبي
-        val p = com.example.debug.WidgetHostProbeActivity.medallionAt
-        println("MEDALLION-AT: $p")
-        assertNotNull("مش لاقي الميدالية جوه الويدجت", p)
+        // الدوس في أي مكان في الويدجت لازم يفتح التطبيق
+        val p = com.example.debug.WidgetHostProbeActivity.tapAt
+        println("WIDGET-TAP-AT: $p")
+        assertNotNull("مش لاقي مكان الويدجت", p)
         inst.sendPointerSync(
             android.view.MotionEvent.obtain(
                 android.os.SystemClock.uptimeMillis(), android.os.SystemClock.uptimeMillis(),
@@ -120,12 +120,12 @@ class WidgetHostProbeTest {
             )
         )
         Thread.sleep(5000)
-        save("ui-widget-medallion-tap.png")
+        save("ui-widget-tap.png")
         val out = java.io.ByteArrayOutputStream()
         inst.uiAutomation.executeShellCommand("dumpsys activity activities | grep -m1 topResumedActivity")
             .also { fd -> FileInputStreamReader.copy(fd, out) }
         val top = out.toString().trim()
-        println("TOP-AFTER-MEDALLION-TAP: $top")
+        println("TOP-AFTER-TAP: $top")
         assertTrue("التطبيق مش في المقدمة بعد الدوس: $top", top.contains(ctx.packageName))
     }
 }

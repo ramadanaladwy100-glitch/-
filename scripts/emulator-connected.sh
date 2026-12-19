@@ -131,7 +131,7 @@ adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
 adb shell am instrument -w -e class com.example.WidgetHostProbeTest "$RUNNER" 2>&1 | tee "$OUT/instrument-widget-host.txt"
 grep -q "OK (" "$OUT/instrument-widget-host.txt" || STATUS=$(( STATUS + 1 ))
-grep -E "MEDALLION-CENTRE|TOP-AFTER-TAP" "$OUT/instrument-widget-host.txt" | tee "$OUT/widget-host-diag.txt" || true
+grep -E "WIDGET-TAP-AT|TOP-AFTER-TAP" "$OUT/instrument-widget-host.txt" | tee "$OUT/widget-host-diag.txt" || true
 adb logcat -d | grep -i "WidgetProbe" | tail -8 | tr -d '\r' | tee "$OUT/widget-probe-log.txt"
 capture widget-host
 adb logcat -d | grep -E "WIDGET-(BIG|SMALL|WIDE)" | tail -8 | tr -d '\r' | tee "$OUT/widget-sizes-diag.txt" || true

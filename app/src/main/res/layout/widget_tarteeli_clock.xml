@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- ويدجت «ساعة ترتيلي»: التصميم كله بيترسم على صورة بمقاس الويدجت الحقيقي (عشان يظبط على أي مقاس)،
-     والميدالية عنصر حقيقي على الركن أسفل يمين عشان الدوس عليها يفتح قسم الصلاة على النبي. -->
+     والدوس في أي مكان فيه بيفتح التطبيق. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tw_root"
     android:layout_width="match_parent"
@@ -12,13 +12,4 @@
         android:layout_height="match_parent"
         android:scaleType="fitXY"
         android:contentDescription="ساعة ترتيلي" />
-
-    <!-- عمود الميدالية: شريط شفاف على يمين الويدجت، الدوس فيه يفتح قسم الصلاة على النبي -->
-    <ImageView
-        android:id="@+id/tw_medallion"
-        android:layout_width="70dp"
-        android:layout_height="match_parent"
-        android:layout_gravity="end"
-        android:background="@android:color/transparent"
-        android:contentDescription="الصلاة على النبي" />
 </FrameLayout>
