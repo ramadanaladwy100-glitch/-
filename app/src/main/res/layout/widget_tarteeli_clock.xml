@@ -15,10 +15,13 @@
 
     <!-- الميدالية بترسم جوه صورة التصميم نفسها (عشان تفضل جوه الإطار على أي مقاس)،
          وده مربع شفاف فوقها بالظبط بيستقبل الدوس ويفتح قسم الصلاة على النبي -->
-    <View
+    <ImageView
         android:id="@+id/tw_medallion"
         android:layout_width="72dp"
         android:layout_height="72dp"
-        android:background="@android:color/transparent"
-        android:contentDescription="الصلاة على النبي" />
+        android:layout_gravity="end|top"
+        android:layout_marginEnd="26dp"
+        android:layout_marginTop="22dp"
+        android:contentDescription="الصلاة على النبي"
+        android:src="@drawable/medallion" />
 </FrameLayout>
