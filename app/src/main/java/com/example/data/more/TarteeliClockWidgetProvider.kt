@@ -127,12 +127,27 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
         /** خلفية التصميم (بتتحمّل مرة واحدة) */
         private var bg: android.graphics.Bitmap? = null
 
+        /** خلفية المقاس الصغير: نفس الرسم والإطار، من غير مينا الساعة ولا بطاقات التصميم */
+        private var bgCompact: android.graphics.Bitmap? = null
+
         private fun background(context: Context): android.graphics.Bitmap? {
             bg?.let { return it }
             return try {
                 val opts = android.graphics.BitmapFactory.Options().apply { inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888 }
                 val b = android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.tarteeli_clock_bg_rounded, opts)
                 bg = b
+                b
+            } catch (_: Throwable) {
+                null
+            }
+        }
+
+        private fun backgroundCompact(context: Context): android.graphics.Bitmap? {
+            bgCompact?.let { return it }
+            return try {
+                val opts = android.graphics.BitmapFactory.Options().apply { inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888 }
+                val b = android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.tarteeli_clock_bg_compact, opts)
+                bgCompact = b
                 b
             } catch (_: Throwable) {
                 null
@@ -242,9 +257,10 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
         }
 
         /**
-         * التصميم المختصر للمقاسات الصغيرة (3×2 وأصغر): نفس خلفية التصميم الكبير بنفس الإطار والجامع،
-         * وعليها طبقة تعتيم خفيفة عشان النصوص تبان، ونفس العقارب على المينا، والوقت والعدّاد مع اسم
-         * الصلاة الجاية، والخمس شرائح. مفيش بطاقة «الصلاة القادمة» ولا شريط مدينة لأنهم بيتزنقوا.
+         * التصميم المختصر للمقاسات الصغيرة (3×2 وأصغر): نفس الإطار الذهبي ونفس رسم الجامع، لكن من غير
+         * مينا الساعة ولا بطاقات التصميم الداخلية (اتشالوا من نسخة الخلفية tarteeli_clock_bg_compact)،
+         * وعليها تعتيم ناعم تحت النصوص بس. الوقت والعدّاد مع اسم الصلاة الجاية والخمس شرائح — بنفس
+         * تخطيط المقاس الصغير المعتمد. مفيش بطاقة «الصلاة القادمة» ولا مينا ولا عقارب.
          */
         private fun renderCompact(context: Context, wPx: Int, hPx: Int): android.graphics.Bitmap {
             val bmp = android.graphics.Bitmap.createBitmap(wPx, hPx, android.graphics.Bitmap.Config.ARGB_8888)
@@ -253,36 +269,12 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             val cream = android.graphics.Color.parseColor("#F6EBC8")
             val white = android.graphics.Color.WHITE
 
-            val base = background(context)
+            val base = backgroundCompact(context)
             if (base != null) {
                 c.drawBitmap(
                     base, null, android.graphics.Rect(0, 0, wPx, hPx),
                     android.graphics.Paint().apply { isFilterBitmap = true; isAntiAlias = true }
                 )
-                // تعتيم خفيف: الرسم والإطار باينين، والنص يبان فوقهم
-                c.drawRect(
-                    0f, 0f, wPx.toFloat(), hPx.toFloat(),
-                    android.graphics.Paint().apply { color = 0x5E06110D }
-                )
-                // عقارب الساعة فوق المينا اللي في الخلفية — عشان ما تبقاش مينا فاضية
-                val nowH = Calendar.getInstance()
-                val hcx = 0.2227f * wPx
-                val hcy = 0.338f * hPx
-                val hr = 0.1265f * wPx
-                val hp = android.graphics.Paint().apply {
-                    isAntiAlias = true
-                    color = gold
-                    strokeCap = android.graphics.Paint.Cap.ROUND
-                }
-                fun handAt(angleDeg: Float, len: Float, width: Float) {
-                    hp.strokeWidth = width
-                    val a = Math.toRadians(angleDeg - 90.0)
-                    c.drawLine(hcx, hcy, hcx + (len * Math.cos(a)).toFloat(), hcy + (len * Math.sin(a)).toFloat(), hp)
-                }
-                val hMin = nowH.get(Calendar.MINUTE)
-                handAt(((nowH.get(Calendar.HOUR) % 12) + hMin / 60f) * 30f, hr * 0.62f, (0.022f * wPx).coerceAtLeast(2f))
-                handAt(hMin * 6f, hr * 0.88f, (0.016f * wPx).coerceAtLeast(1.5f))
-                handAt(nowH.get(Calendar.SECOND) * 6f, hr * 0.92f, (0.008f * wPx).coerceAtLeast(1f))
             } else {
                 val rx = 0.104f * wPx
                 val ry = 0.104f * hPx
