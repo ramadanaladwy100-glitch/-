@@ -91,7 +91,14 @@ class LauncherWidgetTest {
         Thread.sleep(4000)
 
         inst.uiAutomation.executeShellCommand("input keyevent KEYCODE_HOME").close()
-        Thread.sleep(6000)
+        Thread.sleep(8000)
+        // الويدجت ممكن ينزل على صفحة تانية، فبنصوّر أول تلات صفحات
+        for (page in 0 until 3) {
+            shot("launcher-widget-page$page.png")
+            println("LAUNCHER-PAGE$page-TEXTS: " + nodes().joinToString(" | ") { it.first }.take(300))
+            inst.uiAutomation.executeShellCommand("input swipe 650 800 60 800 300").close()
+            Thread.sleep(2500)
+        }
         shot("launcher-widget.png")
         val after = AppWidgetManager.getInstance(ctx).getAppWidgetIds(comp).size
         println("WIDGET-IDS: $before -> $after")
