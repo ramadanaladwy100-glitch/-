@@ -92,14 +92,52 @@ class LauncherWidgetTest {
 
         inst.uiAutomation.executeShellCommand("input keyevent KEYCODE_HOME").close()
         Thread.sleep(8000)
-        // الويدجت ممكن ينزل على صفحة تانية، فبنصوّر أول تلات صفحات
+        // الويدجت ممكن ينزل على صفحة تانية، فبنلف على الصفحات لحد ما نلاقيه ونصوّره
+        var found = -1
         for (page in 0 until 3) {
             shot("launcher-widget-page$page.png")
+            val onPage = nodes().any { it.first == "ساعة ترتيلي" }
             println("LAUNCHER-PAGE$page-TEXTS: " + nodes().joinToString(" | ") { it.first }.take(300))
-            inst.uiAutomation.executeShellCommand("input swipe 650 800 60 800 300").close()
-            Thread.sleep(2500)
+            if (onPage && found < 0) found = page
+            if (page < 2) {
+                inst.uiAutomation.executeShellCommand("input swipe 650 800 60 800 300").close()
+                Thread.sleep(2500)
+            }
         }
-        shot("launcher-widget.png")
+        println("LAUNCHER-WIDGET-PAGE: $found")
+
+        // نرجّع لأول صفحة، وبعدين نكبّر الويدجت بإيده زي المستخدم (ضغط طويل + سحب المقبض)
+        for (i in 0 until 3) {
+            inst.uiAutomation.executeShellCommand("input swipe 60 800 650 800 300").close()
+            Thread.sleep(1200)
+        }
+        for (i in 0 until 3) {
+            val big = nodes().filter { it.first == "ساعة ترتيلي" }
+                .maxByOrNull { it.second.width() * it.second.height() }
+            if (big == null) {
+                inst.uiAutomation.executeShellCommand("input swipe 650 800 60 800 300").close()
+                Thread.sleep(2000)
+                continue
+            }
+            val r = big.second
+            println("WIDGET-RECT: $r")
+            inst.uiAutomation.executeShellCommand(
+                "input swipe ${r.centerX()} ${r.centerY()} ${r.centerX()} ${r.centerY()} 900"
+            ).close()
+            Thread.sleep(2000)
+            shot("launcher-widget-resize-frame.png")
+            // مقبض التكبير تحت في النص: نسحبه لتحت عشان يبقى ٤×٣
+            inst.uiAutomation.executeShellCommand(
+                "input swipe ${r.centerX()} ${r.bottom - 8} ${r.centerX()} ${r.bottom + 230} 900"
+            ).close()
+            Thread.sleep(2500)
+            inst.uiAutomation.executeShellCommand("input keyevent KEYCODE_BACK").close()
+            Thread.sleep(2000)
+            shot("launcher-widget-resized.png")
+            val after = nodes().filter { it.first == "ساعة ترتيلي" }.maxByOrNull { it.second.width() * it.second.height() }
+            println("WIDGET-RECT-AFTER: ${after?.second}")
+            break
+        }
         val after = AppWidgetManager.getInstance(ctx).getAppWidgetIds(comp).size
         println("WIDGET-IDS: $before -> $after")
         println("LAUNCHER-TEXTS: " + nodes().joinToString(" | ") { it.first }.take(400))
