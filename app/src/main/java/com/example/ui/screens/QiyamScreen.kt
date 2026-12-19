@@ -73,7 +73,7 @@ fun QiyamScreen(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text("منبه قيام الليل", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
                     Text(
-                        "ينبّهك في الثلث الأخير ويشغّل صوت",
+                        "ينبّهك في الثلث الأخير من الليل",
                         fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.92f),
                         maxLines = 2,
