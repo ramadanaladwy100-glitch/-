@@ -152,6 +152,16 @@ grep -E "WIDGET-TAP-AT|TOP-AFTER-TAP" "$OUT/instrument-widget-host.txt" | tee "$
 adb logcat -d | grep -i "WidgetProbe" | tail -8 | tr -d '\r' | tee "$OUT/widget-probe-log.txt"
 capture widget-host
 adb logcat -d | grep -E "WIDGET-(BIG|SMALL|WIDE)" | tail -8 | tr -d '\r' | tee "$OUT/widget-sizes-diag.txt" || true
+echo "== phase 5b: clock widget on the real launcher, real prayer times =="
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 1
+adb shell am instrument -w -e class com.example.LauncherWidgetTest "$RUNNER" 2>&1 | tee "$OUT/instrument-launcher-widget.txt"
+grep -q "OK (" "$OUT/instrument-launcher-widget.txt" || STATUS=$(( STATUS + 1 ))
+grep -E "PIN-|LAUNCHER-|SHOT:" "$OUT/instrument-launcher-widget.txt" | tee "$OUT/launcher-widget-diag.txt" || true
+adb shell uiautomator dump /sdcard/launcher-ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/launcher-ui.xml | tr -d '\r' > "$OUT/launcher-ui.xml" || true
+adb exec-out screencap -p > "$OUT/launcher-widget.png" 2>/dev/null || true
+adb shell dumpsys appwidget | grep -E "tarteeli|TarteeliClock|appWidgetId" | head -12 | tr -d '\r' | tee "$OUT/launcher-appwidget.txt" || true
+capture launcher
 adb shell wm size reset >/dev/null 2>&1 || true
 adb shell wm density reset >/dev/null 2>&1 || true
 
