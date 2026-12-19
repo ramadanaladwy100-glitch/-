@@ -52,7 +52,8 @@ class BootReceiver : BroadcastReceiver() {
             listOf<(Context) -> Unit>(
                 { SalawatScheduler.reschedule(it) },
                 { com.example.data.more.ReminderScheduler.rescheduleAll(it) },
-                { com.example.data.ramadan.RamadanReminders.reschedule(it) }
+                { com.example.data.ramadan.RamadanReminders.reschedule(it) },
+                { QiyamReminder.reschedule(it) }
             ).forEach { schedule ->
                 try { schedule(context) } catch (e: Exception) {
                     Log.w("TarteeliAlarm", "Could not refresh a reminder group", e)

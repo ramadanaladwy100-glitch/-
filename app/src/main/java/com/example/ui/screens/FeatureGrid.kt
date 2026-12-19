@@ -69,7 +69,9 @@ fun FeatureGrid(
                 Feature("الأدعية", Icons.Default.FavoriteBorder) { onOpen(MoreSub.DUAS) },
                 Feature("الصلاة على النبي", Icons.Default.AutoAwesome, glyph = "\uFDFA") { onOpen(MoreSub.SALAWAT) },
                 Feature("أسماء الله الحسنى", Icons.Default.Star) { viewModel.openAsma() },
-                Feature("الصيام", Icons.Default.NightsStay) { onOpen(MoreSub.FASTING) }
+                Feature("الصيام", Icons.Default.NightsStay) { onOpen(MoreSub.FASTING) },
+                Feature("قيام الليل", Icons.Default.Bedtime) { onOpen(MoreSub.QIYAM) },
+                Feature("قضاء الفوائت", Icons.Default.Checklist) { onOpen(MoreSub.QADA) }
             )
         ),
         FeatureSection(

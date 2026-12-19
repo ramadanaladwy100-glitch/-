@@ -34,7 +34,11 @@ object AlarmClock {
      */
     const val ADHAN_GRACE_MS = 45 * 60 * 1000L
 
-    fun graceFor(key: String): Long = if (key.startsWith("adhan_")) ADHAN_GRACE_MS else GRACE_MS
+    fun graceFor(key: String): Long = when {
+        key.startsWith("adhan_") -> ADHAN_GRACE_MS
+        key == "qiyam" -> ADHAN_GRACE_MS // منبه بالليل والموبايل نايم: الأفضل يشتغل متأخر عن إنه ما يشتغلش
+        else -> GRACE_MS
+    }
 
     /** قد إيه اتأخر التنبيه عن معاده الحقيقي (٠ لو في معاده أو مش متسجل). */
     fun latenessMs(c: Context, key: String, now: Long = System.currentTimeMillis()): Long {
@@ -57,6 +61,7 @@ object AlarmClock {
         "rem_sleep" to "أذكار النوم",
         "rem_fasting" to "تذكير الصيام",
         "salawat" to "الصلاة على النبي",
+        "qiyam" to "قيام الليل",
         "adhan_0" to "أذان الفجر",
         "adhan_1" to "أذان الظهر",
         "adhan_2" to "أذان العصر",
@@ -72,7 +77,7 @@ object AlarmClock {
     )
 
     val ALL_KEYS: List<String> = listOf(
-        "rem_azkar_morning", "rem_azkar_evening", "rem_wird", "rem_sleep", "rem_fasting", "salawat",
+        "rem_azkar_morning", "rem_azkar_evening", "rem_wird", "rem_sleep", "rem_fasting", "salawat", "qiyam",
         "adhan_0", "adhan_1", "adhan_2", "adhan_3", "adhan_4"
     )
 

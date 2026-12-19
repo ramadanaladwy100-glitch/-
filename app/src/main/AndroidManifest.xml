@@ -94,6 +94,14 @@
         </receiver>
 
         <receiver
+            android:name=".data.notifications.QiyamReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.example.action.QIYAM_ALARM" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".data.more.MoreReminderReceiver"
             android:exported="false">
             <intent-filter>

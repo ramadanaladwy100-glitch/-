@@ -47,6 +47,8 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     PRAYER_TRACKER("متابعة الصلاة", "علّم صلواتك وشوف إحصائية الأسبوع", Icons.Default.CheckCircle),
     WIRD("الورد والختمة", "وردك اليومي وتقدمك في الختمة", Icons.Default.MenuBook),
     FASTING("تذكير الصيام", "الاثنين والخميس والأيام البيض", Icons.Default.NightsStay),
+    QIYAM("قيام الليل", "منبه في الثلث الأخير من الليل بصوت", Icons.Default.Bedtime),
+    QADA("قضاء الفوائت", "صيام وصلوات فايتة بعدّاد و«خلصت»", Icons.Default.Checklist),
     DUAS("الدعاء", "أدعية قرآنية ونبوية بالمواقف ومصادرها", Icons.Default.Favorite),
     HIFZ("حفظ القرآن", "كرر الآية وتابع حفظك", Icons.Default.School),
     WIDGET("ويدجت مواقيت الصلاة", "أضفه على الشاشة الرئيسية", Icons.Default.Widgets),

@@ -31,10 +31,11 @@ class PreVoiceService : Service() {
     private fun handleStart(intent: Intent?): Int {
         val res = intent?.getIntExtra(EXTRA_RES, 0) ?: 0
         if (res == 0) { stopSelf(); return START_NOT_STICKY }
+        val title = intent?.getStringExtra(EXTRA_TITLE) ?: "الصلاة بعد قليل"
         AdhanNotificationScheduler.ensureChannels(this)
         val n: Notification = NotificationCompat.Builder(this, AdhanNotificationScheduler.CHANNEL_PRE_VOICE)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("الصلاة بعد قليل")
+            .setContentTitle(title)
             .setSilent(true)
             .setOngoing(true)
             .build()
@@ -73,8 +74,10 @@ class PreVoiceService : Service() {
     companion object {
         private const val NOTIF_ID = 7302
         const val EXTRA_RES = "res"
-        fun start(context: Context, res: Int): Boolean = try {
+        const val EXTRA_TITLE = "title"
+        fun start(context: Context, res: Int, title: String? = null): Boolean = try {
             val i = Intent(context, PreVoiceService::class.java).putExtra(EXTRA_RES, res)
+            if (title != null) i.putExtra(EXTRA_TITLE, title)
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(i) else context.startService(i)
             true
         } catch (_: Exception) { false }
