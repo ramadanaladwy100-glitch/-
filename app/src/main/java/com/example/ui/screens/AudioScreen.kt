@@ -377,37 +377,49 @@ fun AudioScreen(
                         else it.isEgyptian == reciterFilterEgyptian
                     }
 
-                    LazyRow(
+                    // لستة واحدة بالقراء: اسم القارئ، علامة على المختار، وزرار سماع قصير جنبه
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(vertical = 6.dp)
+                            .testTag("reciters_single_list"),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        items(filteredReciters) { reciter ->
+                        filteredReciters.forEach { reciter ->
                             val isSelected = reciter.id == selectedReciter.id
                             Surface(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .clickable { viewModel.selectReciter(reciter) },
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable { viewModel.selectReciter(reciter) }
+                                    .testTag("reciter_row_${reciter.id}"),
                                 color = if (isSelected) EmeraldPrimary else MaterialTheme.colorScheme.surface,
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(14.dp),
                                 border = androidx.compose.foundation.BorderStroke(
                                     width = if (isSelected) 2.dp else 1.dp,
                                     color = if (isSelected) GoldAccent else MaterialTheme.colorScheme.outlineVariant
-                                ),
-                                shadowElevation = if (isSelected) 4.dp else 1.dp
+                                )
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Headphones,
-                                        contentDescription = null,
-                                        tint = if (isSelected) GoldAccent else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Column {
+                                    if (isSelected) {
+                                        Icon(
+                                            Icons.Default.CheckCircle,
+                                            contentDescription = "القارئ المختار",
+                                            tint = GoldAccent,
+                                            modifier = Modifier.testTag("reciter_selected_mark")
+                                        )
+                                    } else {
+                                        Icon(
+                                            Icons.Default.RadioButtonUnchecked,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.outlineVariant
+                                        )
+                                    }
+                                    Column(Modifier.weight(1f)) {
                                         Text(
                                             text = reciter.name,
                                             style = MaterialTheme.typography.titleSmall.copy(
@@ -419,8 +431,23 @@ fun AudioScreen(
                                             text = reciter.riwayah,
                                             style = MaterialTheme.typography.bodySmall.copy(
                                                 fontSize = 10.sp,
-                                                color = if (isSelected) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = if (isSelected) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
                                             )
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            val first = QuranDataProvider.surahList.firstOrNull {
+                                                reciter.availableSurahs?.contains(it.number) != false
+                                            }
+                                            if (first != null) viewModel.playSurahRecitation(reciter, first)
+                                        },
+                                        modifier = Modifier.testTag("reciter_play_${reciter.id}")
+                                    ) {
+                                        Icon(
+                                            Icons.Default.PlayArrow,
+                                            contentDescription = "اسمع ${reciter.name}",
+                                            tint = if (isSelected) GoldAccent else EmeraldPrimary
                                         )
                                     }
                                 }

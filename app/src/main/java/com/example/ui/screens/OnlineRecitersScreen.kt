@@ -6,11 +6,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.data.model.Reciter
@@ -30,6 +34,7 @@ fun OnlineRecitersScreen(vm: TarteeliViewModel, onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var cached by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Reciter?>(null) }
+    val chosenReciter by vm.selectedReciter.collectAsState()
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
@@ -76,10 +81,32 @@ fun OnlineRecitersScreen(vm: TarteeliViewModel, onBack: () -> Unit) {
             Text("${reciters.map { it.name }.distinct().size} قارئ • مصدر المكتبة: mp3quran.net", Modifier.padding(16.dp))
             LazyColumn(contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(filtered, key = { it.id }) { r ->
-                    Card(onClick = { selected = r; vm.selectReciter(r) }) { Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                        Text(r.name, style = MaterialTheme.typography.titleMedium)
-                        Text("${r.riwayah} • ${r.availableSurahs?.size ?: 114} سورة", style = MaterialTheme.typography.bodySmall)
-                    } }
+                    val chosen = r.id == chosenReciter.id
+                    Card(modifier = Modifier.fillMaxWidth().testTag("online_reciter_${r.id}")) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (chosen) Icon(
+                                        Icons.Default.CheckCircle,
+                                        contentDescription = "القارئ المختار",
+                                        tint = com.example.ui.theme.GoldAccent,
+                                        modifier = Modifier.padding(end = 6.dp).testTag("online_reciter_selected")
+                                    )
+                                    Text(r.name, style = MaterialTheme.typography.titleMedium)
+                                }
+                                Text("${r.riwayah} • ${r.availableSurahs?.size ?: 114} سورة", style = MaterialTheme.typography.bodySmall)
+                            }
+                            IconButton(
+                                onClick = {
+                                    vm.selectReciter(r)
+                                    val first = QuranDataProvider.surahList.firstOrNull { r.availableSurahs?.contains(it.number) != false }
+                                    if (first != null) vm.playSurahRecitation(r, first)
+                                },
+                                modifier = Modifier.testTag("online_reciter_play_${r.id}")
+                            ) { Icon(Icons.Default.PlayArrow, "اسمع ${r.name}") }
+                            IconButton(onClick = { selected = r; vm.selectReciter(r) }) { Icon(Icons.Default.Menu, "سور القارئ وتحميلها") }
+                        }
+                    }
                 }
             }
         } else {
