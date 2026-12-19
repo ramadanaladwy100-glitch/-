@@ -242,8 +242,9 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
         }
 
         /**
-         * التصميم المختصر للمقاسات الصغيرة (3×2 وأصغر): مفيش عقارب ولا بطاقات كبيرة ولا شريط مدينة،
-         * لأنهم بيتزنقوا فوق بعض. اللي بيفضل: الوقت، والعدّاد مع اسم الصلاة الجاية، والخمس شرائح.
+         * التصميم المختصر للمقاسات الصغيرة (3×2 وأصغر): نفس خلفية التصميم الكبير بنفس الإطار والجامع،
+         * وعليها طبقة تعتيم خفيفة عشان النصوص تبان، ونفس العقارب على المينا، والوقت والعدّاد مع اسم
+         * الصلاة الجاية، والخمس شرائح. مفيش بطاقة «الصلاة القادمة» ولا شريط مدينة لأنهم بيتزنقوا.
          */
         private fun renderCompact(context: Context, wPx: Int, hPx: Int): android.graphics.Bitmap {
             val bmp = android.graphics.Bitmap.createBitmap(wPx, hPx, android.graphics.Bitmap.Config.ARGB_8888)
@@ -252,28 +253,51 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             val cream = android.graphics.Color.parseColor("#F6EBC8")
             val white = android.graphics.Color.WHITE
 
-            // نفس استدارة «الساعة الإسلامية»: 10.4٪ من العرض
-            val rx = 0.104f * wPx
-            val ry = 0.104f * hPx
-            val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                shader = android.graphics.LinearGradient(
-                    0f, 0f, 0f, hPx.toFloat(),
-                    android.graphics.Color.parseColor("#17503F"),
-                    android.graphics.Color.parseColor("#05100C"),
-                    android.graphics.Shader.TileMode.CLAMP
+            val base = background(context)
+            if (base != null) {
+                c.drawBitmap(
+                    base, null, android.graphics.Rect(0, 0, wPx, hPx),
+                    android.graphics.Paint().apply { isFilterBitmap = true; isAntiAlias = true }
+                )
+                // تعتيم خفيف: الرسم والإطار باينين، والنص يبان فوقهم
+                c.drawRect(
+                    0f, 0f, wPx.toFloat(), hPx.toFloat(),
+                    android.graphics.Paint().apply { color = 0x5E06110D }
+                )
+                // عقارب الساعة فوق المينا اللي في الخلفية — عشان ما تبقاش مينا فاضية
+                val nowH = Calendar.getInstance()
+                val hcx = 0.2227f * wPx
+                val hcy = 0.338f * hPx
+                val hr = 0.1265f * wPx
+                val hp = android.graphics.Paint().apply {
+                    isAntiAlias = true
+                    color = gold
+                    strokeCap = android.graphics.Paint.Cap.ROUND
+                }
+                fun handAt(angleDeg: Float, len: Float, width: Float) {
+                    hp.strokeWidth = width
+                    val a = Math.toRadians(angleDeg - 90.0)
+                    c.drawLine(hcx, hcy, hcx + (len * Math.cos(a)).toFloat(), hcy + (len * Math.sin(a)).toFloat(), hp)
+                }
+                val hMin = nowH.get(Calendar.MINUTE)
+                handAt(((nowH.get(Calendar.HOUR) % 12) + hMin / 60f) * 30f, hr * 0.62f, (0.022f * wPx).coerceAtLeast(2f))
+                handAt(hMin * 6f, hr * 0.88f, (0.016f * wPx).coerceAtLeast(1.5f))
+                handAt(nowH.get(Calendar.SECOND) * 6f, hr * 0.92f, (0.008f * wPx).coerceAtLeast(1f))
+            } else {
+                val rx = 0.104f * wPx
+                val ry = 0.104f * hPx
+                c.drawRoundRect(
+                    android.graphics.RectF(0f, 0f, wPx.toFloat(), hPx.toFloat()), rx, ry,
+                    android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                        shader = android.graphics.LinearGradient(
+                            0f, 0f, 0f, hPx.toFloat(),
+                            android.graphics.Color.parseColor("#17503F"),
+                            android.graphics.Color.parseColor("#05100C"),
+                            android.graphics.Shader.TileMode.CLAMP
+                        )
+                    }
                 )
             }
-            c.drawRoundRect(android.graphics.RectF(0f, 0f, wPx.toFloat(), hPx.toFloat()), rx, ry, fill)
-            val stroke = (0.012f * hPx).coerceAtLeast(2f)
-            val border = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                style = android.graphics.Paint.Style.STROKE
-                color = gold
-                strokeWidth = stroke
-            }
-            c.drawRoundRect(
-                android.graphics.RectF(stroke / 2f, stroke / 2f, wPx - stroke / 2f, hPx - stroke / 2f),
-                rx, ry, border
-            )
 
             fun paint(color: Int, sizePx: Float, align: android.graphics.Paint.Align = android.graphics.Paint.Align.CENTER) =
                 android.graphics.Paint().apply {
@@ -282,6 +306,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                     textSize = sizePx
                     textAlign = align
                     typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                    setShadowLayer((0.010f * hPx).coerceAtLeast(2f), 0f, (0.006f * hPx).coerceAtLeast(1f), 0xC4000000.toInt())
                 }
 
             val now = Calendar.getInstance()
@@ -308,15 +333,14 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 val nameW = pName.measureText(next.first)
                 val countW = pCount.measureText(count)
                 val gap = 0.030f * wPx
-                val total = nameW + gap + countW
-                val shrink = (0.92f * wPx) / total
+                val shrink = ((0.92f * wPx) / (nameW + gap + countW)).coerceAtMost(1f)
                 if (shrink < 1f) {
                     pName.textSize *= shrink
                     pCount.textSize *= shrink
                 }
                 val nameW2 = pName.measureText(next.first)
                 val countW2 = pCount.measureText(count)
-                val gap2 = gap * shrink.coerceAtMost(1f)
+                val gap2 = gap * shrink
                 val total2 = nameW2 + gap2 + countW2
                 val x0 = (wPx - total2) / 2f
                 val baseline = 0.545f * hPx
@@ -325,27 +349,28 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 c.drawText(next.first, x0 + countW2 + gap2 + nameW2, baseline, pName)
             }
 
-            // الخمس شرائح: كارت صغير لكل صلاة، الاسم فوق والوقت تحته
-            val margin = 0.026f * wPx
-            val cardGap = 0.012f * wPx
-            val cardW = (wPx - 2 * margin - 4 * cardGap) / 5f
-            val top = 0.635f * hPx
-            val bottom = 0.945f * hPx
+            // الخمس شرائح فوق مكان كروت التصميم بالظبط، من اليمين للشمال: الفجر يمين والعشاء شمال
+            val cardLefts = floatArrayOf(0.049f, 0.231f, 0.414f, 0.595f, 0.775f)
+            val cardRights = floatArrayOf(0.216f, 0.400f, 0.581f, 0.762f, 0.942f)
+            val top = 0.578f * hPx
+            val bottom = 0.876f * hPx
             val cardH = bottom - top
             val cardPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                 style = android.graphics.Paint.Style.FILL
-                color = android.graphics.Color.parseColor("#0E3227")
+                color = android.graphics.Color.parseColor("#0B2A20")
             }
             val cardStroke = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                 style = android.graphics.Paint.Style.STROKE
                 color = gold
                 strokeWidth = (0.006f * hPx).coerceAtLeast(1f)
             }
-            val cardR = 0.045f * wPx
+            val cardR = 0.030f * wPx
             for (i in 0 until 5) {
-                // بالعربي الصف بيتقري من اليمين: الفجر في أقصى اليمين والعشاء في أقصى الشمال
-                val left = margin + (4 - i) * (cardW + cardGap)
-                val rect = android.graphics.RectF(left, top, left + cardW, bottom)
+                val slot = 4 - i
+                val left = cardLefts[slot] * wPx
+                val right = cardRights[slot] * wPx
+                val cardW = right - left
+                val rect = android.graphics.RectF(left, top, right, bottom)
                 c.drawRoundRect(rect, cardR, cardR, cardPaint)
                 c.drawRoundRect(rect, cardR, cardR, cardStroke)
                 val t = times.getOrNull(i) ?: continue
