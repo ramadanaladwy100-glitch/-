@@ -98,7 +98,7 @@ fun AzkarScreen(
                                 modifier = Modifier.padding(vertical = 8.dp),
                                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
                             ) {
-                                Text(category.iconName.ifBlank { "📖" }, fontSize = 18.sp)
+                                Text(azkarCategoryEmoji(category.iconName), fontSize = 18.sp)
                                 Text(
                                     category.title,
                                     fontSize = 10.sp,
@@ -319,4 +319,15 @@ private fun AzkarCardItem(
             }
         }
     }
+}
+
+/** أيقونة القسم: إيموجي مفهوم بدل اسم أيقونة ماتيريال الإنجليزي */
+private fun azkarCategoryEmoji(iconName: String): String = when (iconName.trim()) {
+    "wb_sunny" -> "🌅"
+    "nights_stay" -> "🌇"
+    "mosque" -> "🕌"
+    "bedtime" -> "🌙"
+    "imsak" -> "🌙"
+    "midnight" -> "🌙"
+    else -> "📖"
 }

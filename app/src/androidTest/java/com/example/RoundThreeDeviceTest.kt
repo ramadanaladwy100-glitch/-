@@ -9,11 +9,16 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
@@ -35,8 +40,14 @@ class RoundThreeDeviceTest {
     val rule = createAndroidComposeRule<MainActivity>()
 
     private fun saveScreen(name: String) {
-        val bmp = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
         val dir = InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null) ?: return
+        Thread.sleep(600)
+        // صورة من شجرة الواجهة نفسها — لقطة الشاشة من الديسپلاي على المحاكي بتطلع متأخرة بفريم
+        val bmp = try {
+            rule.onRoot().captureToImage().asAndroidBitmap()
+        } catch (t: Throwable) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        } ?: return
         FileOutputStream(File(dir, name)).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
@@ -106,7 +117,16 @@ class RoundThreeDeviceTest {
         rule.waitForIdle()
         saveScreen("ui-azkar-cat1.png")
 
-        val before = textsWithTagPrefix("azkar_count_btn_")
+        // أزرار العدّ جوّه قائمة طويلة — بننزل بيها لحد ما تظهر
+        var before = textsWithTagPrefix("azkar_count_btn_")
+        var swipes = 0
+        while (before.isEmpty() && swipes < 5) {
+            rule.onNodeWithTag("azkar_screen").performTouchInput { swipeUp() }
+            rule.waitForIdle()
+            swipes++
+            before = textsWithTagPrefix("azkar_count_btn_")
+        }
+        println("AZKAR-SWIPES: $swipes")
         rule.onAllNodes(SemanticsMatcher("count button") { node ->
             (node.config.getOrNull(SemanticsProperties.TestTag) ?: "").startsWith("azkar_count_btn_")
         }).onFirst().performClick()
