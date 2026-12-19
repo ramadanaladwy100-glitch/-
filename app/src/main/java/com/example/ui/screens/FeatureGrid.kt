@@ -59,9 +59,9 @@ fun FeatureGrid(
     }
     val labelShadow = if (onWallpaper) {
         androidx.compose.ui.graphics.Shadow(
-            color = if (lightWallpaper) Color(0x88FFFFFF) else Color(0xAA000000),
+            color = if (lightWallpaper) Color(0xCCFFFFFF) else Color(0xDD000000),
             offset = androidx.compose.ui.geometry.Offset(0f, 1.5f),
-            blurRadius = 5f
+            blurRadius = 7f
         )
     } else null
     val sectionColor = if (onWallpaper) labelColor else Emerald
@@ -136,10 +136,14 @@ fun FeatureGrid(
                     Text(
                         section.title,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            shadow = labelShadow,
+                            shadow = if (onWallpaper) androidx.compose.ui.graphics.Shadow(
+                                color = if (lightWallpaper) Color(0xEEFFFFFF) else Color(0xEE000000),
+                                offset = androidx.compose.ui.geometry.Offset(0f, 2f),
+                                blurRadius = 9f
+                            ) else labelShadow,
                             color = sectionColor,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.ExtraBold
                         )
                     )
                     Spacer(Modifier.width(10.dp))
