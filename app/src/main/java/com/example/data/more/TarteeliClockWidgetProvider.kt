@@ -489,8 +489,8 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 frame?.let { f ->
                     val size = (f.medallion.width()).toInt().coerceAtLeast(1)
                     if (android.os.Build.VERSION.SDK_INT >= 31) {
-                        v.setViewLayoutWidth(R.id.tw_medallion, size, android.util.TypedValue.COMPLEX_UNIT_PX)
-                        v.setViewLayoutHeight(R.id.tw_medallion, size, android.util.TypedValue.COMPLEX_UNIT_PX)
+                        v.setViewLayoutWidth(R.id.tw_medallion, size.toFloat(), android.util.TypedValue.COMPLEX_UNIT_PX)
+                        v.setViewLayoutHeight(R.id.tw_medallion, size.toFloat(), android.util.TypedValue.COMPLEX_UNIT_PX)
                     }
                     v.setFloat(R.id.tw_medallion, "setX", f.medallion.left)
                     v.setFloat(R.id.tw_medallion, "setY", f.medallion.top)
