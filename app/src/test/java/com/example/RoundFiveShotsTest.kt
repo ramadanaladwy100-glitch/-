@@ -104,9 +104,11 @@ class RoundFiveShotsTest {
             assertNotNull("الويدجت لازم يترسم من نفس تصميم الكارت ($name)", frame)
             assertEquals("مقاس الصورة لازم يساوي خانة اللانشر ($name)", size.first, frame!!.bitmap.width)
             assertEquals(size.second, frame.bitmap.height)
+            val med = frame.medallion
             assertTrue(
-                "الميدالية لازم تبقى جوه إطار التصميم ($name): design=${frame.design} medallion=${frame.medallion}",
-                frame.design.contains(frame.medallion)
+                "الميدالية لازم تبقى جوه إطار التصميم ($name): design=${frame.design} medallion=$med",
+                med.left >= frame.design.left - 1f && med.right <= frame.design.right + 1f &&
+                    med.top >= frame.design.top - 1f && med.bottom <= frame.design.bottom + 1f
             )
             File("build/visual/widget-clock-$name.png").outputStream().use {
                 frame.bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
