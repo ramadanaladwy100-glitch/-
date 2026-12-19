@@ -105,7 +105,7 @@ class RoundFiveShotsTest {
         assertNotNull("صورة الميدالية لازم تكون موجودة", med)
         val density = ctx.resources.displayMetrics.density
         val size = (86 * density).toInt()
-        val left = (26 * density).toInt()
+        val left = widget.width - (26 * density).toInt() - size
         val top = (22 * density).toInt()
         med!!.setBounds(left, top, left + size, top + size)
         med.draw(c)
