@@ -138,6 +138,19 @@ class LauncherWidgetTest {
             println("WIDGET-RECT-AFTER: ${after?.second}")
             break
         }
+        // لقطات متتابعة كل ثانية والويدجت قدامنا على الرئيسية: بنجمّعها فيديو بيوري
+        // عقرب الثواني بيتحرك والعدّاد بينقص، وآخرها دوسة على خط «صلى الله عليه»
+        for (i in 1..10) {
+            shot(String.format(java.util.Locale.US, "live-%02d.png", i))
+            Thread.sleep(1000)
+        }
+        inst.uiAutomation.executeShellCommand("input tap 480 196").close()
+        Thread.sleep(2000)
+        for (i in 11..16) {
+            shot(String.format(java.util.Locale.US, "live-%02d.png", i))
+            Thread.sleep(1000)
+        }
+
         val after = AppWidgetManager.getInstance(ctx).getAppWidgetIds(comp).size
         println("WIDGET-IDS: $before -> $after")
         println("LAUNCHER-TEXTS: " + nodes().joinToString(" | ") { it.first }.take(400))
