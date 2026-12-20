@@ -507,9 +507,11 @@ private fun MushafPdfPager(
         readingTotal = items.size
         readingAyah = 0
         readError = false
-        isReading = true
         readingPaused = false
         playerHolder[0]?.start(reciterState.value, items, from)
+        // الحالة بعد التشغيل زي المصحف النصي: لو المشغّل رجّع خطأ فورًا، onError بيمسحها؛
+        // ولو الصوت اتأخر، الشارة بتظهر مع الدوسة على طول
+        isReading = true
     }
 
     DisposableEffect(Unit) {
