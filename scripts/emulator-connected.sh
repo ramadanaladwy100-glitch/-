@@ -169,17 +169,25 @@ sleep 1
 adb shell am instrument -w -e class com.example.LauncherWidgetTest "$RUNNER" > "$OUT/instrument-launcher-widget-recording.txt" 2>&1 || true
 sleep 3
 adb exec-out screencap -p > "$OUT/launcher-before-recording.png" 2>/dev/null || true
-adb shell rm -f /sdcard/widget-live.mp4 >/dev/null 2>&1 || true
-adb shell screenrecord --time-limit 15 --bitrate 1800000 /sdcard/widget-live.mp4 >/dev/null 2>&1 &
-REC_PID=$!
+# تسجيل الشاشة من المحاكي نفسه (screenrecord بتاع adb مش بيشتغل على swiftshader)،
+# ولو مطلعش ملف بنعمل سلسلة لقطات سريعة ونجمّعها فيديو بعدين
+adb emu screenrecord start --time-limit 15 --bitrate 2000000 "$OUT/widget-live.webm" 2>&1 | tee -a "$OUT/widget-recording-diag.txt" || true
 sleep 9
 # دوسة على خط «صلى الله عليه» في ركن الويدجت فوق يمين (المكان محسوب من لقطة الرئيسية بنفس المقاس)
 echo "SALAWAT-TAP-AT 480 196" | tee -a "$OUT/widget-recording-diag.txt"
 adb shell input tap 480 196 2>&1 | tee -a "$OUT/widget-recording-diag.txt"
-sleep 9
-wait $REC_PID 2>/dev/null || true
-adb pull /sdcard/widget-live.mp4 "$OUT/widget-live.mp4" 2>&1 | tail -2 | tee -a "$OUT/widget-recording-diag.txt" || true
-ls -l "$OUT/widget-live.mp4" 2>/dev/null | tee -a "$OUT/widget-recording-diag.txt" || true
+sleep 8
+adb emu screenrecord stop 2>&1 | tee -a "$OUT/widget-recording-diag.txt" || true
+sleep 2
+ls -l "$OUT/widget-live.webm" 2>/dev/null | tee -a "$OUT/widget-recording-diag.txt" || true
+if [ ! -s "$OUT/widget-live.webm" ]; then
+  echo "fallback: frame sequence" | tee -a "$OUT/widget-recording-diag.txt"
+  mkdir -p "$OUT/widget-frames"
+  for i in $(seq -w 1 24); do
+    adb exec-out screencap -p > "$OUT/widget-frames/f$i.png" 2>/dev/null || true
+    if [ "$i" = "09" ]; then adb shell input tap 480 196 >/dev/null 2>&1 || true; fi
+  done
+fi
 capture salawat-after-tap
 adb shell wm size reset >/dev/null 2>&1 || true
 adb shell wm density reset >/dev/null 2>&1 || true
