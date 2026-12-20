@@ -169,8 +169,12 @@ adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 1
 adb shell am instrument -w -e class com.example.LauncherWidgetTest "$RUNNER" > "$OUT/instrument-launcher-widget-recording.txt" 2>&1 || true
 sleep 2
-adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1 || adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1 || true
 sleep 3
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+sleep 2
 for _ in 1 2 3; do
   adb shell input swipe 60 900 680 900 >/dev/null 2>&1 || true
   sleep 1
