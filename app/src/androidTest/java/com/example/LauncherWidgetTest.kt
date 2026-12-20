@@ -138,17 +138,29 @@ class LauncherWidgetTest {
             println("WIDGET-RECT-AFTER: ${after?.second}")
             break
         }
-        // لقطات متتابعة كل ثانية والويدجت قدامنا على الرئيسية: بنجمّعها فيديو بيوري
-        // عقرب الثواني بيتحرك والعدّاد بينقص، وآخرها دوسة على خط «صلى الله عليه»
-        for (i in 1..10) {
-            shot(String.format(java.util.Locale.US, "live-%02d.png", i))
-            Thread.sleep(1000)
+        // نتأكد إن الويدجت قدامنا على الصفحة اللي فيها، وإلا نلف على الصفحات لحد ما نلاقيه
+        var visible = nodes().any { it.first == "ساعة ترتيلي" }
+        var tries = 0
+        while (!visible && tries < 4) {
+            inst.uiAutomation.executeShellCommand("input swipe 60 800 650 800 300").close()
+            Thread.sleep(1500)
+            visible = nodes().any { it.first == "ساعة ترتيلي" }
+            tries++
         }
-        inst.uiAutomation.executeShellCommand("input tap 480 196").close()
-        Thread.sleep(2000)
-        for (i in 11..16) {
+        println("LIVE-WIDGET-VISIBLE: $visible")
+        // لقطات متتابعة (كل ١.٥ ثانية) والويدجت قدامنا: بنجمّعها فيديو بيوري عقرب الثواني
+        // بيتحرك والعدّاد بينقص، وآخرها دوسة على خط «صلى الله عليه»
+        for (i in 1..18) {
             shot(String.format(java.util.Locale.US, "live-%02d.png", i))
-            Thread.sleep(1000)
+            if (i == 11) {
+                val r = nodes().filter { it.first == "ساعة ترتيلي" }
+                    .maxByOrNull { it.second.width() * it.second.height() }?.second
+                val tx = if (r != null) r.right - 60 else 480
+                val ty = if (r != null) r.top + 120 else 196
+                println("LIVE-TAP-AT: $tx $ty rect=$r")
+                inst.uiAutomation.executeShellCommand("input tap $tx $ty").close()
+            }
+            Thread.sleep(1500)
         }
 
         val after = AppWidgetManager.getInstance(ctx).getAppWidgetIds(comp).size
