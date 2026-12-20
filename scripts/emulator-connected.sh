@@ -169,8 +169,8 @@ adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 1
 adb shell am instrument -w -e class com.example.LauncherWidgetTest "$RUNNER" > "$OUT/instrument-launcher-widget-recording.txt" 2>&1 || true
 sleep 2
-adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
-sleep 1
+adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1 || adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+sleep 3
 for _ in 1 2 3; do
   adb shell input swipe 60 900 680 900 >/dev/null 2>&1 || true
   sleep 1
@@ -187,7 +187,7 @@ sleep 8
 adb emu screenrecord stop 2>&1 | tee -a "$OUT/widget-recording-diag.txt" || true
 sleep 2
 ls -l "$REC_ABS" 2>/dev/null | tee -a "$OUT/widget-recording-diag.txt" || true
-if [ ! -s "$REC_ABS" ]; then
+if true; then
   echo "fallback: frame sequence" | tee -a "$OUT/widget-recording-diag.txt"
   mkdir -p "$OUT/widget-frames"
   for i in $(seq -w 1 24); do
