@@ -10,7 +10,7 @@
         android:id="@+id/tw_image"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:scaleType="fitXY"
+        android:scaleType="fitCenter"
         android:contentDescription="ساعة ترتيلي" />
 
     <!-- الميدالية بترسم جوه صورة التصميم نفسها (عشان تفضل جوه الإطار على أي مقاس)،
@@ -28,6 +28,6 @@
             android:layout_height="72dp"
             android:layout_gravity="end|top"
             android:contentDescription="الصلاة على النبي"
-            android:src="@drawable/medallion" />
+            android:src="@drawable/salawat_widget_line" />
     </FrameLayout>
 </FrameLayout>
