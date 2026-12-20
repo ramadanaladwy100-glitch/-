@@ -163,36 +163,21 @@ adb exec-out screencap -p > "$OUT/launcher-widget.png" 2>/dev/null || true
 adb shell dumpsys appwidget | grep -E "tarteeli|TarteeliClock|appWidgetId" | head -12 | tr -d '\r' | tee "$OUT/launcher-appwidget.txt" || true
 capture launcher
 echo "== phase 5c: screen recording of the live widget on the launcher =="
-# بنسجّل الويدجت وهو على الرئيسية: عقرب الثواني بيتحرك والعداد بينقص،
-# وفي وسط التسجيل بندوس على خط «صلى الله عليه» عشان يبان إنه بيفتح قسم الصلاة على النبي
-SAL_X=""; SAL_Y=""
-if [ -f "$OUT/launcher-ui.xml" ]; then
-  SAL_XY=$(python3 - "$OUT/launcher-ui.xml" <<'PY'
-import re, sys
-xml = open(sys.argv[1], encoding="utf-8", errors="ignore").read()
-for m in re.finditer(r'<node[^>]*>', xml):
-    tag = m.group(0)
-    if 'content-desc="الصلاة على النبي"' in tag or "content-desc='الصلاة على النبي'" in tag:
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
-        if b:
-            x1, y1, x2, y2 = map(int, b.groups())
-            print((x1 + x2) // 2, (y1 + y2) // 2)
-            break
-PY
-)
-  SAL_X=$(echo "$SAL_XY" | awk '{print $1}')
-  SAL_Y=$(echo "$SAL_XY" | awk '{print $2}')
-fi
-echo "SALAWAT-TAP-AT ${SAL_X:-none} ${SAL_Y:-none}" | tee "$OUT/widget-recording-diag.txt"
+# بنعيد تثبيت الويدجت على الرئيسية الأول، عشان التسجيل يبدأ والويدجت ظاهر قدامنا
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 1
+adb shell am instrument -w -e class com.example.LauncherWidgetTest "$RUNNER" > "$OUT/instrument-launcher-widget-recording.txt" 2>&1 || true
+sleep 3
+adb exec-out screencap -p > "$OUT/launcher-before-recording.png" 2>/dev/null || true
 adb shell rm -f /sdcard/widget-live.mp4 >/dev/null 2>&1 || true
-adb shell screenrecord --time-limit 14 --bitrate 1500000 --size 720x1600 /sdcard/widget-live.mp4 >/dev/null 2>&1 &
+adb shell screenrecord --time-limit 15 --bitrate 1800000 /sdcard/widget-live.mp4 >/dev/null 2>&1 &
 REC_PID=$!
-sleep 8
-if [ -n "$SAL_X" ] && [ -n "$SAL_Y" ]; then
-  adb shell input tap "$SAL_X" "$SAL_Y" 2>&1 | tee -a "$OUT/widget-recording-diag.txt"
-fi
+sleep 9
+# دوسة على خط «صلى الله عليه» في ركن الويدجت فوق يمين (المكان محسوب من لقطة الرئيسية بنفس المقاس)
+echo "SALAWAT-TAP-AT 480 196" | tee -a "$OUT/widget-recording-diag.txt"
+adb shell input tap 480 196 2>&1 | tee -a "$OUT/widget-recording-diag.txt"
+sleep 9
 wait $REC_PID 2>/dev/null || true
-sleep 2
 adb pull /sdcard/widget-live.mp4 "$OUT/widget-live.mp4" 2>&1 | tail -2 | tee -a "$OUT/widget-recording-diag.txt" || true
 ls -l "$OUT/widget-live.mp4" 2>/dev/null | tee -a "$OUT/widget-recording-diag.txt" || true
 capture salawat-after-tap
