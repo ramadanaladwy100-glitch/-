@@ -444,10 +444,10 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 // الصلاة على النبي في ركن التصميم نفسه: فوق يمين، جوه الإطار.
                 // دي صورة الخط اللي رمضان بعتها (خط «صلى الله عليه» أبيض على شفاف)،
                 // وبتترسم بنسبتها من غير تمطيط، بارتفاع مناسب ومش لازقة في الحواف.
-                val salH = 0.44f * dh
+                val salH = 0.26f * dh
                 val salW = salH * SALAWAT_ASPECT
-                val mx = dx + dw - salW - 0.045f * dw
-                val my = dy + 0.045f * dh
+                val mx = dx + dw - salW - 0.06f * dw
+                val my = dy + 0.06f * dh
                 val medRect = android.graphics.RectF(mx, my, mx + salW, my + salH)
                 try {
                     val sal = android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.salawat_widget_line)
