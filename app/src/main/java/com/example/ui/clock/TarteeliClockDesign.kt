@@ -28,6 +28,11 @@ object TarteeliClockDesign {
     const val W = 1536f
     const val H = 1024f
 
+    /** شكل عقارب الساعة: DESIGN = عقارب كارت التطبيق (كريمي بذيول ونقطة ذهبية)،
+     *  CLASSIC = عقارب ويدجت الساعة القديمة (ذهبية أتخن، من غير ذيول ولا نقطة) */
+    const val HANDS_DESIGN = 0
+    const val HANDS_CLASSIC = 1
+
     /** موضع مركز الساعة في الصورة (بمقاس التصميم) */
     private const val CX = 345f
     private const val CY = 348f
@@ -92,7 +97,7 @@ object TarteeliClockDesign {
     }
 
     /** بيرسم الساعة كاملة ويرجّع صورة جاهزة للعرض. */
-    fun render(context: Context, widthPx: Int, model: Model): Bitmap? {
+    fun render(context: Context, widthPx: Int, model: Model, handStyle: Int = HANDS_DESIGN): Bitmap? {
         val width = widthPx.coerceAtLeast(120)
         val height = (width * H / W).toInt().coerceAtLeast(1)
         val bg = background(context, width) ?: return null
@@ -141,7 +146,7 @@ object TarteeliClockDesign {
                 canvas.drawText(model.city, 790f, 944f, paint(context, 40f, Paint.Align.RIGHT, false))
             }
 
-            drawHands(canvas, model)
+            drawHands(canvas, model, handStyle)
 
             canvas.restore()
             out
@@ -150,10 +155,26 @@ object TarteeliClockDesign {
         }
     }
 
-    private fun drawHands(canvas: Canvas, model: Model) {
+    private fun drawHands(canvas: Canvas, model: Model, style: Int) {
         val hourAngle = (model.hour24 % 12) * 30f + model.minute * 0.5f
         val minuteAngle = model.minute * 6f
         val secondAngle = model.second * 6f
+
+        if (style == HANDS_CLASSIC) {
+            // نفس عقارب ويدجت الساعة اللي كانت قبل ما نوحّد الرسم: ذهبية، من غير ذيول
+            val gold = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFFE8B93C.toInt()
+                strokeCap = Paint.Cap.ROUND
+            }
+            val r = 194f
+            gold.strokeWidth = 34f
+            hand(canvas, hourAngle, r * 0.62f, 0f, gold)
+            gold.strokeWidth = 25f
+            hand(canvas, minuteAngle, r * 0.88f, 0f, gold)
+            gold.strokeWidth = 12f
+            hand(canvas, secondAngle, r * 0.92f, 0f, gold)
+            return
+        }
 
         val cream = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xFFFAF4D6.toInt()
