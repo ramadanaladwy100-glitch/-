@@ -362,6 +362,8 @@ private fun MushafPdfPager(
 
     // ---- قراءة الصفحة بصوت القارئ (آية بآية) ----
     var isReading by remember { mutableStateOf(false) }
+    // التشغيل التلقائي: شغّال افتراضيًا، والدوس على الشارة بيقفله ويفضل محفوظ
+    var autoNext by remember { mutableStateOf(com.example.data.more.AutoNextPrefs.on(context)) }
     var readingPaused by remember { mutableStateOf(false) }
     var readingAyah by remember { mutableStateOf(0) }
     var readingTotal by remember { mutableStateOf(0) }
@@ -514,10 +516,15 @@ private fun MushafPdfPager(
         val player = com.example.data.audio.PageAyahPlayer(
             onAyah = { readingAyah = it + 1 },
             onFinished = {
-                val next = playingPageState.value + 1
-                if (next <= pageCount) {
-                    jumpToPage(next)
-                    startReadingPage(next)
+                // الصفحة خلصت: لو التشغيل التلقائي مفتوح، اللي بعدها تبدأ لوحدها
+                if (com.example.data.more.AutoNextPrefs.on(context)) {
+                    val next = playingPageState.value + 1
+                    if (next <= pageCount) {
+                        jumpToPage(next)
+                        startReadingPage(next)
+                    } else {
+                        isReading = false
+                    }
                 } else {
                     isReading = false
                 }
@@ -684,6 +691,27 @@ private fun MushafPdfPager(
                                     Icon(Icons.Default.Stop, contentDescription = "إيقاف", tint = MaterialTheme.colorScheme.primary)
                                 }
                                 Text("آية $readingAyah/$readingTotal", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.width(6.dp))
+                                // شارة «تلقائي»: وقت التشغيل بس، والدوس عليها بيقلب الحفظ
+                                Surface(
+                                    color = if (autoNext) GoldAccent else MaterialTheme.colorScheme.surfaceVariant,
+                                    shape = RoundedCornerShape(16.dp),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .clickable {
+                                            autoNext = !autoNext
+                                            com.example.data.more.AutoNextPrefs.setOn(context, autoNext)
+                                        }
+                                        .testTag("mushaf_auto_next_toggle")
+                                ) {
+                                    Text(
+                                        text = if (autoNext) "تلقائي" else "تلقائي مقفول",
+                                        color = if (autoNext) com.example.ui.theme.EmeraldDark else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
                             } else {
                                 Text("استماع", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                             }

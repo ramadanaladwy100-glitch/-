@@ -381,6 +381,9 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
          * الرسمة الكبيرة بقت من نفس كود كارت التطبيق (TarteeliClockDesign) — مش نسخة تانية،
          * فالشكل والألوان والخط واحد في الاتنين. بنكبّرها لتملا مقاس الويدجت (قص من الزيادة).
          */
+        /** نسبة عرض صورة خط «صلى الله عليه» لارتفاعها (434×540) — بنحافظ عليها فمفيش تمطيط */
+        private const val SALAWAT_ASPECT = 434f / 540f
+
         /** إطار التصميم جوه مستطيل الويدجت + مكان الميدالية، عشان الدوس يقع على الرسمة بالظبط */
         internal data class DesignFrame(
             val bitmap: android.graphics.Bitmap,
@@ -438,16 +441,19 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 val dx = (wPx - dw) / 2f
                 val dy = (hPx - dh) / 2f
                 c.drawBitmap(design, null, android.graphics.RectF(dx, dy, dx + dw, dy + dh), paint)
-                // الميدالية (الصلاة على النبي) في ركن التصميم نفسه: فوق يمين، جوه الإطار
-                val mSize = 0.19f * dw
-                val mx = dx + dw - mSize - 0.035f * dw
-                val my = dy + 0.05f * dh
-                val medRect = android.graphics.RectF(mx, my, mx + mSize, my + mSize)
+                // الصلاة على النبي في ركن التصميم نفسه: فوق يمين، جوه الإطار.
+                // دي صورة الخط اللي رمضان بعتها (خط «صلى الله عليه» أبيض على شفاف)،
+                // وبتترسم بنسبتها من غير تمطيط، بارتفاع مناسب ومش لازقة في الحواف.
+                val salH = 0.44f * dh
+                val salW = salH * SALAWAT_ASPECT
+                val mx = dx + dw - salW - 0.045f * dw
+                val my = dy + 0.045f * dh
+                val medRect = android.graphics.RectF(mx, my, mx + salW, my + salH)
                 try {
-                    val med = android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.medallion)
-                    if (med != null) {
-                        c.drawBitmap(med, null, medRect, paint)
-                        med.recycle()
+                    val sal = android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.salawat_widget_line)
+                    if (sal != null) {
+                        c.drawBitmap(sal, null, medRect, paint)
+                        sal.recycle()
                     }
                 } catch (_: Throwable) {
                 }
@@ -485,20 +491,18 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                     R.id.tw_medallion,
                     PendingIntent.getActivity(context, 462, salawat, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 )
-                // مكان الميدالية المرسومة نفسه: بنحط فوقها مربع شفاف بيستقبل الدوس
+                // مكان الصلاة على النبي المرسوم نفسه: بنحط فوقه مستطيل شفاف بيستقبل الدوس
                 frame?.let { f ->
-                    val size = (f.medallion.width()).toInt().coerceAtLeast(1)
+                    val boxW = f.medallion.width().toInt().coerceAtLeast(1)
+                    val boxH = f.medallion.height().toInt().coerceAtLeast(1)
                     if (android.os.Build.VERSION.SDK_INT >= 31) {
-                        v.setViewLayoutWidth(R.id.tw_medallion, size.toFloat(), android.util.TypedValue.COMPLEX_UNIT_PX)
-                        v.setViewLayoutHeight(R.id.tw_medallion, size.toFloat(), android.util.TypedValue.COMPLEX_UNIT_PX)
+                        v.setViewLayoutWidth(R.id.tw_medallion, boxW.toFloat(), android.util.TypedValue.COMPLEX_UNIT_PX)
+                        v.setViewLayoutHeight(R.id.tw_medallion, boxH.toFloat(), android.util.TypedValue.COMPLEX_UNIT_PX)
                     }
-                    // نزحزح صندوق الميدالية بمقدار الفراغ اللي حوالين التصميم + هامشه،
-                    // فالميدالية تفضل في ركن التصميم نفسه على أي مقاس
-                    val insetX = (0.035f * f.design.width()).toInt()
-                    val insetY = (0.05f * f.design.height()).toInt()
+                    // نزحزح الصندوق لمكان الرسمة بالظبط، فالدوس يقع عليها على أي مقاس
                     v.setImageViewResource(R.id.tw_medallion, android.R.color.transparent)
-                    val padEnd = (wPx - f.design.right).toInt() + insetX
-                    val padTop = f.design.top.toInt() + insetY
+                    val padEnd = (wPx - f.medallion.right).toInt()
+                    val padTop = f.medallion.top.toInt()
                     v.setViewPadding(
                         R.id.tw_medallion_box,
                         0,
