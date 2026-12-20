@@ -163,24 +163,31 @@ adb exec-out screencap -p > "$OUT/launcher-widget.png" 2>/dev/null || true
 adb shell dumpsys appwidget | grep -E "tarteeli|TarteeliClock|appWidgetId" | head -12 | tr -d '\r' | tee "$OUT/launcher-appwidget.txt" || true
 capture launcher
 echo "== phase 5c: screen recording of the live widget on the launcher =="
-# بنعيد تثبيت الويدجت على الرئيسية الأول، عشان التسجيل يبدأ والويدجت ظاهر قدامنا
+# الويدجت بيتحط على الصفحة الأولى، واللانشر بيرجع لصفحته الافتراضية بعد التست،
+# فبنرجّع الصفحة الأولى الأول وبعدين نسجّل
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 1
 adb shell am instrument -w -e class com.example.LauncherWidgetTest "$RUNNER" > "$OUT/instrument-launcher-widget-recording.txt" 2>&1 || true
-sleep 3
+sleep 2
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+sleep 1
+for _ in 1 2 3; do
+  adb shell input swipe 60 900 680 900 >/dev/null 2>&1 || true
+  sleep 1
+done
 adb exec-out screencap -p > "$OUT/launcher-before-recording.png" 2>/dev/null || true
-# تسجيل الشاشة من المحاكي نفسه (screenrecord بتاع adb مش بيشتغل على swiftshader)،
-# ولو مطلعش ملف بنعمل سلسلة لقطات سريعة ونجمّعها فيديو بعدين
-adb emu screenrecord start --time-limit 15 --bitrate 2000000 "$OUT/widget-live.webm" 2>&1 | tee -a "$OUT/widget-recording-diag.txt" || true
+REC_ABS="$(pwd)/$OUT/widget-live.webm"
+rm -f "$REC_ABS" 2>/dev/null || true
+adb emu screenrecord start --time-limit 15 --bitrate 2000000 "$REC_ABS" 2>&1 | tee -a "$OUT/widget-recording-diag.txt" || true
 sleep 9
-# دوسة على خط «صلى الله عليه» في ركن الويدجت فوق يمين (المكان محسوب من لقطة الرئيسية بنفس المقاس)
+# دوسة على خط «صلى الله عليه» في ركن الويدجت فوق يمين (محسوب من لقطة الرئيسية بنفس المقاس)
 echo "SALAWAT-TAP-AT 480 196" | tee -a "$OUT/widget-recording-diag.txt"
 adb shell input tap 480 196 2>&1 | tee -a "$OUT/widget-recording-diag.txt"
 sleep 8
 adb emu screenrecord stop 2>&1 | tee -a "$OUT/widget-recording-diag.txt" || true
 sleep 2
-ls -l "$OUT/widget-live.webm" 2>/dev/null | tee -a "$OUT/widget-recording-diag.txt" || true
-if [ ! -s "$OUT/widget-live.webm" ]; then
+ls -l "$REC_ABS" 2>/dev/null | tee -a "$OUT/widget-recording-diag.txt" || true
+if [ ! -s "$REC_ABS" ]; then
   echo "fallback: frame sequence" | tee -a "$OUT/widget-recording-diag.txt"
   mkdir -p "$OUT/widget-frames"
   for i in $(seq -w 1 24); do
