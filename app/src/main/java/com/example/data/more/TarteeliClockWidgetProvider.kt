@@ -419,10 +419,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                     },
                     city = MoreStore.locationLabel(context)
                 )
-                val design = com.example.ui.clock.TarteeliClockDesign.render(
-                    context, wPx, model,
-                    handStyle = com.example.ui.clock.TarteeliClockDesign.HANDS_CLASSIC
-                ) ?: return null
+                val design = com.example.ui.clock.TarteeliClockDesign.render(context, wPx, model) ?: return null
                 val out = android.graphics.Bitmap.createBitmap(wPx, hPx, android.graphics.Bitmap.Config.ARGB_8888)
                 val c = android.graphics.Canvas(out)
                 // خلفية المستطيل كله بلون التصميم الداخلي (مش قص للتصميم)
