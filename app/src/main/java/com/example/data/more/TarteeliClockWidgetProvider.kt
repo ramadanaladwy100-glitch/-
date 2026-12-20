@@ -493,8 +493,18 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 val minH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0
                 val wDp = (if (maxW in 120..900) maxW else minW).let { if (it in 100..900) it else 250 }
                 val hDp = (if (maxH in 80..900) maxH else minH).let { if (it in 60..900) it else 180 }
-                val wPx = (wDp * density).toInt().coerceIn(120, 1600)
-                val hPx = (hDp * density).toInt().coerceIn(90, 1200)
+                var wPx = (wDp * density).toInt().coerceIn(120, 1600)
+                var hPx = (hDp * density).toInt().coerceIn(90, 1200)
+                // اللانشر بيرفض أي RemoteViews أكبر من ميزانية الذاكرة بتاعته
+                // (IllegalArgumentException: exceeds maximum bitmap memory usage)،
+                // فبنصغّر الصورة شوية بنفس النسبة وأي حاجة تفضل تتمدّد في العرض من غير تشويه
+                val budgetPx = 240_000f
+                val px = wPx.toFloat() * hPx
+                if (px > budgetPx) {
+                    val k = kotlin.math.sqrt(budgetPx / px)
+                    wPx = (wPx * k).toInt().coerceAtLeast(120)
+                    hPx = (hPx * k).toInt().coerceAtLeast(90)
+                }
                 val big = hDp >= 110 && wDp >= 180
                 val frame = if (big) renderDesignFrame(context, wPx, hPx) else null
                 val bmp = frame?.bitmap ?: render(context, wPx, hPx, wDp, hDp)
