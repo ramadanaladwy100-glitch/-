@@ -419,6 +419,16 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                     },
                     city = MoreStore.locationLabel(context)
                 )
+                // تشخيص مؤقت: بنسجّل مدخلات الرسم (الوقت، المواقيت، الصلاة الجاية والعداد)
+                try {
+                    android.util.Log.i(
+                        "WidgetProbe",
+                        "RENDER now=" + now.timeInMillis + " " + wPx + "x" + hPx +
+                            " next=" + model.nextName + " cd=" + model.countdown +
+                            " times=" + times.joinToString(" | ") { it.first + " " + it.second + ":" + it.third }
+                    )
+                } catch (_: Throwable) {
+                }
                 val design = com.example.ui.clock.TarteeliClockDesign.render(context, wPx, model) ?: return null
                 val out = android.graphics.Bitmap.createBitmap(wPx, hPx, android.graphics.Bitmap.Config.ARGB_8888)
                 val c = android.graphics.Canvas(out)
@@ -435,7 +445,9 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                     }
                 )
                 val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
-                val scale = minOf(wPx.toFloat() / design.width, hPx.toFloat() / design.height)
+                // نسبة التصميم محفوظة، وجواه هامش آمن ٣٪ فمافيش عنصر بيلزق في الكادر
+                val safe = 0.94f
+                val scale = minOf(wPx.toFloat() / design.width, hPx.toFloat() / design.height) * safe
                 val dw = design.width * scale
                 val dh = design.height * scale
                 val dx = (wPx - dw) / 2f
@@ -473,8 +485,14 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 val v = RemoteViews(context.packageName, R.layout.widget_tarteeli_clock)
                 val opts = try { mgr.getAppWidgetOptions(id) } catch (_: Throwable) { null }
                 val density = context.resources.displayMetrics.density
-                val wDp = (opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0).let { if (it in 100..800) it else 250 }
-                val hDp = (opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0).let { if (it in 60..600) it else 180 }
+                // بناخد أقصى مقاس اللانشر بيديه (أقرب للخلية الحقيقية) بدل الأدنى،
+                // وإلا الصورة بتتمطّط على الخلية الحقيقية والعناصر تلمس الكادر
+                val maxW = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH) ?: 0
+                val maxH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) ?: 0
+                val minW = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
+                val minH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0
+                val wDp = (if (maxW in 120..900) maxW else minW).let { if (it in 100..900) it else 250 }
+                val hDp = (if (maxH in 80..900) maxH else minH).let { if (it in 60..900) it else 180 }
                 val wPx = (wDp * density).toInt().coerceIn(120, 1600)
                 val hPx = (hDp * density).toInt().coerceIn(90, 1200)
                 val big = hDp >= 110 && wDp >= 180
