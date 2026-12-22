@@ -178,7 +178,7 @@ grep -q "OK (" "$OUT/instrument-khatma.txt" || STATUS=$(( STATUS + 1 ))
 grep -E "KHATMA-DIAG" "$OUT/instrument-khatma.txt" | tee "$OUT/khatma-diag.txt" || true
 capture khatma
 
-echo "== phase 5b: alarm reliability (setAlarmClock, safety alarm, keep-alive) =="
+echo "== phase 5c: alarm reliability (setAlarmClock, safety alarm, keep-alive) =="
 adb shell am instrument -w -e class com.example.AlarmReliabilityDeviceTest "$RUNNER" 2>&1 | tee "$OUT/instrument-alarm-reliability.txt"
 grep -q "OK (" "$OUT/instrument-alarm-reliability.txt" || STATUS=$(( STATUS + 1 ))
 adb logcat -d | grep -E "ARM-MODES|ARM-COUNT|SAFETY-GUARD|REARM" | tail -12 | tr -d '\r' | tee "$OUT/alarm-reliability-diag.txt" || true
