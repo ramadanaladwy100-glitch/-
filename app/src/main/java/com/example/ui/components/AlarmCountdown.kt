@@ -164,8 +164,10 @@ fun AlarmMissCard(modifier: Modifier = Modifier) {
             )
             Text("دي ${missCountLabel(misses.size)}. سجّلها التطبيق محليًا على الموبايل، ومفيش تنبيه اشتغل فيهم.", fontSize = 11.sp, color = Color(0xFF8D4E00))
             misses.take(5).forEach { m ->
+                val why = AlarmClock.missReason(ctx, m.key)
                 Text(
-                    "• ${m.label}: كان المفروض ${AlarmClock.stamp(m.scheduledAt)}",
+                    "• ${m.label}: كان المفروض ${AlarmClock.stamp(m.scheduledAt)}" +
+                        (why?.let { w -> " — $w" } ?: ""),
                     fontSize = 12.sp,
                     color = Color(0xFF5D3A00)
                 )

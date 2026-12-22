@@ -52,6 +52,12 @@ class AdhanReceiver : BroadcastReceiver() {
         val preIdx = if (preTest) intent.getIntExtra("pre_idx", 1) else req - AdhanNotificationScheduler.REQ_PRE_BASE
         if (kind == "pre" && !preTest && (!NotificationPrefs.prayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE) || !NotificationPrefs.prePrayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE))) return
         if (!preTest && !intent.getBooleanExtra("iqama_test", false) && req in 100..116 &&
+            AlarmClock.alreadyFired(context, AlarmClock.prayerKey(req))) {
+            // ده منبه الأمان وصل بعد ما المنبه الأساسي اشتغل خلاص: ما نعملش صوت تاني ولا نعلّمه فايت
+            FsDiag.record(context, "safety", "منبه الأمان اتلغى: الأساسي اشتغل")
+            return
+        }
+        if (!preTest && !intent.getBooleanExtra("iqama_test", false) && req in 100..116 &&
             !AlarmClock.acceptFire(context, AlarmClock.prayerKey(req))) {
             // المنبه اتأخر أكتر من المهلة: ما نسكتش، نقول للمستخدم إنه فات
             if (kind == "adhan") postMissedAdhan(context, req, title)

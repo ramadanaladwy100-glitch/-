@@ -14,6 +14,9 @@ class TarteeliApp : Application() {
             CrashLog.install(this)
         } catch (_: Throwable) {
         }
+        // حارس المنبهات: WorkManager كل ١٥ دقيقة + إعادة جدولة فور فتح التطبيق
+        com.example.data.notifications.AlarmKeepAlive.schedule(this)
+        com.example.data.notifications.AlarmKeepAlive.rearmSoon(this)
 
     }
 }

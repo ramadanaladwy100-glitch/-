@@ -19,22 +19,8 @@ class BootReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         Thread {
             try {
-                rearmLocal(context)
-                val db = TarteeliDatabase.getDatabase(context)
-                val repo = PrayerRepository(db.tarteeliDao())
-                val pair = runBlocking {
-                    val settings = repo.getSettingsOnce()
-                    val times = repo.loadPrayerTimes(settings)
-                    settings to times
-                }
-                AdhanNotificationScheduler.scheduleAll(
-                    context,
-                    pair.second,
-                    pair.first.notificationsEnabled,
-                    NotificationPrefs.isAzkarRemindersEnabled(context)
-                )
-                // بعد الريستارت أو تحديث التطبيق: ويدجت «ساعة ترتيلي» يتحدّث ويرجّع منبّه التحديث
-                com.example.data.more.TarteeliClockWidgetProvider.refreshAll(context)
+                // مسار واحد لإعادة الجدولة: نفسه اللي بيشتغل من الحارس كل ١٥ دقيقة ومن فتح التطبيق
+                AlarmKeepAlive.fullRearm(context)
             } catch (e: Exception) {
                 Log.w("TarteeliAlarm", "Could not refresh prayer alarms after $action", e)
             } finally {

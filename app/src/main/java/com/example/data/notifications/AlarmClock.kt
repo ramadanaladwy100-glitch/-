@@ -127,6 +127,13 @@ object AlarmClock {
         return true
     }
 
+    /** المنبه ده اشتغل خلاص للموعد الحالي؟ (بيمنع منبه الأمان إنه يشغّل صوت تاني) */
+    fun alreadyFired(c: Context, key: String): Boolean {
+        val at = get(c, key) ?: return false
+        val fired = firedAt(c, key) ?: return false
+        return fired >= at - FIRE_TOLERANCE_MS
+    }
+
     /** التنبيه وصل فعلاً: نسجّل الوقت ونشيل أي سجل فوات لنفس الموعد. */
     @Synchronized
     fun markFired(c: Context, key: String) {
@@ -176,6 +183,14 @@ object AlarmClock {
 
     /** Retry after notification access is granted. No sound, no late Adhan playback. */
     @Synchronized
+    /** سبب فوات التنبيه لو معروف، عشان يظهر على الشاشة مش يتخمّن. */
+    fun missReason(c: Context, key: String): String? = when (ApiDiag.mode(c, key)) {
+        "inexact" -> "المنبه كان غير دقيق (إذن المنبهات مقفول)"
+        "exact_idle" -> "منبه دقيق بس النظام أجّله (Doze)"
+        null -> "مفيش منبه مسجّل في النظام"
+        else -> null
+    }
+
     fun publishMisses(c: Context) {
         val recent = misses(c)
         if (recent.isEmpty()) return
@@ -188,7 +203,10 @@ object AlarmClock {
         if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) return
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(MISSES_CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return
         val open = PendingIntent.getActivity(c, MISSES_NOTIFICATION, Intent(c, MainActivity::class.java).putExtra("open_tab", "ADHAN"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val body = recent.joinToString("\n") { "${it.label} • ${stamp(it.scheduledAt)}" }
+        val body = recent.joinToString("\n") {
+            val why = missReason(c, it.key)
+            "${it.label} • ${stamp(it.scheduledAt)}" + (why?.let { w -> " — $w" } ?: "")
+        }
         val notification = NotificationCompat.Builder(c, MISSES_CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher).setContentTitle("تنبيه فات: ${newest.label}")
             .setContentText("كان المفروض ${stamp(newest.scheduledAt)}")
