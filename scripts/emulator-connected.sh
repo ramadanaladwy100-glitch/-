@@ -178,6 +178,25 @@ grep -q "OK (" "$OUT/instrument-khatma.txt" || STATUS=$(( STATUS + 1 ))
 grep -E "KHATMA-DIAG" "$OUT/instrument-khatma.txt" | tee "$OUT/khatma-diag.txt" || true
 capture khatma
 
+echo "== phase 5b: alarm reliability (setAlarmClock, safety alarm, keep-alive) =="
+adb shell am instrument -w -e class com.example.AlarmReliabilityDeviceTest "$RUNNER" 2>&1 | tee "$OUT/instrument-alarm-reliability.txt"
+grep -q "OK (" "$OUT/instrument-alarm-reliability.txt" || STATUS=$(( STATUS + 1 ))
+adb logcat -d | grep -E "ARM-MODES|ARM-COUNT|SAFETY-GUARD|REARM" | tail -12 | tr -d '\r' | tee "$OUT/alarm-reliability-diag.txt" || true
+adb shell dumpsys alarm > "$OUT/alarm-dump-before-reboot.txt" 2>/dev/null || true
+grep -iE "Alarm Clock|com.aistudio.tarteeli" "$OUT/alarm-dump-before-reboot.txt" | head -25 | tee "$OUT/alarm-clock-proof.txt" || true
+echo "-- tarteeli alarms before reboot: $(grep -c 'com.aistudio.tarteeli' "$OUT/alarm-dump-before-reboot.txt")" | tee "$OUT/alarm-after-reboot.txt"
+echo "-- reboot: the alarms must come back by themselves, without opening the app --"
+adb reboot || true
+adb wait-for-device
+for i in $(seq 1 60); do
+  [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
+  sleep 3
+done
+sleep 45
+adb shell dumpsys alarm > "$OUT/alarm-dump-after-reboot.txt" 2>/dev/null || true
+echo "-- tarteeli alarms after reboot: $(grep -c 'com.aistudio.tarteeli' "$OUT/alarm-dump-after-reboot.txt")" | tee -a "$OUT/alarm-after-reboot.txt"
+adb shell "run-as $PKG cat shared_prefs/tarteeli_alarm_api.xml" 2>/dev/null | tr -d '\r' | tee "$OUT/alarm-api-after-reboot.xml" || true
+
 echo "== phase 4: install the dist review APK over the installed build =="
 DIST=$(ls app/build/outputs/apk/personal/dist/*.apk 2>/dev/null | head -1)
 if [ -n "${DIST:-}" ]; then
