@@ -85,8 +85,8 @@ class CreamDesignShotsTest {
                 }
             }
         }
-        composeTestRule.onNodeWithTag("cream_home_header"), useUnmergedTree = true).assertExists()
-        composeTestRule.onNodeWithTag("prayer_times_card"), useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag("cream_home_header", useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag("prayer_times_card", useUnmergedTree = true).assertExists()
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/cream-1-home-portrait.png")
     }
 
@@ -124,7 +124,7 @@ class CreamDesignShotsTest {
                 }
             }
         }
-        composeTestRule.onNodeWithTag("cream_next_prayer"), useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag("cream_next_prayer", useUnmergedTree = true).assertExists()
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/cream-3-prayer-card.png")
     }
 }
