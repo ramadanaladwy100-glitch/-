@@ -105,7 +105,8 @@ class CreamDesignShotsTest {
                             greeting = "أهلاً يا رمضان",
                             subtitle = "مواقيت الصلاة والقرآن في مكان واحد",
                             isDark = false,
-                            onToggleDark = {}
+                            onToggleDark = {},
+                            compact = true
                         )
                         PrayerTimesCard(prayerData = sample(), onOpenSettings = {})
                     }

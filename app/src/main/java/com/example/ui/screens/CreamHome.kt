@@ -129,31 +129,35 @@ fun CreamHomeHeader(
     subtitle: String,
     isDark: Boolean,
     onToggleDark: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** الوضع الأفقي القصير: عنوان سطر واحد صغير من غير سطر توضيحي */
+    compact: Boolean = false
 ) {
     Column(modifier = modifier.fillMaxWidth().testTag("cream_home_header")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
                     text = greeting,
-                    fontSize = 30.sp,
+                    fontSize = if (compact) 20.sp else 30.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = Color(0xFF17201F),
-                    lineHeight = 38.sp
+                    lineHeight = if (compact) 24.sp else 38.sp
                 )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = subtitle,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = CreamTeal
-                )
+                if (!compact) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = subtitle,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = CreamTeal
+                    )
+                }
             }
             Surface(
                 shape = CircleShape,
                 color = Color.White,
                 shadowElevation = 3.dp,
-                modifier = Modifier.size(46.dp)
+                modifier = Modifier.size(if (compact) 38.dp else 46.dp)
             ) {
                 IconButton(onClick = onToggleDark, modifier = Modifier.testTag("cream_dark_toggle")) {
                     Icon(

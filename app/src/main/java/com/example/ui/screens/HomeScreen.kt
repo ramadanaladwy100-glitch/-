@@ -66,6 +66,8 @@ fun HomeScreen(
 
     // التصميم الفاتح الجديد: خلفية منت + زخرفة جامع مرسومة، ورأس بعنوان كبير
     val cream = com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CREAM
+    // شاشة قصيرة (لاندسكيب): بنقصّر الهيدر والشرائح عشان كارت المواقيت يبان
+    val compactLandscape = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 360
 
     LazyColumn(
         modifier = modifier
@@ -79,8 +81,8 @@ fun HomeScreen(
             )
             .padding(horizontal = 16.dp)
             .testTag("home_screen"),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 90.dp)
+        verticalArrangement = Arrangement.spacedBy(if (compactLandscape) 8.dp else 16.dp),
+        contentPadding = PaddingValues(top = if (compactLandscape) 4.dp else 12.dp, bottom = 90.dp)
     ) {
         item {
             val name = greetingName
@@ -105,10 +107,13 @@ fun HomeScreen(
                     greeting = creamGreeting,
                     subtitle = "مواقيت الصلاة والقرآن في مكان واحد",
                     isDark = isDark,
-                    onToggleDark = { viewModel.setAppDarkMode(!isDark) }
+                    onToggleDark = { viewModel.setAppDarkMode(!isDark) },
+                    compact = compactLandscape
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                CreamSubLine(text = prayerData.hijriDateFormatted)
+                if (!compactLandscape) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    CreamSubLine(text = prayerData.hijriDateFormatted)
+                }
             } else Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     // الاسم اللي المستخدم كتبه بنفسه في أول تشغيل (shared_prefs/tarteeli_profile).
@@ -136,9 +141,11 @@ fun HomeScreen(
         }
         item {
             val themeId by viewModel.appTheme.collectAsState()
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                com.example.ui.theme.TughraDivider()
-                Text("شكل التطبيق", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (compactLandscape) 2.dp else 6.dp)) {
+                if (!compactLandscape) com.example.ui.theme.TughraDivider()
+                if (!compactLandscape) {
+                    Text("شكل التطبيق", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState())
@@ -155,9 +162,12 @@ fun HomeScreen(
                         ) {
                             Text(
                                 (if (sel) "✓ " else "") + t.title,
-                                fontSize = 13.sp,
+                                fontSize = if (compactLandscape) 11.sp else 13.sp,
                                 color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                modifier = Modifier.padding(
+                                    horizontal = if (compactLandscape) 10.dp else 14.dp,
+                                    vertical = if (compactLandscape) 4.dp else 8.dp
+                                )
                             )
                         }
                     }
@@ -188,8 +198,8 @@ fun HomeScreen(
             ) {
                 TextButton(
                     onClick = { viewModel.checkForUpdate(force = true) },
-                    modifier = Modifier.testTag("check_update_btn")
-                ) { Text("تحقق من التحديث") }
+                    modifier = Modifier.testTag("check_update_btn").height(if (compactLandscape) 30.dp else 48.dp)
+                ) { Text("تحقق من التحديث", fontSize = if (compactLandscape) 11.sp else 14.sp) }
                 if (status != null) Text(status!!, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("update_status"))
             }
         }
