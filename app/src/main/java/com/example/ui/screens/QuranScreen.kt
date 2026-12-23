@@ -177,7 +177,7 @@ fun QuranScreen(
                     if (pdfMode) {
                         Text(
                             text = "المصحف الشريف",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
                         )
                     } else {
                     val pageData = viewModel.quranRepo.getPage(currentPage)
