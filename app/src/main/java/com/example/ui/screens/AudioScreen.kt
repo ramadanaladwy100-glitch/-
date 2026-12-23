@@ -61,10 +61,17 @@ fun AudioScreen(
         // Audio Screen Header
         TopAppBar(
             title = {
-                Text(
-                    text = if (radioOnly) "الإذاعات" else "القراء والتلاوات",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
+                Column {
+                    Text(
+                        text = if (radioOnly) "الإذاعات" else "القراء والتلاوات",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                    )
+                    Text(
+                        text = if (radioOnly) "بث مباشر للقرآن الكريم" else "اختر القارئ والسورة، أو وضع التلفزيون",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             },
             navigationIcon = {
                 if (onBack != null) IconButton(onClick = onBack) {
