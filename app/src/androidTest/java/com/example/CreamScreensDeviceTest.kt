@@ -107,7 +107,17 @@ class CreamScreensDeviceTest {
         }
         goBack()
         goBack()
-        shot("cream-05-qibla") {
+        // الإعدادات بتتفتح من أيقونة جوه كارت المواقيت (مش من شبكة المزيد)
+        shot("cream-05-settings") {
+            rule.onNodeWithTag("nav_tab_home").performClick()
+            rule.waitForIdle()
+            Thread.sleep(1200)
+            rule.onAllNodes(hasTestTag("prayer_settings_icon_button"), useUnmergedTree = true).onFirst().performClick()
+            rule.waitForIdle()
+            Thread.sleep(2000)
+        }
+        goBack()
+        shot("cream-06-qibla") {
             openMoreTile("القبلة")
             Thread.sleep(2200)
         }
