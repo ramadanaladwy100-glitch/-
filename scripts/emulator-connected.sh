@@ -212,15 +212,16 @@ adb shell am instrument -w -e class com.example.CreamScreensDeviceTest "$RUNNER"
 adb logcat -d | grep -E "CREAM-SHOT" | tail -12 | tr -d '\r' | tee "$OUT/cream-shots-diag.txt" || true
 
 echo "== phase 5e-2: the same home in landscape =="
-adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1 || true
-adb shell settings put system user_rotation 1 >/dev/null 2>&1 || true
+# الدوران لوحده مش بيشتغل مع wm size override (اللقطة بتفضل 720x1600)، فبنقلب المقاس نفسه:
+# شاشة 1600x720 = نفس اللي المستخدم بيشوفه لما يلف الموبايل بالظبط.
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+adb shell wm size 1600x720 2>&1 | tee "$OUT/cream-landscape-wm.txt"
+adb shell wm density 280 2>&1 | tee -a "$OUT/cream-landscape-wm.txt"
 sleep 2
 adb shell am start -n "$PKG/com.example.MainActivity" >/dev/null 2>&1 || true
-sleep 7
+sleep 8
 adb exec-out screencap -p > "$OUT/cream-home-landscape.png" 2>/dev/null || true
-adb shell settings put system user_rotation 0 >/dev/null 2>&1 || true
-adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1 || true
+adb shell dumpsys window displays 2>/dev/null | grep -E "init=|cur=" | head -3 | tr -d '\r' | tee -a "$OUT/cream-landscape-wm.txt" || true
 adb shell wm size reset >/dev/null 2>&1 || true
 adb shell wm density reset >/dev/null 2>&1 || true
 
