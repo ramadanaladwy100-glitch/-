@@ -74,7 +74,7 @@ fun HadithScreen(
                     Column {
                         Text(
                             text = "السنة النبوية والسيرة العطرة",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
                         )
                         Text(
                             text = "صحيح البخاري ومسلم ودواوين السنة النبوية",
