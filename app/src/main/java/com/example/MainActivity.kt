@@ -191,7 +191,17 @@ fun TarteeliMainApp(
             onNavigateBack = { viewModel.closePrayerSettings() }
         )
     } else if (isQiblaOpen) {
-        com.example.ui.components.WallpaperBox(com.example.data.theme.WallpaperScreen.QIBLA) {
+        if (com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CREAM) {
+            Box(Modifier.fillMaxSize()) {
+                com.example.ui.screens.CreamBackdrop()
+                QiblaCompassScreen(
+                    latitude = prayerSettings.latitude,
+                    longitude = prayerSettings.longitude,
+                    locationName = "${prayerSettings.cityArabic}، ${prayerSettings.countryArabic}",
+                    onClose = { viewModel.closeQibla() }
+                )
+            }
+        } else com.example.ui.components.WallpaperBox(com.example.data.theme.WallpaperScreen.QIBLA) {
             QiblaCompassScreen(
                 latitude = prayerSettings.latitude,
                 longitude = prayerSettings.longitude,
