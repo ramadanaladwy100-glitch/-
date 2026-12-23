@@ -26,7 +26,10 @@ fun SalawatScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("الصلاة على النبي ﷺ", fontWeight = FontWeight.Bold) },
+                title = {
+                    val cream = com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CREAM
+                    Text("الصلاة على النبي ﷺ", fontWeight = FontWeight.Bold, fontSize = if (cream) 22.sp else 18.sp)
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = MaterialTheme.colorScheme.primary)
