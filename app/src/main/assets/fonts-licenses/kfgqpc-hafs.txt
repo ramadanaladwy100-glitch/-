@@ -1,0 +1,4 @@
+خط حفص العثماني (KFGQPC Hafs) - مجمع الملك فهد لطباعة المصحف الشريف
+المصدر: https://qurancomplex.gov.sa/fonts/hafs
+النسخة: 3.0 (hafs-3.0.zip، SHA-256: DB6329E457B912E012160EC1EAA5CF15BD2116F47EA0F466A6C8951EA5F95C29)
+Copyright (c) King Fahd Glorious Quran Printing Complex (KFGQPC). Permission granted, free of cost, to use, copy and distribute; the font may not be sold, modified or reverse engineered.

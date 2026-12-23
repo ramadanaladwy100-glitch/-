@@ -1,0 +1,219 @@
+package com.example.ui.screens
+
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.media.AudioManager
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.example.data.audio.AyahReciters
+import com.example.data.more.HijriUtils
+import com.example.data.quran.QuranDataProvider
+import com.example.data.quran.QuranRub
+import com.example.data.quran.QuranSurahTextProvider
+import com.example.data.tv.TvAyahPlayer
+import com.example.data.tv.TvBackground
+import com.example.data.tv.TvDisplayMode
+import com.example.data.tv.TvPrefs
+import com.example.data.tv.TvSettings
+import com.example.ui.viewmodel.TarteeliViewModel
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.delay
+
+/**
+ * وصّلة وضع التلفزيون: بتمسك المشغّل الحقيقي (ملفات آية-آية)، الاتجاه الأفقي،
+ * ملء الشاشة، إبقاء الشاشة صاحية، الساعة، وحفظ الإعدادات — والشاشة نفسها [TvModeScreen]
+ * بتبقى عرض صافي.
+ */
+@Composable
+fun TvModeHost(
+    viewModel: TarteeliViewModel,
+    surahNumber: Int,
+    startAyah: Int,
+    reciterId: String?,
+    onExit: () -> Unit
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val activity = remember(context) { context.findActivity() }
+
+    val surah = remember(surahNumber) {
+        QuranDataProvider.surahList.firstOrNull { it.number == surahNumber } ?: QuranDataProvider.surahList.first()
+    }
+    val ayahs = remember(surah.number) { QuranSurahTextProvider.getAyahsForSurah(surah.number) }
+    val total = ayahs.size.coerceAtLeast(surah.versesCount)
+
+    // القارئ: اللي كان شغّال، وإلا آخر واحد محفوظ، وإلا العفاسي
+    val reciter = remember(reciterId) {
+        val saved = TvPrefs.lastPosition(context).third
+        val id = reciterId ?: saved
+        viewModel.audioRepo.recitersList.firstOrNull { it.id == id }
+            ?: viewModel.audioRepo.recitersList.firstOrNull { it.id == "afasy" }
+            ?: viewModel.audioRepo.recitersList.first()
+    }
+    val folder = AyahReciters.FROM_APP_ID[reciter.id]
+    val supported = folder != null
+
+    val cache = remember { com.example.data.tv.TvAyahCache(context) }
+    val player = remember { TvAyahPlayer(context, cache) }
+    val playback by player.state.collectAsState()
+
+    var settings by remember { mutableStateOf(TvPrefs.load(context)) }
+    var controlsVisible by remember { mutableStateOf(true) }
+    var index by remember { mutableIntStateOf((startAyah - 1).coerceIn(0, (total - 1).coerceAtLeast(0))) }
+
+    // بنوقف صوت المشغل العادي عشان ما يبقاش فيه صوتين
+    DisposableEffect(Unit) {
+        try { viewModel.audioManager.stop() } catch (_: Exception) {}
+        onDispose { }
+    }
+
+    // تشغيل الآيات (أو إعلان إن القارئ مش مدعوم)
+    LaunchedEffect(surah.number, reciter.id) {
+        if (supported) player.start(folder!!, surah.number, total, index) else player.stop()
+    }
+
+    // الشاشة تفضل صاحية طول ما الوضع مفتوح، وترجع طبيعية أول ما يخرج
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+
+    // ملء الشاشة + الاتجاه الأفقي، والرجوع طبيعي عند الخروج
+    DisposableEffect(view) {
+        val window = activity?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.hide(WindowInsetsCompat.Type.systemBars())
+        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        val previousOrientation = activity?.requestedOrientation
+        try {
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } catch (_: Exception) {
+        }
+        onDispose {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
+            try {
+                activity?.requestedOrientation = previousOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    // الساعة والتاريخ
+    var now by remember { mutableStateOf(Date()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = Date()
+            delay(1000)
+        }
+    }
+    val clock = remember(now) {
+        val cal = Calendar.getInstance().apply { time = now }
+        String.format(Locale.ROOT, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
+            .let { com.example.ui.screens.arabicNumber(it.substring(0, 2).toInt()) + ":" + com.example.ui.screens.arabicNumber(it.substring(3, 5).toInt()) }
+    }
+    val hijri = remember(now) {
+        val h = HijriUtils.of(now.time)
+        "${com.example.ui.screens.arabicNumber(h.day)} ${HijriUtils.MONTHS_AR.getOrElse(h.month) { "" }} ${com.example.ui.screens.arabicNumber(h.year)} هـ"
+    }
+    val gregorian = remember(now) {
+        val f = SimpleDateFormat("d MMMM yyyy", Locale("ar"))
+        f.format(now) + " م"
+    }
+
+    // الصوت
+    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
+    var volume by remember { mutableIntStateOf(audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0) }
+    val maxVolume = remember { audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15 }
+
+    // حفظ آخر موضع
+    LaunchedEffect(index, surah.number, reciter.id) {
+        TvPrefs.savePosition(context, surah.number, index + 1, reciter.id)
+    }
+
+    // تتبّع الآية الحالية من المشغّل
+    LaunchedEffect(playback.index) {
+        if (playback.index != index) index = playback.index
+    }
+
+    val currentAyah = ayahs.getOrNull(index)?.text ?: ""
+    val nextAyahs = if (settings.mode == TvDisplayMode.MULTI) {
+        (1..2).mapNotNull { step -> ayahs.getOrNull(index + step)?.text }
+    } else emptyList()
+
+    TvModeScreen(
+        state = TvModeState(
+            surahName = surah.name,
+            surahNumber = surah.number,
+            ayahNumber = index + 1,
+            totalAyahs = total,
+            reciterName = reciter.name,
+            currentAyah = currentAyah,
+            nextAyahs = nextAyahs,
+            settings = settings,
+            playback = playback,
+            clock = clock,
+            hijriDate = hijri,
+            gregorianDate = gregorian,
+            juz = ayahs.getOrNull(index)?.juz ?: surah.juz,
+            hizb = ayahs.getOrNull(index)?.hizb ?: 1,
+            volume = volume,
+            maxVolume = maxVolume,
+            noSync = !supported,
+            controlsVisible = controlsVisible
+        ),
+        onToggleControls = { controlsVisible = !controlsVisible },
+        onPlayPause = { if (supported) player.toggle() },
+        onNext = { if (supported) player.next() },
+        onPrevious = { if (supported) player.previous() },
+        onExit = { onExit() },
+        onVolume = { v ->
+            volume = v.coerceIn(0, maxVolume)
+            try {
+                audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, volume, 0)
+            } catch (_: Exception) {
+            }
+        },
+        onFontScale = { scale ->
+            settings = settings.copy(fontScale = scale.coerceIn(0.7f, 1.6f))
+            TvPrefs.save(context, settings)
+        },
+        onMode = {
+            settings = settings.copy(mode = if (settings.mode == TvDisplayMode.SINGLE) TvDisplayMode.MULTI else TvDisplayMode.SINGLE)
+            TvPrefs.save(context, settings)
+        },
+        onBackground = {
+            val all = TvBackground.entries
+            val next = all[(all.indexOf(settings.background) + 1) % all.size]
+            settings = settings.copy(background = next)
+            TvPrefs.save(context, settings)
+        },
+        onNight = {
+            settings = settings.copy(night = !settings.night)
+            TvPrefs.save(context, settings)
+        },
+        onClockToggle = {
+            settings = settings.copy(showClock = !settings.showClock)
+            TvPrefs.save(context, settings)
+        },
+        onDownloadSurah = { if (supported) player.downloadWholeSurah() }
+    )
+
+    DisposableEffect(player) {
+        onDispose { player.release() }
+    }
+}

@@ -73,6 +73,16 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     private val _isQiblaOpen = MutableStateFlow(false)
     val isQiblaOpen: StateFlow<Boolean> = _isQiblaOpen.asStateFlow()
 
+    // وضع التلفزيون: بياخد الشاشة كلها ويشغّل الآيات آية-آية
+    private val _isTvModeOpen = MutableStateFlow(false)
+    val isTvModeOpen: StateFlow<Boolean> = _isTvModeOpen.asStateFlow()
+    private val _tvSurah = MutableStateFlow(1)
+    val tvSurah: StateFlow<Int> = _tvSurah.asStateFlow()
+    private val _tvAyah = MutableStateFlow(1)
+    val tvAyah: StateFlow<Int> = _tvAyah.asStateFlow()
+    private val _tvReciterId = MutableStateFlow<String?>(null)
+    val tvReciterId: StateFlow<String?> = _tvReciterId.asStateFlow()
+
     private val _isAsmaOpen = MutableStateFlow(false)
     val isAsmaOpen: StateFlow<Boolean> = _isAsmaOpen.asStateFlow()
 
@@ -121,6 +131,16 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
         _updateInfo.value = null
     }
     fun closeQibla() { _isQiblaOpen.value = false }
+
+    /** بيفتح وضع التلفزيون على السورة/الآية اللي شغّالة دلوقتي (أو آخر موضع محفوظ) */
+    fun openTvMode(surah: Int, ayah: Int, reciterId: String?) {
+        _tvSurah.value = surah
+        _tvAyah.value = ayah
+        _tvReciterId.value = reciterId
+        _isTvModeOpen.value = true
+    }
+
+    fun closeTvMode() { _isTvModeOpen.value = false }
     fun openAsma() { _isAsmaOpen.value = true }
     fun closeAsma() { _isAsmaOpen.value = false }
 
@@ -169,6 +189,7 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     fun goBackInApp() {
         when {
             _isPrayerSettingsOpen.value -> closePrayerSettings()
+            _isTvModeOpen.value -> closeTvMode()
             _isQiblaOpen.value -> closeQibla()
             _isAsmaOpen.value -> closeAsma()
             _currentTab.value == AppNavTab.MORE && _moreDestination.value != null -> openMore(null)
