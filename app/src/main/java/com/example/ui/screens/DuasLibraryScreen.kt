@@ -54,7 +54,10 @@ fun DuasLibraryScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("الدعاء", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+                title = {
+                    val cream = com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CREAM
+                    Text("الدعاء", fontWeight = FontWeight.Bold, fontSize = if (cream) 22.sp else 18.sp)
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "رجوع") }
                 },

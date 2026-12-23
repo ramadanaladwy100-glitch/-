@@ -212,3 +212,17 @@ fun CreamChip(text: String, modifier: Modifier = Modifier, selected: Boolean = f
         )
     }
 }
+
+/**
+ * نمط عنوان الشاشة: في ثيم «فاتح عصري» عنوان كبير عريض، وفي باقي الثيمات زي ما كان.
+ * بيستخدمه عنوان كل شاشة عشان الشكل القديم يفضل زي ما هو.
+ */
+@Composable
+fun creamTitleStyle(): androidx.compose.ui.text.TextStyle {
+    val cream = com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CREAM
+    return if (cream) {
+        MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+    } else {
+        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+    }
+}
