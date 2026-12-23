@@ -540,9 +540,9 @@ fun PrayerTimesCardCream(
 /** أيقونة خطية لكل صلاة */
 private fun creamPrayerIcon(name: String): androidx.compose.ui.graphics.vector.ImageVector = when {
     name.contains("فجر") -> Icons.Outlined.NightsStay
-    name.contains("شروق") -> Icons.Outlined.WbSunny
+    name.contains("شروق") -> Icons.Outlined.WbTwilight
     name.contains("ظهر") -> Icons.Outlined.LightMode
     name.contains("عصر") -> Icons.Outlined.Brightness5
-    name.contains("مغرب") -> Icons.Outlined.WbTwilight
+    name.contains("مغرب") -> Icons.Outlined.Brightness4
     else -> Icons.Outlined.Bedtime
 }
