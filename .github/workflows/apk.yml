@@ -142,6 +142,7 @@ jobs:
           path: |
             app/**/visual/*.png
             app/build/outputs/roborazzi/**/*.png
+            app/build/test-results/**/*.xml
             app/build/test-results/testPublicDebugUnitTest/*.xml
             app/build/test-results/testPersonalDebugUnitTest/*.xml
           retention-days: 1
