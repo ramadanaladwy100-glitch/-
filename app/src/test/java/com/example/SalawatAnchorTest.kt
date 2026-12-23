@@ -23,6 +23,30 @@ class SalawatAnchorTest {
         SalawatPrefs.setEnabled(app, true)
     }
 
+    /**
+     * TarteeliApp.onCreate بينادي AlarmKeepAlive.rearmSoon اللي بيشغّل fullRearm على ثريد خلفي.
+     * لو التست كتب next_at قبل ما الـrearm يخلص، الثريد بيلاقيه صفر ويكتب فوقه "دلوقتي + الفاصل"
+     * (وده اللي كان بيخلي الموعد يتزحزح ٥ دقايق). فبنستنى القيمة تثبت الأول، وبنشغّل الـrearm
+     * مرة متزامنة عشان نضمن إنه خلص.
+     */
+    private fun settleRearm() {
+        com.example.data.notifications.AlarmKeepAlive.fullRearm(app)
+        var last = SalawatPrefs.nextAt(app)
+        var stable = 0
+        val deadline = System.currentTimeMillis() + 3_000L
+        while (System.currentTimeMillis() < deadline) {
+            Thread.sleep(50)
+            val v = SalawatPrefs.nextAt(app)
+            if (v == last) {
+                stable++
+                if (stable >= 4) return
+            } else {
+                stable = 0
+                last = v
+            }
+        }
+    }
+
     @Test fun reopen_keeps_the_stored_instant() {
         setup()
         SalawatScheduler.reschedule(app, force = true)
@@ -39,6 +63,7 @@ class SalawatAnchorTest {
 
     @Test fun past_due_advances_from_stored_instant() {
         setup()
+        settleRearm()
         val now = System.currentTimeMillis()
         val stored = now - 25 * 60_000L // due 25 min ago, never fired
         SalawatPrefs.setNextAt(app, stored)
@@ -48,6 +73,22 @@ class SalawatAnchorTest {
         assertEquals(stored + 30 * 60_000L, next) // 10-minute grid anchored on the stored instant
         assertTrue(next > now)
         assertTrue(com.example.data.notifications.AlarmClock.misses(app).any { it.key == "salawat" && it.scheduledAt == stored })
+    }
+
+    /** نفس سيناريو الموعد الفايت ٥ مرات ورا بعض عشان نثبت إنه حتمي مش race. */
+    @Test fun past_due_advances_from_stored_instant_repeat5() {
+        repeat(5) { round ->
+            setup()
+            settleRearm()
+            val now = System.currentTimeMillis()
+            val stored = now - 25 * 60_000L
+            SalawatPrefs.setNextAt(app, stored)
+            com.example.data.notifications.AlarmClock.set(app, com.example.data.notifications.AlarmClock.K_SALAWAT, stored)
+            SalawatScheduler.reschedule(app)
+            val next = SalawatPrefs.nextAt(app)
+            assertEquals("round $round", stored + 30 * 60_000L, next)
+            assertTrue("round $round", next > now)
+        }
     }
 
     @Test fun changing_interval_recomputes() {
