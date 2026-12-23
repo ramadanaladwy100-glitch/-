@@ -184,7 +184,7 @@ fun QuranScreen(
                     Column {
                         Text(
                             text = "سورة ${pageData.surahName}",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = com.example.ui.screens.creamTitleStyle()
                         )
                         Text(
                             text = "الجزء ${com.example.data.quran.QuranRub.ar(pageData.juzNumber)} • الحزب ${com.example.data.quran.QuranRub.ar(com.example.data.quran.QuranRub.hizbAtPage(currentPage))} • صفحة ${com.example.data.quran.QuranRub.ar(currentPage)} من 604",

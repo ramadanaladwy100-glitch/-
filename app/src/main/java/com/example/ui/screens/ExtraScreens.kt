@@ -27,7 +27,7 @@ import java.util.Calendar
 @Composable
 internal fun ExtraFrame(title: String, onBack: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(title, fontWeight = FontWeight.Bold) }, navigationIcon = {
+        TopAppBar(title = { Text(title, fontWeight = FontWeight.Bold, fontSize = com.example.ui.screens.creamTitleSize()) }, navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "رجوع") }
         })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 8.dp, 16.dp, 36.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = body)

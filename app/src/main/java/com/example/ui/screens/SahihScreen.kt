@@ -103,7 +103,7 @@ fun SahihBookScreen(
                         Column {
                             Text(
                                 text = book?.title ?: if (bookId == SahihLibrary.BOOK_BUKHARI) "صحيح البخاري" else "صحيح مسلم",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                style = com.example.ui.screens.creamTitleStyle()
                             )
                             book?.let {
                                 Text(

@@ -138,7 +138,7 @@ fun RecorderScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("مسجل الصوت", fontWeight = FontWeight.Bold) },
+                title = { Text("مسجل الصوت", fontWeight = FontWeight.Bold, fontSize = com.example.ui.screens.creamTitleSize()) },
                 navigationIcon = {
                     IconButton(onClick = {
                         stopPlayback()

@@ -59,7 +59,7 @@ fun FiqhScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("الفقه الميسر", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+                title = { Text("الفقه الميسر", fontWeight = FontWeight.Bold, fontSize = com.example.ui.screens.creamTitleSize()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "رجوع") }
                 },
@@ -224,7 +224,7 @@ private fun FiqhChapterDetail(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(chapter.title, fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+                title = { Text(chapter.title, fontWeight = FontWeight.Bold, fontSize = com.example.ui.screens.creamTitleSize(15.sp)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "رجوع") }
                 },

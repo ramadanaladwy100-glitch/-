@@ -92,7 +92,7 @@ fun AsmaUlHusnaScreen(onClose: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("أسماء الله الحسنى", fontWeight = FontWeight.Bold) },
+                title = { Text("أسماء الله الحسنى", fontWeight = FontWeight.Bold, fontSize = com.example.ui.screens.creamTitleSize()) },
                 navigationIcon = {
                     IconButton(onClick = onClose) {
                         Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "رجوع", tint = MaterialTheme.colorScheme.primary)
