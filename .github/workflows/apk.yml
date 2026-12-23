@@ -20,6 +20,11 @@ on:
         description: "Ephemeral PEM public key; required for a private personal artifact"
         type: string
         required: false
+      test_repeat:
+        description: "عدد مرات إعادة تستات المنبه ورا بعض (0 = عادي)"
+        type: string
+        required: false
+        default: "0"
 concurrency:
   group: apk-${{ github.ref }}
   cancel-in-progress: true
@@ -135,6 +140,24 @@ jobs:
       - name: Check the personal iqama importer and the new clock design
         if: ${{ inputs.edition == 'personal' && inputs.screenshots }}
         run: gradle :app:testPersonalDebugUnitTest --tests com.example.IqamaImportTest --tests com.example.ClockDesignShotTest --tests com.example.AdhanFlowCrashTest --tests com.example.QiyamQadaShotsTest --tests com.example.AyahImageShareTest --tests com.example.RoundFiveShotsTest --tests com.example.RoundFiveExtraShotsTest --no-daemon --no-configuration-cache -Proborazzi.test.record=true
+      - name: Repeat the alarm tests
+        if: ${{ inputs.test_repeat != '' && inputs.test_repeat != '0' }}
+        run: |
+          n="${{ inputs.test_repeat }}"
+          fails=0
+          for i in $(seq 1 "$n"); do
+            echo "===== alarm run $i/$n ====="
+            if gradle :app:testPublicDebugUnitTest --tests com.example.AlarmReliabilityTest --tests com.example.AlarmClockGraceTest --tests com.example.SalawatAnchorTest --rerun --no-daemon --no-configuration-cache > "/tmp/alarm-$i.log" 2>&1; then
+              echo "run $i: PASS"
+            else
+              fails=$((fails+1))
+              echo "run $i: FAIL"
+              grep -E "FAILED|AssertionError|expected:" "/tmp/alarm-$i.log" | head -20 || true
+              cp "/tmp/alarm-$i.log" "/tmp/alarm-fail-$i.log" || true
+            fi
+          done
+          echo "ALARM REPEAT: $((n - fails))/$n passed"
+          [ "$fails" -eq 0 ]
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -142,7 +165,6 @@ jobs:
           path: |
             app/**/visual/*.png
             app/build/outputs/roborazzi/**/*.png
-            app/build/test-results/**/*.xml
             app/build/test-results/testPublicDebugUnitTest/*.xml
             app/build/test-results/testPersonalDebugUnitTest/*.xml
           retention-days: 1

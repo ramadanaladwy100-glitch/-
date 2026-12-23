@@ -52,10 +52,14 @@ class AlarmReliabilityTest {
         MoreStore.setRemEnabled(app, MoreStore.K_MORNING, true)
         ReminderScheduler.rescheduleAll(app)
         ReminderScheduler.rescheduleAll(app)
+        val logged = AlarmClock.misses(app).filter { it.key == key }.map { it.scheduledAt }
         assertEquals(
-            "الموعد الفايت لازم يتسجل مرة واحدة بس مهما أعادنا الجدولة",
+            "الموعد الفايت لازم يتسجل مرة واحدة بس مهما أعادنا الجدولة" +
+                " [debug: logged=$logged tracked=${AlarmClock.get(app, key)} old=$old" +
+                " fired=${AlarmClock.firedAt(app, key)} enabled=${MoreStore.remEnabled(app, MoreStore.K_MORNING)}" +
+                " issues=${SystemAlarm.issues(app)}]",
             listOf(old),
-            AlarmClock.misses(app).filter { it.key == key }.map { it.scheduledAt }
+            logged
         )
         assertTrue(AlarmClock.get(app, key)!! > old)
         assertTrue(app.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == 8200 })
