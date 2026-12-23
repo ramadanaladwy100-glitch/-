@@ -11,7 +11,8 @@ val EmeraldDarkBase = Color(0xFF083327)
 val EmeraldContainer = Color(0xFFD4ECD5)
 val OnEmeraldContainer = Color(0xFF03261C)
 
-val GoldAccent = Color(0xFFC9972C)
+val GoldAccentBase = Color(0xFFC9972C)
+val GoldAccent: Color get() = Brand.gold
 val GoldLight = Color(0xFFF5E4B0)
 val GoldDark = Color(0xFFA07218)
 val GoldContainer = Color(0xFFFDF4DC)
@@ -44,10 +45,13 @@ object Brand {
     var primary by androidx.compose.runtime.mutableStateOf(EmeraldPrimaryBase)
     var light by androidx.compose.runtime.mutableStateOf(EmeraldLightBase)
     var dark by androidx.compose.runtime.mutableStateOf(EmeraldDarkBase)
-    fun set(p: Color, l: Color, d: Color) {
+    /** لون اللمسات الذهبية — بيتبع الثيم عشان التصميم الفاتح يبقى تركواز بالكامل */
+    var gold by androidx.compose.runtime.mutableStateOf(GoldAccentBase)
+    fun set(p: Color, l: Color, d: Color, g: Color = GoldAccentBase) {
         if (primary != p) primary = p
         if (light != l) light = l
         if (dark != d) dark = d
+        if (gold != g) gold = g
     }
 }
 val EmeraldPrimary: Color get() = Brand.primary

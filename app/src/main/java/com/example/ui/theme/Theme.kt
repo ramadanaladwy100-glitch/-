@@ -197,8 +197,8 @@ fun MyApplicationTheme(
                          else Brand.set(Color(0xFF7A1F2B), Color(0xFF9B2F3E), Color(0xFF4A0F1A))
         THEME_GREEN -> if (darkTheme) Brand.set(Color(0xFF1B8A3A), Color(0xFF2FA24F), Color(0xFF0F5326))
                        else Brand.set(Color(0xFF1B8A3A), Color(0xFF2FA24F), Color(0xFF0F5326))
-        THEME_CREAM -> if (darkTheme) Brand.set(Color(0xFF7FC9C2), Color(0xFF9FD8D1), Color(0xFF235955))
-                       else Brand.set(CreamTeal, Color(0xFF3E8E86), CreamTealDark)
+        THEME_CREAM -> if (darkTheme) Brand.set(Color(0xFF7FC9C2), Color(0xFF9FD8D1), Color(0xFF235955), Color(0xFF9FD8D1))
+                       else Brand.set(CreamTeal, Color(0xFF3E8E86), CreamTealDark, Color(0xFF2F7C76))
         else -> Brand.set(EmeraldPrimaryBase, EmeraldLightBase, EmeraldDarkBase)
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalAppTheme provides spec) {
