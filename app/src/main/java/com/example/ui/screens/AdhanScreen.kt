@@ -76,10 +76,17 @@ fun AdhanScreen(
     ) {
         TopAppBar(
             title = {
-                Text(
-                    text = "الأذان",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
+                Column {
+                    Text(
+                        text = "الأذان",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                    )
+                    Text(
+                        text = "الأصوات والتنبيه قبل الصلاة والإقامة",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
         )
