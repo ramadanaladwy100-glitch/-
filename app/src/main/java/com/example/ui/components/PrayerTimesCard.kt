@@ -392,15 +392,24 @@ fun PrayerTimesCardCream(
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // على الشاشات القصيرة (لاندسكيب) بنصغّر كل حاجة بدل ما الكارت يتقطع
             val compact = maxHeight < 360.dp
-            val circle = if (compact) 36.dp else 44.dp
-            val iconSize = if (compact) 17.dp else 20.dp
+            // على العرض الضيق (موبايل صغير) بنصغّر خط الوقت عشان «ص/م» ما ينزلوش سطر
+            val narrow = maxWidth < 400.dp
+            val circle = if (compact) 32.dp else 44.dp
+            val iconSize = if (compact) 15.dp else 20.dp
             val nameSize = if (compact) 9.sp else 10.sp
-            val timeSize = if (compact) 10.sp else 11.sp
-            val nextSize = if (compact) 19.sp else 24.sp
-            val gap = if (compact) 8.dp else 14.dp
+            val timeSize = when {
+                compact -> 9.sp
+                narrow -> 10.sp
+                else -> 11.sp
+            }
+            val nextSize = if (compact) 18.sp else 24.sp
+            val gap = if (compact) 6.dp else 14.dp
 
             Column(
-                modifier = Modifier.fillMaxWidth().padding(if (compact) 12.dp else 18.dp),
+                modifier = Modifier.fillMaxWidth().padding(
+                    horizontal = if (compact) 12.dp else 18.dp,
+                    vertical = if (compact) 8.dp else 18.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(gap)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -455,7 +464,9 @@ fun PrayerTimesCardCream(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column {
-                        Text("الصلاة القادمة", fontSize = if (compact) 10.sp else 11.sp, color = Color(0xFF6C7A78))
+                        if (!compact) {
+                            Text("الصلاة القادمة", fontSize = 11.sp, color = Color(0xFF6C7A78))
+                        }
                         Text(
                             text = nextShort,
                             fontSize = nextSize,
@@ -465,8 +476,10 @@ fun PrayerTimesCardCream(
                         )
                         Text(
                             text = "بعد $remaining",
-                            fontSize = if (compact) 11.sp else 12.sp,
-                            color = Color(0xFF6C7A78)
+                            fontSize = if (compact) 10.sp else 12.sp,
+                            color = Color(0xFF6C7A78),
+                            maxLines = 1,
+                            softWrap = false
                         )
                         // طمأنة المستخدم إن المنبه متسجل (زي الكارت القديم)
                         Text(
@@ -499,7 +512,7 @@ fun PrayerTimesCardCream(
                         val isNext = p.nameArabic == nextShort
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 5.dp)
+                            verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 5.dp)
                         ) {
                             Surface(
                                 shape = CircleShape,
@@ -515,20 +528,34 @@ fun PrayerTimesCardCream(
                                     )
                                 }
                             }
-                            Text(
-                                text = p.nameArabic,
-                                fontSize = nameSize,
-                                color = if (isNext) teal else Color(0xFF6C7A78),
-                                fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
-                                maxLines = 1
-                            )
-                            Text(
-                                text = p.timeFormatted,
-                                fontSize = timeSize,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isNext) teal else Color(0xFF17201F),
-                                maxLines = 1
-                            )
+                            if (compact) {
+                                // سطر واحد لكل خانة في الوضع الأفقي القصير
+                                Text(
+                                    text = "${p.nameArabic} ${noBreakTime(p.timeFormatted)}",
+                                    fontSize = nameSize,
+                                    color = if (isNext) teal else Color(0xFF17201F),
+                                    fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            } else {
+                                Text(
+                                    text = p.nameArabic,
+                                    fontSize = nameSize,
+                                    color = if (isNext) teal else Color(0xFF6C7A78),
+                                    fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                                Text(
+                                    text = noBreakTime(p.timeFormatted),
+                                    fontSize = timeSize,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isNext) teal else Color(0xFF17201F),
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                     }
                 }
@@ -536,6 +563,9 @@ fun PrayerTimesCardCream(
         }
     }
 }
+
+/** بيمنع فصل الرقم عن «ص/م»: مسافة غير قابلة للكسر بينهم */
+internal fun noBreakTime(text: String): String = text.replace(" ", "\u00A0")
 
 /** أيقونة خطية لكل صلاة */
 private fun creamPrayerIcon(name: String): androidx.compose.ui.graphics.vector.ImageVector = when {

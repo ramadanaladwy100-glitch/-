@@ -116,6 +116,20 @@ class CreamDesignShotsTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h780dp-xxxhdpi", sdk = [36])
+    fun cream_prayer_card_narrow_360() {
+        composeTestRule.setContent {
+            MyApplicationTheme(themeId = THEME_CREAM, darkTheme = false) {
+                Box(Modifier.fillMaxSize().padding(12.dp)) {
+                    PrayerTimesCard(prayerData = sample(), onOpenSettings = {})
+                }
+            }
+        }
+        composeTestRule.onNodeWithTag("cream_alarm_state", useUnmergedTree = true).assertExists()
+        composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/cream-4-prayer-card-360.png")
+    }
+
+    @Test
     fun cream_prayer_card_only() {
         composeTestRule.setContent {
             MyApplicationTheme(themeId = THEME_CREAM, darkTheme = false) {
