@@ -90,6 +90,27 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-snapshot -no-boot-anim -camera-back none -gpu swiftshader_indirect
           script: bash scripts/emulator-connected.sh
+      - name: اكتب أسماء تستات الجهاز الفاشلة في ملخص الرن
+        if: always()
+        run: |
+          {
+            echo "## تستات الجهاز (emulator)"
+            echo ""
+            echo "| الملف | التستات الفاشلة |"
+            echo "| --- | --- |"
+            found=0
+            for f in emulator-out/instrument-*.txt; do
+              [ -f "$f" ] || continue
+              if grep -q "FAILURES!!!" "$f"; then
+                found=1
+                names=$(grep -E "^[0-9]+\) " "$f" | sed -E 's/^[0-9]+\) //' | paste -sd ', ' -)
+                echo "| $(basename "$f") | ${names:-غير معروف} |"
+              fi
+            done
+            if [ "$found" -eq 0 ]; then echo "| — | مفيش فشل |"; fi
+            echo ""
+            echo "AdhanRuntimeTest بيتأكد من مسار التنبيه الحقيقي (التطبيق نفسه وهو مقفول). المحاكي مش بيوصّله، ففشله معروف ومتوقع ومش جديد — بيتأكد منه على موبايل حقيقي بس."
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
