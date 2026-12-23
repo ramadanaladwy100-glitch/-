@@ -147,6 +147,36 @@ class TvModeShotsTest {
     }
 
     @Test
+    fun tv_mode_adhan_banner() {
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                TvModeScreen(
+                    state = playingState.copy(adhanTitle = "أذان العصر", controlsVisible = false)
+                )
+            }
+        }
+        composeTestRule.onNodeWithTag("tv_adhan_banner").assertExists()
+        composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/tv-8-adhan-banner.png")
+    }
+
+    @Test
+    fun tv_mode_adhan_banner_with_controls() {
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                TvModeScreen(
+                    state = playingState.copy(
+                        adhanTitle = "أذان الفجر",
+                        controlsVisible = true,
+                        settings = playingState.settings.copy(background = TvBackground.BLACK_GOLD)
+                    )
+                )
+            }
+        }
+        composeTestRule.onNodeWithTag("tv_adhan_banner_text").assertExists()
+        composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/tv-9-adhan-controls.png")
+    }
+
+    @Test
     @Config(qualifiers = "w411dp-h891dp-port")
     fun tv_mode_portrait() {
         composeTestRule.setContent {

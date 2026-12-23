@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.media.AudioManager
 import androidx.compose.runtime.Composable
@@ -14,11 +17,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.data.audio.AyahReciters
 import com.example.data.more.HijriUtils
+import com.example.data.notifications.AdhanPlayerService
 import com.example.data.quran.QuranDataProvider
 import com.example.data.quran.QuranRub
 import com.example.data.quran.QuranSurahTextProvider
@@ -76,6 +81,66 @@ fun TvModeHost(
     var controlsVisible by remember { mutableStateOf(true) }
     var index by remember { mutableIntStateOf((startAyah - 1).coerceIn(0, (total - 1).coerceAtLeast(0))) }
 
+    // بانر الأذان: بيبدأ من وقت الصلاة نفسه (نفس مواقيت التطبيق) ويفضل لحد ما الأذان يخلص
+    var soundTitle by remember { mutableStateOf<String?>(null) }
+    var soundActive by remember { mutableStateOf(false) }
+    var windowTitle by remember { mutableStateOf<String?>(null) }
+    var pausedForAdhan by remember { mutableStateOf(false) }
+    var dismissedTitle by remember { mutableStateOf<String?>(null) }
+    val bannerTitle = (if (soundActive) soundTitle else windowTitle)?.takeIf { it != dismissedTitle }
+
+    /** اسم الصلاة اللي وقتها الآن من نفس مواقيت التطبيق (الشروق مش أذان) */
+    fun prayerTitleAt(cal: Calendar): String? {
+        val times = viewModel.prayerTimes.value
+        val nowMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        val prayers = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
+        for (p in prayers) {
+            val diff = nowMinutes - (p.hour24 * 60 + p.minute)
+            if (diff in 0 until ADHAN_WINDOW_MINUTES) return "أذان ${p.nameArabic}"
+        }
+        return null
+    }
+
+    // استقبال الأذان الفعلي من خدمة الأذان: توقيف التلاوة مؤقتًا والرجوع بعد الأذان
+    DisposableEffect(Unit) {
+        val filter = IntentFilter(AdhanPlayerService.ACTION_ADHAN_PLAYING).apply {
+            addAction(AdhanPlayerService.ACTION_ADHAN_ENDED)
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(receiverContext: Context?, intent: Intent?) {
+                when (intent?.action) {
+                    AdhanPlayerService.ACTION_ADHAN_PLAYING -> {
+                        soundActive = true
+                        soundTitle = prayerTitleAt(Calendar.getInstance()) ?: "الأذان"
+                        dismissedTitle = null
+                        if (player.state.value.playing) {
+                            player.pause()
+                            pausedForAdhan = true
+                        }
+                    }
+                    AdhanPlayerService.ACTION_ADHAN_ENDED -> {
+                        soundActive = false
+                        soundTitle = null
+                        if (pausedForAdhan) {
+                            player.resume()
+                            pausedForAdhan = false
+                        }
+                    }
+                }
+            }
+        }
+        try {
+            ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        } catch (_: Exception) {
+        }
+        onDispose {
+            try {
+                context.unregisterReceiver(receiver)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     // بنوقف صوت المشغل العادي عشان ما يبقاش فيه صوتين
     DisposableEffect(Unit) {
         try { viewModel.audioManager.stop() } catch (_: Exception) {}
@@ -118,6 +183,7 @@ fun TvModeHost(
     LaunchedEffect(Unit) {
         while (true) {
             now = Date()
+            if (!soundActive) windowTitle = prayerTitleAt(Calendar.getInstance())
             delay(1000)
         }
     }
@@ -174,7 +240,8 @@ fun TvModeHost(
             volume = volume,
             maxVolume = maxVolume,
             noSync = !supported,
-            controlsVisible = controlsVisible
+            controlsVisible = controlsVisible,
+            adhanTitle = bannerTitle
         ),
         onToggleControls = { controlsVisible = !controlsVisible },
         onPlayPause = { if (supported) player.toggle() },
@@ -210,10 +277,14 @@ fun TvModeHost(
             settings = settings.copy(showClock = !settings.showClock)
             TvPrefs.save(context, settings)
         },
-        onDownloadSurah = { if (supported) player.downloadWholeSurah() }
+        onDownloadSurah = { if (supported) player.downloadWholeSurah() },
+        onDismissAdhan = { dismissedTitle = bannerTitle }
     )
 
     DisposableEffect(player) {
         onDispose { player.release() }
     }
 }
+
+/** مدة ظهور البانر لو صوت الأذان مقفول في الإعدادات (لو شغّال، البانر بيفضل لحد ما الأذان يخلص) */
+private const val ADHAN_WINDOW_MINUTES = 4
