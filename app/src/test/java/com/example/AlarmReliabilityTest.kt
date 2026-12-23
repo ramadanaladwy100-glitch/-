@@ -44,14 +44,17 @@ class AlarmReliabilityTest {
      * وساعتها سجل الفوات بيطلع فاضي والتست بيفشل من غير أي عيب في التطبيق.
      * فبنستنى الثريد يخلص فعلًا (بنشوف الستاك بتاعه) قبل ما نبدأ نجهّز الحالة.
      */
-    private fun awaitBackgroundRearm(timeoutMs: Long = 8_000) {
+    private fun awaitBackgroundRearm(timeoutMs: Long = 10_000) {
+        val prefs = app.getSharedPreferences("tarteeli_alarm_keepalive", android.content.Context.MODE_PRIVATE)
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
+            // last_rearm بيتكتب قبل ما الثريد يبدأ — فبنستنى الاتنين: إنه اتكتب، ومفيش ثريد شغال
+            val started = prefs.getLong("last_rearm", 0L) != 0L
             val busy = Thread.getAllStackTraces().entries.any { (t, stack) ->
                 t !== Thread.currentThread() && t.isAlive &&
                     stack.any { it.className.contains("AlarmKeepAlive") }
             }
-            if (!busy) return
+            if (started && !busy) return
             Thread.sleep(25)
         }
     }
