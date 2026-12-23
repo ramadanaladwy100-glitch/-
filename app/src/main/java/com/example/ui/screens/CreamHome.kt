@@ -226,3 +226,10 @@ fun creamTitleStyle(): androidx.compose.ui.text.TextStyle {
         MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
     }
 }
+
+/** حجم عنوان الشاشة: ٢٢sp في التصميم الفاتح، والقيمة القديمة في باقي الثيمات */
+@Composable
+fun creamTitleSize(normal: androidx.compose.ui.unit.TextUnit = 18.sp): androidx.compose.ui.unit.TextUnit {
+    val cream = com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CREAM
+    return if (cream) 22.sp else normal
+}

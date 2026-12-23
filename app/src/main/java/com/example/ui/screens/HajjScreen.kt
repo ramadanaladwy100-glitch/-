@@ -46,7 +46,7 @@ fun HajjScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("دليل الحج والعمرة", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+                title = { Text("دليل الحج والعمرة", fontWeight = FontWeight.Bold, fontSize = com.example.ui.screens.creamTitleSize()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "رجوع") }
                 },

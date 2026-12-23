@@ -54,7 +54,7 @@ fun FontsScreen(onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().testTag("fonts_screen")) {
         TopAppBar(
-            title = { Text("الخطوط", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)) },
+            title = { Text("الخطوط", style = com.example.ui.screens.creamTitleStyle()) },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "رجوع") } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
         )

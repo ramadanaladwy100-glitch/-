@@ -143,7 +143,7 @@ fun HadithPdfReader(file: File, title: String, onClose: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(title, fontSize = 14.sp, maxLines = 1) },
+                title = { Text(title, fontSize = com.example.ui.screens.creamTitleSize(14.sp), maxLines = 1) },
                 navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, contentDescription = "رجوع") } },
                 actions = {
                     IconButton(onClick = { ReadingPrefs.smaller(ctx) }, enabled = ReadingPrefs.canSmaller, modifier = Modifier.testTag("reading_size_down")) { Text("أ−", fontSize = 13.sp) }

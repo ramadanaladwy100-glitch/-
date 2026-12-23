@@ -108,7 +108,7 @@ fun QiblaCompassScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("اتجاه القبلة", fontWeight = FontWeight.Bold) },
+                title = { Text("اتجاه القبلة", fontWeight = FontWeight.Bold, fontSize = com.example.ui.screens.creamTitleSize()) },
                 navigationIcon = {
                     IconButton(onClick = onClose) {
                         Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "رجوع", tint = MaterialTheme.colorScheme.primary)

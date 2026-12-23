@@ -32,7 +32,7 @@ fun DownloadsScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("التنزيلات", fontWeight = FontWeight.Bold) },
+                title = { Text("التنزيلات", fontWeight = FontWeight.Bold, fontSize = com.example.ui.screens.creamTitleSize()) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "رجوع", tint = MaterialTheme.colorScheme.primary) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )

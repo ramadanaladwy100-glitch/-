@@ -166,7 +166,7 @@ fun MushafIndexScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("فهرس الأجزاء والأحزاب", fontWeight = FontWeight.Bold) },
+                title = { Text("فهرس الأجزاء والأحزاب", fontWeight = FontWeight.Bold, fontSize = com.example.ui.screens.creamTitleSize()) },
                 navigationIcon = {
                     IconButton(onClick = onClose) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = Color(0xFF1F7A4D))
