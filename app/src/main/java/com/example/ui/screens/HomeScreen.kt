@@ -64,9 +64,19 @@ fun HomeScreen(
     val playbackState by viewModel.playbackState.collectAsState()
     val updateInfo by viewModel.updateInfo.collectAsState()
 
+    // التصميم الفاتح الجديد: خلفية منت + زخرفة جامع مرسومة، ورأس بعنوان كبير
+    val cream = com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CREAM
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
+            .then(
+                if (cream) Modifier.background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(com.example.ui.theme.CreamMint, androidx.compose.ui.graphics.Color(0xFFFDFCF8))
+                    )
+                ) else Modifier
+            )
             .padding(horizontal = 16.dp)
             .testTag("home_screen"),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -84,7 +94,22 @@ fun HomeScreen(
             }
             val titleColor = if (onWallpaper) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.primary
             val subColor = if (onWallpaper) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (cream) {
+                val nameIsArabic = name.any { it.code in 0x0600..0x06FF }
+                val creamGreeting = when {
+                    name.isBlank() -> "أهلاً بك"
+                    nameIsArabic -> "أهلاً يا $name"
+                    else -> "أهلاً بك"
+                }
+                CreamHomeHeader(
+                    greeting = creamGreeting,
+                    subtitle = "مواقيت الصلاة والقرآن في مكان واحد",
+                    isDark = isDark,
+                    onToggleDark = { viewModel.setAppDarkMode(!isDark) }
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                CreamSubLine(text = prayerData.hijriDateFormatted)
+            } else Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     // الاسم اللي المستخدم كتبه بنفسه في أول تشغيل (shared_prefs/tarteeli_profile).
                     // لو الاسم مش عربي منعرضهوش زي ما هو، ومش بنحرّفه — بنقول «أهلاً بك».
