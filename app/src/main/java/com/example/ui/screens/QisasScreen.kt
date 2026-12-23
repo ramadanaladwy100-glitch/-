@@ -141,7 +141,7 @@ private fun QissaDetailScreen(qissa: Qissa, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(qissa.title, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+                title = { Text(qissa.title, fontWeight = FontWeight.Bold, fontSize = com.example.ui.screens.creamTitleSize(16.sp)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "رجوع") }
                 },

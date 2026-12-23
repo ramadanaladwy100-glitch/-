@@ -50,7 +50,7 @@ fun LecturesScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("محاضرات وخطب", fontWeight = FontWeight.Bold) },
+            title = { Text("محاضرات وخطب", fontWeight = FontWeight.Bold, fontSize = com.example.ui.screens.creamTitleSize()) },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع") } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
         )
