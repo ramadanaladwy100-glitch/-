@@ -102,6 +102,16 @@ class StoreShotDeviceTest {
             rule.onNodeWithTag("nav_tab_quran").performClick()
             rule.waitForIdle()
             Thread.sleep(2500)
+            // حوار «نزّل المصحف كامل؟» بيغطي الصفحة: نقفله بـ«بعدين» قبل اللقطة
+            for (label in listOf("بعدين", "بعدًا", "لاحقًا", "إغلاق")) {
+                if (rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()) {
+                    rule.onAllNodesWithText(label).onFirst().performClick()
+                    rule.waitForIdle()
+                    Thread.sleep(1200)
+                    break
+                }
+            }
+            Thread.sleep(1200)
         }
         goBack()
         shot("store-07-tasbih") {
