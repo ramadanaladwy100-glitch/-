@@ -85,6 +85,16 @@ class CreamScreensDeviceTest {
                 rule.waitForIdle()
                 Thread.sleep(1800)
             }
+        }
+        // لقطة تانية من أول الشاشة (scroll 0) عشان الهيدر «أهلاً يا رمضان» يبان
+        shot("cream-00-home-top") {
+            rule.onRoot().performTouchInput {
+                swipe(start = center.copy(y = center.y - 300f), end = center.copy(y = center.y + 500f), durationMillis = 400)
+            }
+            rule.waitForIdle()
+            Thread.sleep(1200)
+        }
+        shot("cream-01b-home") {
             rule.onRoot().performTouchInput {
                 swipe(start = center, end = center.copy(y = center.y - 430f), durationMillis = 400)
             }
