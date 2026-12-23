@@ -28,7 +28,7 @@ import com.example.data.qisas.QissaGroup
 import com.example.data.qisas.QisasDataProvider
 import com.example.ui.theme.Brand
 
-private val Gold = Color(0xFFC9972C)
+private val Gold: Color get() = com.example.ui.theme.GoldAccent
 
 /** قصص الأنبياء وسير الصحابة — قائمة + تفاصيل، بمصدر تحت كل قصة. */
 @OptIn(ExperimentalMaterial3Api::class)

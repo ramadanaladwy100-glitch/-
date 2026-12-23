@@ -33,7 +33,7 @@ import com.example.data.fiqh.FiqhMasala
 import com.example.ui.theme.Brand
 
 private const val FIQH_PREFS = "tarteeli_fiqh_saved"
-private val Gold = Color(0xFFC9972C)
+private val Gold: Color get() = com.example.ui.theme.GoldAccent
 
 /** الفقه الميسر: أبواب «عمدة الفقه» بمتنها وشرحها، ومصطلحات، ومسائل محفوظة. */
 @OptIn(ExperimentalMaterial3Api::class)

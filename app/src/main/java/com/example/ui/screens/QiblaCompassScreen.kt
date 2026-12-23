@@ -277,7 +277,7 @@ fun QiblaCompassScreen(
                         tint = if (isAligned) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = if (isAligned) "أنت الآن باتجاه القبلة تقريباً" else "أدر هاتفك حتى يشير السهم الذهبي للأعلى",
+                        text = if (isAligned) "أنت الآن باتجاه القبلة تقريباً" else "أدر هاتفك حتى يشير السهم للأعلى",
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = if (isAligned) FontWeight.Bold else FontWeight.Normal,
                             color = if (isAligned) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant

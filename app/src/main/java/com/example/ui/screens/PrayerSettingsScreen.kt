@@ -44,6 +44,8 @@ fun PrayerSettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    // في التصميم الفاتح الجديد الهيدر بيبقى كريمي زي باقي الشاشات
+    val creamHeader = com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CREAM
     val settings by viewModel.prayerSettings.collectAsState()
     val prayerTimes by viewModel.prayerTimes.collectAsState()
     val isLoading by viewModel.isPrayerLoading.collectAsState()
@@ -96,7 +98,7 @@ fun PrayerSettingsScreen(
                         text = "إعدادات مواقيت الصلاة",
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = if (creamHeader) MaterialTheme.colorScheme.onSurface else Color.White
                         )
                     )
                 },
@@ -108,7 +110,7 @@ fun PrayerSettingsScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "رجوع",
-                            tint = Color.White
+                            tint = if (creamHeader) MaterialTheme.colorScheme.onSurface else Color.White
                         )
                     }
                 },
@@ -134,7 +136,7 @@ fun PrayerSettingsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = EmeraldDark
+                    containerColor = if (creamHeader) MaterialTheme.colorScheme.surface else EmeraldDark
                 )
             )
         },

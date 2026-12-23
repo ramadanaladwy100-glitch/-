@@ -24,7 +24,7 @@ import com.example.data.reward.RewardShareData
 import com.example.ui.theme.Brand
 
 private const val REWARD_PREFS = "tarteeli_reward_share"
-private val Gold = Color(0xFFC9972C)
+private val Gold: Color get() = com.example.ui.theme.GoldAccent
 
 /** مشاركة الأجر: نصوص قصيرة بمصادرها، مشاركة بضغطة، وعدّاد مشاركاتك. */
 @OptIn(ExperimentalMaterial3Api::class)

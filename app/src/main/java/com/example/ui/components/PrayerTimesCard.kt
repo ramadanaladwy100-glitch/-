@@ -531,7 +531,7 @@ fun PrayerTimesCardCream(
                             if (compact) {
                                 // سطر واحد لكل خانة في الوضع الأفقي القصير
                                 Text(
-                                    text = "${p.nameArabic} ${noBreakTime(p.timeFormatted)}",
+                                    text = "${p.nameArabic} • ${noBreakTime(p.timeFormatted)}",
                                     fontSize = nameSize,
                                     color = if (isNext) teal else Color(0xFF17201F),
                                     fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,

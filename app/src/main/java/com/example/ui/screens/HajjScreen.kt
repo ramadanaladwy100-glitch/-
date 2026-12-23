@@ -31,7 +31,7 @@ import com.example.data.hajj.HajjTrack
 import com.example.ui.theme.Brand
 
 private const val HAJJ_PREFS = "tarteeli_hajj_progress"
-private val Gold = Color(0xFFC9972C)
+private val Gold: Color get() = com.example.ui.theme.GoldAccent
 
 /** دليل الحج والعمرة: خطوات مرتبة + متابعة إنجاز محفوظة على الجهاز. */
 @OptIn(ExperimentalMaterial3Api::class)

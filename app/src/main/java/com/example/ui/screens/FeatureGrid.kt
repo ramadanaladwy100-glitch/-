@@ -23,7 +23,7 @@ import com.example.ui.viewmodel.AppNavTab
 import com.example.ui.viewmodel.TarteeliViewModel
 
 private val Emerald: Color get() = com.example.ui.theme.Brand.primary
-private val Gold = Color(0xFFC9972C)
+private val Gold: Color get() = com.example.ui.theme.GoldAccent
 
 internal data class Feature(val title: String, val icon: ImageVector, val glyph: String? = null, val action: () -> Unit)
 

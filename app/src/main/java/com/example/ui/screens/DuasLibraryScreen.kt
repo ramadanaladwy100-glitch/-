@@ -32,7 +32,7 @@ import com.example.data.dua.DuaEntry
 import com.example.ui.theme.Brand
 
 private const val DUA_PREFS = "tarteeli_dua_favs"
-private val Gold = Color(0xFFC9972C)
+private val Gold: Color get() = com.example.ui.theme.GoldAccent
 
 /** مكتبة الأدعية: بحث + تصنيفات + مفضلة + نسخ، وكل دعاء بمصدره. */
 @OptIn(ExperimentalMaterial3Api::class)
