@@ -42,12 +42,21 @@ class AlarmReliabilityTest {
     @Test fun overdue_replaced_once_and_reported_even_inside_grace() {
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        // سجل الفوات في SharedPreferences وبيفضل من تست لتست جوه نفس الكلاس، فبنمسحه
+        // الأول عشان التست يقيس الفوات اللي هو سببه بس (وإلا بيتقال عليه «اتسجل مرتين»
+        // وهو مالوش دخل). مسح للسجل مش تغيير في منطق التنبيهات.
+        AlarmClock.clearLog(app)
         val old = System.currentTimeMillis() - 30_000
         AlarmClock.set(app, key, old)
+        assertEquals("الموعد القديم لازم يكون متسجل قبل إعادة الجدولة", old, AlarmClock.get(app, key))
         MoreStore.setRemEnabled(app, MoreStore.K_MORNING, true)
         ReminderScheduler.rescheduleAll(app)
         ReminderScheduler.rescheduleAll(app)
-        assertEquals(listOf(old), AlarmClock.misses(app).filter { it.key == key }.map { it.scheduledAt })
+        assertEquals(
+            "الموعد الفايت لازم يتسجل مرة واحدة بس مهما أعادنا الجدولة",
+            listOf(old),
+            AlarmClock.misses(app).filter { it.key == key }.map { it.scheduledAt }
+        )
         assertTrue(AlarmClock.get(app, key)!! > old)
         assertTrue(app.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == 8200 })
     }
@@ -85,6 +94,7 @@ class AlarmReliabilityTest {
     }
 
     @Test fun late_receiver_does_not_play_outdated_alarm() {
+        AlarmClock.clearLog(app) // نفس السبب: سجل مشترك بين التستات
         val old = System.currentTimeMillis() - 600_000
         AlarmClock.set(app, key, old)
         assertFalse(AlarmClock.acceptFire(app, key))
