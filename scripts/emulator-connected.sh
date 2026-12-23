@@ -203,6 +203,16 @@ capture salawat-after-tap
 adb shell wm size reset >/dev/null 2>&1 || true
 adb shell wm density reset >/dev/null 2>&1 || true
 
+echo "== phase 5e: cream theme screens at 1080x1920 =="
+adb shell wm size 1080x2160 | tee "$OUT/cream-wm-size.txt"
+adb shell wm density 420 | tee "$OUT/cream-wm-density.txt"
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb shell am instrument -w -e class com.example.CreamScreensDeviceTest "$RUNNER" 2>&1 | tee "$OUT/instrument-cream-shots.txt"
+adb logcat -d | grep -E "CREAM-SHOT" | tail -12 | tr -d '\r' | tee "$OUT/cream-shots-diag.txt" || true
+adb shell wm size reset >/dev/null 2>&1 || true
+adb shell wm density reset >/dev/null 2>&1 || true
+
 echo "== phase 6: Ramadan iftar/fajr cannon =="
 adb shell am instrument -w -e class com.example.RamadanCannonDeviceTest "$RUNNER" 2>&1 | tee "$OUT/instrument-cannon.txt"
 grep -q "OK (" "$OUT/instrument-cannon.txt" || STATUS=$(( STATUS + 1 ))
