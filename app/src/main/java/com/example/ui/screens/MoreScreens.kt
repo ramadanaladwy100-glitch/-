@@ -79,7 +79,7 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
 fun MoreHubScreen(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit, onOpenAssistant: () -> Unit = {}) {
     Column(Modifier.fillMaxSize().testTag("more_hub")) {
         TopAppBar(
-            title = { Text("المزيد", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)) },
+            title = { Text("المزيد", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)) },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
         )
         androidx.compose.foundation.lazy.LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 90.dp)) {
@@ -121,7 +121,7 @@ private fun HubRow(title: String, subtitle: String, icon: ImageVector, onClick: 
 internal fun SubScaffold(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)) },
+            title = { Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)) },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "رجوع") } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
         )
