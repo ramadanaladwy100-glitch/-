@@ -91,7 +91,7 @@ class CreamDesignShotsTest {
     }
 
     @Test
-    @Config(qualifiers = "w891dp-h411dp-xxxhdpi-land", sdk = [36])
+    @Config(qualifiers = "w891dp-h411dp-land-xxxhdpi", sdk = [36])
     fun cream_home_landscape() {
         composeTestRule.setContent {
             MyApplicationTheme(themeId = THEME_CREAM, darkTheme = false) {
