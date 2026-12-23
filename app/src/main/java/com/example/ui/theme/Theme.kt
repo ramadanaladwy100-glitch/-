@@ -110,6 +110,36 @@ val OttomanDarkScheme = darkColorScheme(
     outline = Color(0xFF5A3B40), outlineVariant = Color(0xFF6E4A50)
 )
 
+// فاتح عصري (التصميم الجديد): خلفية كريمي/منت، أخضر مزرق هادي، كروت بيضا بحواف كبيرة
+val CreamMint = Color(0xFFEFF7F5)
+val CreamTeal = Color(0xFF1C6F6B)
+val CreamTealDark = Color(0xFF14524F)
+
+val CreamLightScheme = lightColorScheme(
+    primary = CreamTeal, onPrimary = Color.White,
+    primaryContainer = Color(0xFFDDEDEA), onPrimaryContainer = Color(0xFF0C2E2C),
+    secondary = Color(0xFF3E8E86), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE3F0ED), onSecondaryContainer = Color(0xFF0F3330),
+    tertiary = Color(0xFFB08A4F), onTertiary = Color.White,
+    background = Color(0xFFFBF9F4), onBackground = Color(0xFF17201F),
+    surface = Color.White, onSurface = Color(0xFF17201F),
+    surfaceVariant = Color(0xFFF0F5F3), onSurfaceVariant = Color(0xFF5C6B69),
+    outline = Color(0xFFDDE6E3), outlineVariant = Color(0xFFEAF0EE)
+)
+val CreamDarkScheme = darkColorScheme(
+    primary = Color(0xFF7FC9C2), onPrimary = Color(0xFF0B2725),
+    primaryContainer = Color(0xFF235955), onPrimaryContainer = Color(0xFFD6EDEA),
+    secondary = Color(0xFF9FD8D1), onSecondary = Color(0xFF0B2725),
+    secondaryContainer = Color(0xFF1E4A47), onSecondaryContainer = Color(0xFFD6EDEA),
+    tertiary = Color(0xFFE2C48E), onTertiary = Color(0xFF3A2A0C),
+    background = Color(0xFF101716), onBackground = Color(0xFFE9EFED),
+    surface = Color(0xFF182120), onSurface = Color(0xFFE9EFED),
+    surfaceVariant = Color(0xFF22302E), onSurfaceVariant = Color(0xFFB8C6C3),
+    outline = Color(0xFF33423F), outlineVariant = Color(0xFF3E4E4B)
+)
+
+const val THEME_CREAM = "cream"
+
 const val THEME_EMERALD = "emerald"
 const val THEME_GREEN = "green"
 const val THEME_OTTOMAN = "ottoman"
@@ -117,7 +147,8 @@ const val THEME_OTTOMAN = "ottoman"
 val AppThemes: List<AppThemeSpec> = listOf(
     AppThemeSpec(THEME_EMERALD, "الزمردي (الحالي)", LightIslamicColorScheme, DarkIslamicColorScheme),
     AppThemeSpec(THEME_GREEN, "أخضر إسلامي", GreenLightScheme, GreenDarkScheme),
-    AppThemeSpec(THEME_OTTOMAN, "عثماني", OttomanLightScheme, OttomanDarkScheme, ornate = true)
+    AppThemeSpec(THEME_OTTOMAN, "عثماني", OttomanLightScheme, OttomanDarkScheme, ornate = true),
+    AppThemeSpec(THEME_CREAM, "فاتح عصري", CreamLightScheme, CreamDarkScheme)
 )
 
 fun themeSpec(id: String?): AppThemeSpec = AppThemes.firstOrNull { it.id == id } ?: AppThemes.first()
@@ -166,6 +197,8 @@ fun MyApplicationTheme(
                          else Brand.set(Color(0xFF7A1F2B), Color(0xFF9B2F3E), Color(0xFF4A0F1A))
         THEME_GREEN -> if (darkTheme) Brand.set(Color(0xFF1B8A3A), Color(0xFF2FA24F), Color(0xFF0F5326))
                        else Brand.set(Color(0xFF1B8A3A), Color(0xFF2FA24F), Color(0xFF0F5326))
+        THEME_CREAM -> if (darkTheme) Brand.set(Color(0xFF7FC9C2), Color(0xFF9FD8D1), Color(0xFF235955))
+                       else Brand.set(CreamTeal, Color(0xFF3E8E86), CreamTealDark)
         else -> Brand.set(EmeraldPrimaryBase, EmeraldLightBase, EmeraldDarkBase)
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalAppTheme provides spec) {
