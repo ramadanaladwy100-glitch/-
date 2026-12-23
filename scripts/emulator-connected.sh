@@ -197,6 +197,16 @@ adb shell dumpsys alarm > "$OUT/alarm-dump-after-reboot.txt" 2>/dev/null || true
 echo "-- tarteeli alarms after reboot: $(grep -c 'com.aistudio.tarteeli' "$OUT/alarm-dump-after-reboot.txt")" | tee -a "$OUT/alarm-after-reboot.txt"
 adb shell "run-as $PKG cat shared_prefs/tarteeli_alarm_api.xml" 2>/dev/null | tr -d '\r' | tee "$OUT/alarm-api-after-reboot.xml" || true
 
+echo "== phase 5d: real store screenshots at 1080x2160 =="
+adb shell wm size 1080x2160 | tee "$OUT/store-wm-size.txt"
+adb shell wm density 420 | tee "$OUT/store-wm-density.txt"
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb shell am instrument -w -e class com.example.StoreShotDeviceTest "$RUNNER" 2>&1 | tee "$OUT/instrument-store-shots.txt"
+adb logcat -d | grep -E "STORE-SHOT" | tail -12 | tr -d '\r' | tee "$OUT/store-shots-diag.txt" || true
+adb shell wm size reset >/dev/null 2>&1 || true
+adb shell wm density reset >/dev/null 2>&1 || true
+
 echo "== phase 4: install the dist review APK over the installed build =="
 DIST=$(ls app/build/outputs/apk/personal/dist/*.apk 2>/dev/null | head -1)
 if [ -n "${DIST:-}" ]; then
