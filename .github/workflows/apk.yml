@@ -152,8 +152,9 @@ jobs:
             else
               fails=$((fails+1))
               echo "run $i: FAIL"
-              grep -E "FAILED|AssertionError|expected:" "/tmp/alarm-$i.log" | head -20 || true
-              cp "/tmp/alarm-$i.log" "/tmp/alarm-fail-$i.log" || true
+              grep -E "FAILED|AssertionError|expected:|debug:" "/tmp/alarm-$i.log" | head -20 || true
+              mkdir -p "app/build/test-results/failed-runs/$i"
+              cp app/build/test-results/testPublicDebugUnitTest/*.xml "app/build/test-results/failed-runs/$i/" 2>/dev/null || true
             fi
           done
           echo "ALARM REPEAT: $((n - fails))/$n passed"
@@ -166,5 +167,6 @@ jobs:
             app/**/visual/*.png
             app/build/outputs/roborazzi/**/*.png
             app/build/test-results/testPublicDebugUnitTest/*.xml
+            app/build/test-results/failed-runs/**/*.xml
             app/build/test-results/testPersonalDebugUnitTest/*.xml
           retention-days: 1

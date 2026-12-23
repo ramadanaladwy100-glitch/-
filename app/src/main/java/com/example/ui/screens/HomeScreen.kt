@@ -194,18 +194,22 @@ fun HomeScreen(
                 onDismiss = { viewModel.dismissUpdate() }
             )
         }
-        item {
-            val status by viewModel.updateStatus.collectAsState()
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
-            ) {
-                TextButton(
-                    onClick = { viewModel.checkForUpdate(force = true) },
-                    modifier = Modifier.testTag("check_update_btn").height(if (compactLandscape) 30.dp else 48.dp)
-                ) { Text("تحقق من التحديث", fontSize = if (compactLandscape) 11.sp else 14.sp) }
-                if (status != null) Text(status!!, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("update_status"))
+        // في اللاندسكيب القصير بنشيل سطر «تحقق من التحديث» من الرئيسية: هو اللي كان
+        // بيدفع كارت المواقيت تحت شريط التابات. الزرار موجود زي ما هو في الوضع الرأسي.
+        if (!compactLandscape) {
+            item {
+                val status by viewModel.updateStatus.collectAsState()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+                ) {
+                    TextButton(
+                        onClick = { viewModel.checkForUpdate(force = true) },
+                        modifier = Modifier.testTag("check_update_btn")
+                    ) { Text("تحقق من التحديث", fontSize = 14.sp) }
+                    if (status != null) Text(status!!, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("update_status"))
+                }
             }
         }
         // 5 Prayer Times Card
