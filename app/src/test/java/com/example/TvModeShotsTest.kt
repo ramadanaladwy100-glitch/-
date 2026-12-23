@@ -59,8 +59,8 @@ class TvModeShotsTest {
                 TvModeScreen(state = playingState, onToggleControls = {})
             }
         }
-        composeTestRule.onNodeWithTag("tv_mode_screen"), useUnmergedTree = true).assertExists()
-        composeTestRule.onNodeWithTag("tv_ayah_text"), useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag("tv_mode_screen", useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag("tv_ayah_text", useUnmergedTree = true).assertExists()
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/tv-1-playing.png")
     }
 
@@ -75,9 +75,9 @@ class TvModeShotsTest {
                 )
             }
         }
-        composeTestRule.onNodeWithTag("tv_controls"), useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag("tv_controls", useUnmergedTree = true).assertExists()
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/tv-2-controls.png")
-        composeTestRule.onNodeWithTag("tv_play_pause"), useUnmergedTree = true).performClick()
+        composeTestRule.onNodeWithTag("tv_play_pause", useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
     }
 
@@ -96,7 +96,7 @@ class TvModeShotsTest {
                 )
             }
         }
-        composeTestRule.onNodeWithTag("tv_ayah_text"), useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag("tv_ayah_text", useUnmergedTree = true).assertExists()
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/tv-3-multi.png")
     }
 
@@ -127,7 +127,7 @@ class TvModeShotsTest {
                 )
             }
         }
-        composeTestRule.onNodeWithTag("tv_no_sync"), useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag("tv_no_sync", useUnmergedTree = true).assertExists()
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/tv-5-no-sync.png")
     }
 
@@ -155,7 +155,7 @@ class TvModeShotsTest {
                 )
             }
         }
-        composeTestRule.onNodeWithTag("tv_adhan_banner"), useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag("tv_adhan_banner", useUnmergedTree = true).assertExists()
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/tv-8-adhan-banner.png")
     }
 
@@ -172,7 +172,7 @@ class TvModeShotsTest {
                 )
             }
         }
-        composeTestRule.onNodeWithTag("tv_adhan_banner_text"), useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag("tv_adhan_banner_text", useUnmergedTree = true).assertExists()
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/tv-9-adhan-controls.png")
     }
 
