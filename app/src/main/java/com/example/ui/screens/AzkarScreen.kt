@@ -52,10 +52,17 @@ fun AzkarScreen(
         // Top Bar
         TopAppBar(
             title = {
-                Text(
-                    text = "الأذكار وحصن المسلم",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
+                Column {
+                    Text(
+                        text = "الأذكار وحصن المسلم",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                    )
+                    Text(
+                        text = "أذكار الصباح والمساء وأذكار اليوم",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             },
             actions = {
                 IconButton(onClick = { viewModel.openAsma() }) {
@@ -86,7 +93,7 @@ fun AzkarScreen(
                         val selected = activeCategoryIndex == index
                         Surface(
                             onClick = { viewModel.setActiveAzkarCategoryIndex(index) },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(18.dp),
                             color = if (selected) EmeraldPrimary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surface,
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
@@ -236,7 +243,7 @@ private fun AzkarCardItem(
     val isCompleted = item.currentCount >= item.targetCount
 
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isCompleted) EmeraldPrimary.copy(alpha = 0.06f) else MaterialTheme.colorScheme.surface
         ),

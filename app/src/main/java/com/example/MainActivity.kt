@@ -296,7 +296,14 @@ fun TarteeliMainApp(
                         AppNavTab.AZKAR -> com.example.data.theme.WallpaperScreen.AZKAR
                         else -> null
                     }
-                    if (wallpaperScreen != null) {
+                    // التصميم الفاتح الجديد: خلفية منت وزخرفة جامع بدل خلفية الصورة
+                    val creamTheme = com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CREAM
+                    if (creamTheme) {
+                        Box(Modifier.fillMaxSize()) {
+                            com.example.ui.screens.CreamBackdrop()
+                            tabContent()
+                        }
+                    } else if (wallpaperScreen != null) {
                         com.example.ui.components.WallpaperBox(wallpaperScreen) { tabContent() }
                     } else {
                         tabContent()
