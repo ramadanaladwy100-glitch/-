@@ -203,13 +203,24 @@ capture salawat-after-tap
 adb shell wm size reset >/dev/null 2>&1 || true
 adb shell wm density reset >/dev/null 2>&1 || true
 
-echo "== phase 5e: cream theme screens at 1080x1920 =="
-adb shell wm size 1080x2160 | tee "$OUT/cream-wm-size.txt"
-adb shell wm density 420 | tee "$OUT/cream-wm-density.txt"
+echo "== phase 5e: cream theme screens at 720x1600 (Itel A50 size) =="
+adb shell wm size 720x1600 | tee "$OUT/cream-wm-size.txt"
+adb shell wm density 280 | tee "$OUT/cream-wm-density.txt"
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
 adb shell am instrument -w -e class com.example.CreamScreensDeviceTest "$RUNNER" 2>&1 | tee "$OUT/instrument-cream-shots.txt"
 adb logcat -d | grep -E "CREAM-SHOT" | tail -12 | tr -d '\r' | tee "$OUT/cream-shots-diag.txt" || true
+
+echo "== phase 5e-2: the same home in landscape =="
+adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1 || true
+adb shell settings put system user_rotation 1 >/dev/null 2>&1 || true
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb shell am start -n "$PKG/com.example.MainActivity" >/dev/null 2>&1 || true
+sleep 7
+adb exec-out screencap -p > "$OUT/cream-home-landscape.png" 2>/dev/null || true
+adb shell settings put system user_rotation 0 >/dev/null 2>&1 || true
+adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1 || true
 adb shell wm size reset >/dev/null 2>&1 || true
 adb shell wm density reset >/dev/null 2>&1 || true
 
