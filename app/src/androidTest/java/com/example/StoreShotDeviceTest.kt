@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
@@ -76,38 +77,25 @@ class StoreShotDeviceTest {
             rule.onNodeWithTag("nav_tab_home").performClick()
             rule.waitForIdle()
             Thread.sleep(1500)
-            // بانر «أهلاً بك» و«شكل التطبيق» فوق: نـscroll لكارت مواقيت الصلاة عشان يبقى هو أول حاجة
-            try {
-                rule.onAllNodes(hasScrollAction()).onFirst()
-                    .performScrollToNode(hasText("الصلاة القادمة"))
-                rule.waitForIdle()
-                Thread.sleep(1200)
-            } catch (_: Throwable) {
+            // بانر «أهلاً بك» فوق: نزحلقه بره بحركة صغيرة عشان كارت المواقيت يبقى أول حاجة
+            rule.onRoot().performTouchInput {
+                swipe(start = center, end = center.copy(y = center.y - 430f), durationMillis = 400)
             }
+            rule.waitForIdle()
+            Thread.sleep(1200)
+        }
+        shot("store-01b-home") {
+            rule.onRoot().performTouchInput {
+                swipe(start = center, end = center.copy(y = center.y - 150f), durationMillis = 300)
+            }
+            rule.waitForIdle()
+            Thread.sleep(1000)
         }
         shot("store-02-adhan") {
             rule.onNodeWithTag("nav_tab_adhan").performClick()
             rule.waitForIdle()
             Thread.sleep(2000)
         }
-        // شاشة الإقامة/المؤذن بدل كارت تحذير البطارية
-        shot("store-02b-iqama") {
-            rule.onAllNodes(hasText("الإقامة") and hasClickAction()).onFirst().performClick()
-            rule.waitForIdle()
-            Thread.sleep(2000)
-        }
-        shot("store-02c-adhan-play") {
-            for (label in listOf("تشغيل", "استماع", "تجربة الصوت", "معاينة")) {
-                if (rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()) {
-                    rule.onAllNodesWithText(label).onFirst().performClick()
-                    rule.waitForIdle()
-                    Thread.sleep(3000)
-                    break
-                }
-            }
-        }
-        goBack()
-        goBack()
         shot("store-03-azkar") {
             rule.onNodeWithTag("nav_tab_azkar").performClick()
             rule.waitForIdle()
@@ -144,5 +132,16 @@ class StoreShotDeviceTest {
             openMoreTile("السبحة")
             Thread.sleep(1500)
         }
+        goBack()
+        // قايمة المؤذنين: آخر حاجة في التست عشان لو التطبيق خرج مش بتضيّع باقي اللقطات
+        shot("store-02b-iqama") {
+            rule.onNodeWithTag("nav_tab_adhan").performClick()
+            rule.waitForIdle()
+            Thread.sleep(1500)
+            rule.onAllNodes(hasText("الإقامة") and hasClickAction()).onFirst().performClick()
+            rule.waitForIdle()
+            Thread.sleep(2000)
+        }
     }
+}
 }
