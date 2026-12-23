@@ -6,8 +6,10 @@ import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.media.AudioManager
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -190,31 +192,31 @@ fun TvModeScreen(
 
             // الشريط السفلي: معلومات التلاوة
             TvFooter(state, palette)
+
+            // أدوات التحكم تحت الشريط السفلي — مش فوقه، عشان ما يحصلش تراكب
+            AnimatedVisibility(
+                visible = state.controlsVisible,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                TvControls(
+                    state = state,
+                    palette = palette,
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
+                    onPrevious = onPrevious,
+                    onExit = onExit,
+                    onVolume = onVolume,
+                    onFontScale = onFontScale,
+                    onMode = onMode,
+                    onBackground = onBackground,
+                    onNight = onNight,
+                    onClockToggle = onClockToggle,
+                    onDownloadSurah = onDownloadSurah
+                )
+            }
         }
 
-        // أدوات التحكم
-        AnimatedVisibility(
-            visible = state.controlsVisible,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter)
-        ) {
-            TvControls(
-                state = state,
-                palette = palette,
-                onPlayPause = onPlayPause,
-                onNext = onNext,
-                onPrevious = onPrevious,
-                onExit = onExit,
-                onVolume = onVolume,
-                onFontScale = onFontScale,
-                onMode = onMode,
-                onBackground = onBackground,
-                onNight = onNight,
-                onClockToggle = onClockToggle,
-                onDownloadSurah = onDownloadSurah
-            )
-        }
 
         if (state.playback.buffering) {
             Text(
@@ -316,15 +318,22 @@ private fun TvHeader(state: TvModeState, palette: TvPalette) {
                 Text(
                     text = state.clock,
                     color = palette.gold,
-                    fontSize = 26.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.testTag("tv_clock")
                 )
-                if (state.hijriDate.isNotEmpty()) {
-                    Text(text = state.hijriDate, color = palette.text.copy(alpha = 0.75f), fontSize = 11.sp)
-                }
-                if (state.gregorianDate.isNotEmpty()) {
-                    Text(text = state.gregorianDate, color = palette.text.copy(alpha = 0.5f), fontSize = 10.sp)
+                val dateLine = listOf(state.hijriDate, state.gregorianDate)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" • ")
+                if (dateLine.isNotEmpty()) {
+                    Text(
+                        text = dateLine,
+                        color = palette.text.copy(alpha = 0.7f),
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("tv_date_line")
+                    )
                 }
             }
         }
@@ -336,7 +345,7 @@ private fun TvFooter(state: TvModeState, palette: TvPalette) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 10.dp)
+            .padding(start = 30.dp, end = 30.dp, top = 10.dp, bottom = 8.dp)
             .testTag("tv_footer")
     ) {
         // خط تقدّم رقيق
@@ -364,17 +373,24 @@ private fun TvFooter(state: TvModeState, palette: TvPalette) {
             Text(
                 text = state.reciterName,
                 color = palette.text.copy(alpha = 0.9f),
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
             Text(
                 text = "الجزء ${arabicNumber(state.juz)} • الحزب ${arabicNumber(state.hizb)}",
                 color = palette.text.copy(alpha = 0.6f),
-                fontSize = 11.sp
+                fontSize = 11.sp,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 10.dp)
             )
             Text(
                 text = if (state.noSync) "بدون مزامنة" else cachedLabel(state),
                 color = if (state.noSync) Color(0xFFFFC9A3) else palette.gold.copy(alpha = 0.85f),
                 fontSize = 10.sp,
+                maxLines = 1,
+                textAlign = TextAlign.End,
                 modifier = Modifier.testTag("tv_cache_state")
             )
         }
