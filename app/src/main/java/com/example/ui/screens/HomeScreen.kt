@@ -66,8 +66,13 @@ fun HomeScreen(
 
     // التصميم الفاتح الجديد: خلفية منت + زخرفة جامع مرسومة، ورأس بعنوان كبير
     val cream = com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CREAM
-    // شاشة قصيرة (لاندسكيب): بنقصّر الهيدر والشرائح عشان كارت المواقيت يبان
-    val compactLandscape = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 360
+    // لاندسكيب: بنقصّر الهيدر والشرائح عشان كارت المواقيت يبان من غير تمرير.
+    // مش بنعتمد على رقم ارتفاع ثابت: موبايل 720×1600 بـ280dpi بيطلع 411dp في اللاندسكيب
+    // (أكبر من ٣٦٠)، فشرط «أقل من ٣٦٠» كان مش هيتفعّل على الجهاز ده خالص.
+    // الشرط بقى: العرض أكبر من الارتفاع (لاندسكيب) والارتفاع قصير — والوضع الرأسي ما بيتأثرش.
+    val compactLandscape = androidx.compose.ui.platform.LocalConfiguration.current.let {
+        it.screenWidthDp > it.screenHeightDp && it.screenHeightDp < 480
+    }
 
     LazyColumn(
         modifier = modifier
