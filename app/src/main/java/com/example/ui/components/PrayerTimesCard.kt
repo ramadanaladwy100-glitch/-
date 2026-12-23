@@ -56,10 +56,13 @@ fun PrayerTimesCard(
     }
     // التصميم الفاتح الجديد: كارت أبيض بحواف كبيرة وأخضر مزرق هادي
     if (com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CREAM) {
+        val storedCream = AlarmClock.get(ctx, AlarmClock.adhanKey(nextIdx))
+        val creamScheduled = storedCream != null && kotlin.math.abs(storedCream - nextAt) <= 120_000L
         PrayerTimesCardCream(
             prayerData = prayerData,
             nextName = "صلاة ${adhanOrder[nextIdx].nameArabic}",
             remaining = formatRemaining(nextAt - now),
+            alarmScheduled = creamScheduled,
             onOpenSettings = onOpenSettings,
             modifier = modifier
         )
@@ -354,19 +357,28 @@ private fun todayAt(hour24: Int, minute: Int, now: Long, tomorrow: Boolean): Lon
 
 /**
  * كارت مواقيت الصلاة بالتصميم الفاتح الجديد: كارت أبيض بحواف كبيرة، الصلاة القادمة
- * بخط كبير بلون التركواز، وخمس دوائر خطية لكل صلاة. نفس البيانات والعداد بالظبط.
+ * بخط كبير بلون التركواز، وست خانات (بالشروق) بدوائر خطية، وسطر حالة المنبه.
+ * نفس بيانات الكارت القديم بالظبط — وبيتصغّر تلقائيًا على الشاشات القصيرة (اللاندسكيب).
  */
 @Composable
 fun PrayerTimesCardCream(
     prayerData: PrayerTimesData,
     nextName: String,
     remaining: String,
+    alarmScheduled: Boolean,
     modifier: Modifier = Modifier,
     onOpenSettings: (() -> Unit)? = null
 ) {
     val teal = com.example.ui.theme.CreamTeal
     val softTeal = Color(0xFFE8F2F0)
-    val prayers = listOf(prayerData.fajr, prayerData.dhuhr, prayerData.asr, prayerData.maghrib, prayerData.isha)
+    val prayers = listOf(
+        prayerData.fajr,
+        prayerData.sunrise,
+        prayerData.dhuhr,
+        prayerData.asr,
+        prayerData.maghrib,
+        prayerData.isha
+    )
     val nextShort = nextName.removePrefix("صلاة ").trim()
 
     Surface(
@@ -377,117 +389,147 @@ fun PrayerTimesCardCream(
         color = Color.White,
         shadowElevation = 3.dp
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.LocationOn,
-                    contentDescription = "الموقع",
-                    tint = teal,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = prayerData.locationName,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF17201F),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                if (onOpenSettings != null) {
-                    Surface(shape = CircleShape, color = softTeal, modifier = Modifier.size(34.dp)) {
-                        IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("prayer_settings_icon_button")) {
-                            Icon(
-                                imageVector = Icons.Outlined.Tune,
-                                contentDescription = "إعدادات المواقيت",
-                                tint = teal,
-                                modifier = Modifier.size(17.dp)
-                            )
-                        }
-                    }
-                }
-            }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // على الشاشات القصيرة (لاندسكيب) بنصغّر كل حاجة بدل ما الكارت يتقطع
+            val compact = maxHeight < 360.dp
+            val circle = if (compact) 36.dp else 44.dp
+            val iconSize = if (compact) 17.dp else 20.dp
+            val nameSize = if (compact) 9.sp else 10.sp
+            val timeSize = if (compact) 10.sp else 11.sp
+            val nextSize = if (compact) 19.sp else 24.sp
+            val gap = if (compact) 8.dp else 14.dp
 
-            val dates = listOfNotNull(
-                prayerData.hijriDateFormatted.takeIf { it.isNotBlank() },
-                prayerData.gregorianDateFormatted.takeIf { it.isNotBlank() }
-            ).joinToString(" • ")
-            if (dates.isNotBlank()) {
-                Text(text = dates, fontSize = 11.sp, color = Color(0xFF6C7A78), modifier = Modifier.testTag("cream_prayer_dates"))
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(if (compact) 12.dp else 18.dp),
+                verticalArrangement = Arrangement.spacedBy(gap)
             ) {
-                Column {
-                    Text("الصلاة القادمة", fontSize = 11.sp, color = Color(0xFF6C7A78))
-                    Text(
-                        text = nextShort,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = teal,
-                        modifier = Modifier.testTag("cream_next_prayer")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Outlined.LocationOn,
+                        contentDescription = "الموقع",
+                        tint = teal,
+                        modifier = Modifier.size(if (compact) 15.dp else 18.dp)
                     )
+                    Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "بعد $remaining",
-                        fontSize = 12.sp,
-                        color = Color(0xFF6C7A78)
+                        text = prayerData.locationName,
+                        fontSize = if (compact) 13.sp else 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF17201F),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
-                }
-                Surface(shape = CircleShape, color = softTeal, modifier = Modifier.size(56.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Outlined.NotificationsActive,
-                            contentDescription = null,
-                            tint = teal,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                prayers.forEach { p ->
-                    val isNext = p.nameArabic == nextShort
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = if (isNext) teal else softTeal,
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
+                    if (onOpenSettings != null) {
+                        Surface(shape = CircleShape, color = softTeal, modifier = Modifier.size(if (compact) 28.dp else 34.dp)) {
+                            IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("prayer_settings_icon_button")) {
                                 Icon(
-                                    imageVector = creamPrayerIcon(p.nameArabic),
-                                    contentDescription = p.nameArabic,
-                                    tint = if (isNext) Color.White else teal,
-                                    modifier = Modifier.size(20.dp)
+                                    imageVector = Icons.Outlined.Tune,
+                                    contentDescription = "إعدادات المواقيت",
+                                    tint = teal,
+                                    modifier = Modifier.size(if (compact) 14.dp else 17.dp)
                                 )
                             }
                         }
+                    }
+                }
+
+                val dates = listOfNotNull(
+                    prayerData.hijriDateFormatted.takeIf { it.isNotBlank() },
+                    prayerData.gregorianDateFormatted.takeIf { it.isNotBlank() }
+                ).joinToString(" • ")
+                if (dates.isNotBlank()) {
+                    Text(
+                        text = dates,
+                        fontSize = if (compact) 10.sp else 11.sp,
+                        color = Color(0xFF6C7A78),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("cream_prayer_dates")
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text("الصلاة القادمة", fontSize = if (compact) 10.sp else 11.sp, color = Color(0xFF6C7A78))
                         Text(
-                            text = p.nameArabic,
-                            fontSize = 10.sp,
-                            color = if (isNext) teal else Color(0xFF6C7A78),
-                            fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal
+                            text = nextShort,
+                            fontSize = nextSize,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = teal,
+                            modifier = Modifier.testTag("cream_next_prayer")
                         )
                         Text(
-                            text = p.timeFormatted,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isNext) teal else Color(0xFF17201F)
+                            text = "بعد $remaining",
+                            fontSize = if (compact) 11.sp else 12.sp,
+                            color = Color(0xFF6C7A78)
                         )
+                        // طمأنة المستخدم إن المنبه متسجل (زي الكارت القديم)
+                        Text(
+                            text = if (alarmScheduled) "🔔 المنبه مجدول" else "🔕 مفيش منبه متسجل",
+                            fontSize = if (compact) 9.sp else 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (alarmScheduled) teal else Color(0xFFC0703A),
+                            modifier = Modifier.testTag("cream_alarm_state")
+                        )
+                    }
+                    if (!compact) {
+                        Surface(shape = CircleShape, color = softTeal, modifier = Modifier.size(56.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.NotificationsActive,
+                                    contentDescription = null,
+                                    tint = teal,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    prayers.forEach { p ->
+                        val isNext = p.nameArabic == nextShort
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 5.dp)
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isNext) teal else softTeal,
+                                modifier = Modifier.size(circle)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = creamPrayerIcon(p.nameArabic),
+                                        contentDescription = p.nameArabic,
+                                        tint = if (isNext) Color.White else teal,
+                                        modifier = Modifier.size(iconSize)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = p.nameArabic,
+                                fontSize = nameSize,
+                                color = if (isNext) teal else Color(0xFF6C7A78),
+                                fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = p.timeFormatted,
+                                fontSize = timeSize,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isNext) teal else Color(0xFF17201F),
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
@@ -498,8 +540,9 @@ fun PrayerTimesCardCream(
 /** أيقونة خطية لكل صلاة */
 private fun creamPrayerIcon(name: String): androidx.compose.ui.graphics.vector.ImageVector = when {
     name.contains("فجر") -> Icons.Outlined.NightsStay
+    name.contains("شروق") -> Icons.Outlined.WbSunny
     name.contains("ظهر") -> Icons.Outlined.LightMode
-    name.contains("عصر") -> Icons.Outlined.WbSunny
+    name.contains("عصر") -> Icons.Outlined.Brightness5
     name.contains("مغرب") -> Icons.Outlined.WbTwilight
     else -> Icons.Outlined.Bedtime
 }

@@ -125,6 +125,7 @@ class CreamDesignShotsTest {
             }
         }
         composeTestRule.onNodeWithTag("cream_next_prayer", useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag("cream_alarm_state", useUnmergedTree = true).assertExists()
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/cream-3-prayer-card.png")
     }
 }
