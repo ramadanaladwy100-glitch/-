@@ -86,7 +86,7 @@ fun HomeScreen(
             )
             .padding(horizontal = 16.dp)
             .testTag("home_screen"),
-        verticalArrangement = Arrangement.spacedBy(if (compactLandscape) 8.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compactLandscape) 4.dp else 16.dp),
         contentPadding = PaddingValues(top = if (compactLandscape) 4.dp else 12.dp, bottom = 90.dp)
     ) {
         item {

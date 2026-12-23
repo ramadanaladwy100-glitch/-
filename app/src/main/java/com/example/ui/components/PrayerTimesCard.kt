@@ -414,7 +414,7 @@ fun PrayerTimesCardCream(
             Column(
                 modifier = Modifier.fillMaxWidth().padding(
                     horizontal = if (compact) 12.dp else 18.dp,
-                    vertical = if (compact) 8.dp else 18.dp
+                    vertical = if (compact) 4.dp else 18.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(gap)
             ) {
@@ -482,7 +482,7 @@ fun PrayerTimesCardCream(
                         )
                         Text(
                             text = "بعد $remaining",
-                            fontSize = if (compact) 10.sp else 12.sp,
+                            fontSize = if (compact) 9.sp else 12.sp,
                             color = Color(0xFF6C7A78),
                             maxLines = 1,
                             softWrap = false
