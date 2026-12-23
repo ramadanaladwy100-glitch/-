@@ -30,6 +30,17 @@ class SalawatAnchorTest {
      * مرة متزامنة عشان نضمن إنه خلص.
      */
     private fun settleRearm() {
+        // الأول: استنى الثريد الخلفي بتاع rearmSoon يخلص (بنشوف الستاك بتاعه) — الاستقرار
+        // بالعدّ لوحده مش كفاية لأنه ممكن يكتب بعد ما نعدّ ٤ قراءات ثابتة.
+        val joinDeadline = System.currentTimeMillis() + 8_000L
+        while (System.currentTimeMillis() < joinDeadline) {
+            val busy = Thread.getAllStackTraces().entries.any { (t, stack) ->
+                t !== Thread.currentThread() && t.isAlive &&
+                    stack.any { it.className.contains("AlarmKeepAlive") }
+            }
+            if (!busy) break
+            Thread.sleep(25)
+        }
         com.example.data.notifications.AlarmKeepAlive.fullRearm(app)
         var last = SalawatPrefs.nextAt(app)
         var stable = 0

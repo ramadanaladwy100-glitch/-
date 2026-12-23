@@ -37,6 +37,25 @@ class AlarmReliabilityTest {
     private val app: Application get() = ApplicationProvider.getApplicationContext()
     private val alarm: AlarmManager get() = app.getSystemService(AlarmManager::class.java)
     private val key get() = AlarmClock.remKey(MoreStore.K_MORNING)
+    /**
+     * TarteeliApp.onCreate بينادي AlarmKeepAlive.rearmSoon اللي بيشغّل fullRearm على ثريد خلفي.
+     * fullRearm بينادي ReminderScheduler.rescheduleAll، واللي بيمسح الموعد (AlarmClock.clear)
+     * لو التذكير مقفول. فلو الثريد لسه شغال وقت ما التست بيحط موعد قديم، ممكن يمسحه من تحت إيده
+     * وساعتها سجل الفوات بيطلع فاضي والتست بيفشل من غير أي عيب في التطبيق.
+     * فبنستنى الثريد يخلص فعلًا (بنشوف الستاك بتاعه) قبل ما نبدأ نجهّز الحالة.
+     */
+    private fun awaitBackgroundRearm(timeoutMs: Long = 8_000) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val busy = Thread.getAllStackTraces().entries.any { (t, stack) ->
+                t !== Thread.currentThread() && t.isAlive &&
+                    stack.any { it.className.contains("AlarmKeepAlive") }
+            }
+            if (!busy) return
+            Thread.sleep(25)
+        }
+    }
+
     private fun operation(): PendingIntent = PendingIntent.getBroadcast(app, 919, Intent("test.tarteeli.ALARM").setPackage(app.packageName), PendingIntent.FLAG_IMMUTABLE)
 
     @Test fun overdue_replaced_once_and_reported_even_inside_grace() {
@@ -46,6 +65,7 @@ class AlarmReliabilityTest {
         // الأول عشان التست يقيس الفوات اللي هو سببه بس (وإلا بيتقال عليه «اتسجل مرتين»
         // وهو مالوش دخل). مسح للسجل مش تغيير في منطق التنبيهات.
         AlarmClock.clearLog(app)
+        awaitBackgroundRearm()
         val old = System.currentTimeMillis() - 30_000
         AlarmClock.set(app, key, old)
         assertEquals("الموعد القديم لازم يكون متسجل قبل إعادة الجدولة", old, AlarmClock.get(app, key))
@@ -99,6 +119,7 @@ class AlarmReliabilityTest {
 
     @Test fun late_receiver_does_not_play_outdated_alarm() {
         AlarmClock.clearLog(app) // نفس السبب: سجل مشترك بين التستات
+        awaitBackgroundRearm()
         val old = System.currentTimeMillis() - 600_000
         AlarmClock.set(app, key, old)
         assertFalse(AlarmClock.acceptFire(app, key))
