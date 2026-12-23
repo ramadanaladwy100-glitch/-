@@ -152,7 +152,9 @@ jobs:
             else
               fails=$((fails+1))
               echo "run $i: FAIL"
-              grep -E "FAILED|AssertionError|expected:|debug:" "/tmp/alarm-$i.log" | head -20 || true
+              grep -aE "FAILED|AssertionError|expected:|debug:|^e: |error:" "/tmp/alarm-$i.log" | head -20 || true
+              echo "----- tail of run $i -----"
+              tail -40 "/tmp/alarm-$i.log" | sed -e 's/\x1b\[[0-9;]*m//g' || true
               mkdir -p "app/build/test-results/failed-runs/$i"
               cp app/build/test-results/testPublicDebugUnitTest/*.xml "app/build/test-results/failed-runs/$i/" 2>/dev/null || true
             fi
