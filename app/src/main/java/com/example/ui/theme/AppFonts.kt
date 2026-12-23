@@ -20,6 +20,13 @@ data class AppFont(
 
 val AppFontList: List<AppFont> = listOf(
     AppFont("system", "خط النظام (الافتراضي)", null, true, "خط النظام في الموبايل"),
+    AppFont(
+        "kfgqpc",
+        "مجمع الملك فهد — حفص عثماني",
+        FontFamily(Font(R.font.kfgqpc_hafs)),
+        true,
+        "مجمع الملك فهد لطباعة المصحف الشريف — مسموح بالاستخدام والتوزيع مجانًا"
+    ),
     AppFont("amiri", "أميري — نسخ كلاسيكي", FontFamily(Font(R.font.amiri)), true),
     AppFont("scheherazade", "شهرزاد — قريب من مصحف المدينة", FontFamily(Font(R.font.scheherazade_new)), true),
     AppFont("noto_naskh", "نوتو نسخ — واضح للقراءة الطويلة", FontFamily(Font(R.font.noto_naskh)), true),
@@ -32,3 +39,6 @@ fun fontById(id: String?): AppFont = AppFontList.firstOrNull { it.id == id } ?: 
 
 /** خط نص المصحف، بيتغيّر من شاشة الخطوط */
 val LocalQuranFont = compositionLocalOf<FontFamily> { FontFamily.Serif }
+
+/** خط مصحف مجمع الملك فهد (حفص عثماني) — بيستخدمه وضع التلفزيون لعرض الآيات */
+val KfgqpcHafsFont = FontFamily(Font(R.font.kfgqpc_hafs))

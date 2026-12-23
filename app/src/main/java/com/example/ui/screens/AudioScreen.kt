@@ -244,6 +244,42 @@ fun AudioScreen(
                                 }
                             }
                         }
+
+                        // زر وضع التلفزيون: شاشة عرض قرآنية كاملة للآيات مع التلاوة
+                        if (!playbackState.isLiveRadio) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color.White.copy(alpha = 0.14f))
+                                    .border(1.dp, GoldAccent.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        viewModel.openTvMode(
+                                            surah = playbackState.surahNumber ?: 1,
+                                            ayah = 1,
+                                            reciterId = playbackState.reciterId
+                                        )
+                                    }
+                                    .padding(vertical = 10.dp)
+                                    .testTag("open_tv_mode"),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Tv,
+                                    contentDescription = null,
+                                    tint = GoldLight,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "وضع التلفزيون",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                            }
+                        }
                     }
                 }
             }

@@ -123,6 +123,10 @@ fun TarteeliMainApp(
     val playbackState by viewModel.playbackState.collectAsState()
     val isPrayerSettingsOpen by viewModel.isPrayerSettingsOpen.collectAsState()
     val isQiblaOpen by viewModel.isQiblaOpen.collectAsState()
+    val isTvModeOpen by viewModel.isTvModeOpen.collectAsState()
+    val tvSurah by viewModel.tvSurah.collectAsState()
+    val tvAyah by viewModel.tvAyah.collectAsState()
+    val tvReciterId by viewModel.tvReciterId.collectAsState()
     val isAsmaOpen by viewModel.isAsmaOpen.collectAsState()
     val prayerSettings by viewModel.prayerSettings.collectAsState()
     val prayerData by viewModel.prayerTimes.collectAsState()
@@ -169,11 +173,19 @@ fun TarteeliMainApp(
         } catch (_: Exception) {}
     }
 
-    BackHandler(enabled = isPrayerSettingsOpen || isQiblaOpen || isAsmaOpen || currentTab != AppNavTab.HOME) {
+    BackHandler(enabled = isTvModeOpen || isPrayerSettingsOpen || isQiblaOpen || isAsmaOpen || currentTab != AppNavTab.HOME) {
         viewModel.goBackInApp()
     }
 
-    if (isPrayerSettingsOpen) {
+    if (isTvModeOpen) {
+        com.example.ui.screens.TvModeHost(
+            viewModel = viewModel,
+            surahNumber = tvSurah,
+            startAyah = tvAyah,
+            reciterId = tvReciterId,
+            onExit = { viewModel.closeTvMode() }
+        )
+    } else if (isPrayerSettingsOpen) {
         PrayerSettingsScreen(
             viewModel = viewModel,
             onNavigateBack = { viewModel.closePrayerSettings() }
