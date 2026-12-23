@@ -85,6 +85,15 @@ jobs:
           TASK="assemble$(echo ${ED:0:1} | tr '[:lower:]' '[:upper:]')${ED:1}Dist"
           echo "Building :app:$TASK"
           gradle :app:$TASK --no-daemon --no-configuration-cache
+      - name: Guard - USE_EXACT_ALARM must be in every build
+        run: |
+          set -euo pipefail
+          f=$(find app/build/intermediates -path '*merged_manifest*' -name AndroidManifest.xml -print -quit)
+          echo "merged manifest: $f"
+          test -n "$f"
+          grep -q 'android.permission.USE_EXACT_ALARM' "$f" || { echo '::error::USE_EXACT_ALARM missing from the merged manifest - the alarm fix would be lost'; exit 1; }
+          grep -q 'android.permission.SCHEDULE_EXACT_ALARM' "$f" || { echo '::error::SCHEDULE_EXACT_ALARM missing from the merged manifest'; exit 1; }
+          echo 'alarm permissions present'
       - name: Encrypt the personal APK before artifact upload
         if: ${{ inputs.edition == 'personal' }}
         env:
