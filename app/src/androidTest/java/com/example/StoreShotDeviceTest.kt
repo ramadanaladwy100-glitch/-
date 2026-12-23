@@ -76,12 +76,38 @@ class StoreShotDeviceTest {
             rule.onNodeWithTag("nav_tab_home").performClick()
             rule.waitForIdle()
             Thread.sleep(1500)
+            // بانر «أهلاً بك» و«شكل التطبيق» فوق: نـscroll لكارت مواقيت الصلاة عشان يبقى هو أول حاجة
+            try {
+                rule.onAllNodes(hasScrollAction()).onFirst()
+                    .performScrollToNode(hasText("الصلاة القادمة"))
+                rule.waitForIdle()
+                Thread.sleep(1200)
+            } catch (_: Throwable) {
+            }
         }
         shot("store-02-adhan") {
             rule.onNodeWithTag("nav_tab_adhan").performClick()
             rule.waitForIdle()
             Thread.sleep(2000)
         }
+        // شاشة الإقامة/المؤذن بدل كارت تحذير البطارية
+        shot("store-02b-iqama") {
+            rule.onAllNodes(hasText("الإقامة") and hasClickAction()).onFirst().performClick()
+            rule.waitForIdle()
+            Thread.sleep(2000)
+        }
+        shot("store-02c-adhan-play") {
+            for (label in listOf("تشغيل", "استماع", "تجربة الصوت", "معاينة")) {
+                if (rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()) {
+                    rule.onAllNodesWithText(label).onFirst().performClick()
+                    rule.waitForIdle()
+                    Thread.sleep(3000)
+                    break
+                }
+            }
+        }
+        goBack()
+        goBack()
         shot("store-03-azkar") {
             rule.onNodeWithTag("nav_tab_azkar").performClick()
             rule.waitForIdle()
