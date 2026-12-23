@@ -1,6 +1,7 @@
 package com.example
 
 import android.graphics.Bitmap
+import android.view.KeyEvent
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
@@ -35,6 +36,16 @@ class StoreShotDeviceTest {
         val dir = InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null) ?: return
         FileOutputStream(File(dir, name)).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         println("STORE-SHOT: $name ${bmp.width}x${bmp.height}")
+    }
+
+    /** رجوع للنافذة الرئيسية بين الشاشات: شاشة القبلة نافذة كاملة بتقفل الطريق على اللي بعدها */
+    private fun goBack() {
+        try {
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            rule.waitForIdle()
+            Thread.sleep(800)
+        } catch (_: Throwable) {
+        }
     }
 
     private fun shot(name: String, block: () -> Unit) {
@@ -80,14 +91,22 @@ class StoreShotDeviceTest {
             openMoreTile("القبلة")
             Thread.sleep(1500)
         }
+        goBack()
+        goBack()
         shot("store-05-khatma") {
             openMoreTile("الورد والختمة")
             Thread.sleep(1500)
         }
+        goBack()
         shot("store-06-mushaf") {
             rule.onNodeWithTag("nav_tab_quran").performClick()
             rule.waitForIdle()
             Thread.sleep(2500)
+        }
+        goBack()
+        shot("store-07-tasbih") {
+            openMoreTile("السبحة")
+            Thread.sleep(1500)
         }
     }
 }
