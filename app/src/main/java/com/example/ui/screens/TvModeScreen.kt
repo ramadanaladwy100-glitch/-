@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -109,7 +110,9 @@ data class TvModeState(
     val maxVolume: Int = 15,
     /** مفيش ملفات آية-آية للقارئ ده */
     val noSync: Boolean = false,
-    val controlsVisible: Boolean = true
+    val controlsVisible: Boolean = true,
+    /** عنوان بانر الأذان لما يدخل وقت الصلاة، مثال: «أذان العصر» */
+    val adhanTitle: String? = null
 )
 
 /**
@@ -131,7 +134,8 @@ fun TvModeScreen(
     onBackground: () -> Unit = {},
     onNight: () -> Unit = {},
     onClockToggle: () -> Unit = {},
-    onDownloadSurah: () -> Unit = {}
+    onDownloadSurah: () -> Unit = {},
+    onDismissAdhan: () -> Unit = {}
 ) {
     val palette = tvPalette(state.settings.background, state.settings.night)
     Box(
@@ -151,6 +155,19 @@ fun TvModeScreen(
         Column(Modifier.fillMaxSize()) {
             // الشريط العلوي: السورة + الساعة + التاريخ
             TvHeader(state, palette)
+
+            // بانر الأذان: بيظهر من وقت الصلاة ويفضل لحد ما الأذان يخلص (فوق الآية، مش فوقها)
+            AnimatedVisibility(
+                visible = state.adhanTitle != null,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                TvAdhanBanner(
+                    title = state.adhanTitle.orEmpty(),
+                    palette = palette,
+                    onDismiss = onDismissAdhan
+                )
+            }
 
             // وسط الشاشة: الآية جوه إطار قرآني زخرفي
             Box(
@@ -219,6 +236,54 @@ fun TvModeScreen(
                     .padding(bottom = 130.dp)
             )
         }
+    }
+}
+
+// ---------------------------------------------------------------- بانر الأذان
+
+@Composable
+private fun TvAdhanBanner(title: String, palette: TvPalette, onDismiss: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(
+                        palette.gold.copy(alpha = 0.92f),
+                        palette.gold.copy(alpha = 0.62f),
+                        palette.gold.copy(alpha = 0.92f)
+                    )
+                )
+            )
+            .border(1.dp, palette.text.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+            .clickable { onDismiss() }
+            .padding(horizontal = 18.dp, vertical = 10.dp)
+            .testTag("tv_adhan_banner"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Campaign,
+            contentDescription = null,
+            tint = Color(0xFF20160A),
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = title,
+            color = Color(0xFF20160A),
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.testTag("tv_adhan_banner_text")
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = "اضغط للإخفاء",
+            color = Color(0xFF20160A).copy(alpha = 0.6f),
+            fontSize = 10.sp
+        )
     }
 }
 
