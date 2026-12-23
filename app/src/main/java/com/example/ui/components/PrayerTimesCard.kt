@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -390,8 +391,13 @@ fun PrayerTimesCardCream(
         shadowElevation = 3.dp
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // على الشاشات القصيرة (لاندسكيب) بنصغّر كل حاجة بدل ما الكارت يتقطع
-            val compact = maxHeight < 360.dp
+            // على الشاشات القصيرة (لاندسكيب) بنصغّر كل حاجة بدل ما الكارت يتقطع.
+            // جوه LazyColumn ارتفاع الكارت المتاح = ما لا نهاية، فشرط maxHeight لوحده
+            // ما بيتفعّلش على الموبايل أبدًا. فبناخد اللاندسكيب من إعدادات الشاشة كمان:
+            // موبايل 720×1600 بـ280dpi = 411dp في اللاندسكيب.
+            val cfg = LocalConfiguration.current
+            val landscapeShort = cfg.screenWidthDp > cfg.screenHeightDp && cfg.screenHeightDp < 480
+            val compact = maxHeight < 360.dp || landscapeShort
             // على العرض الضيق (موبايل صغير) بنصغّر خط الوقت عشان «ص/م» ما ينزلوش سطر
             val narrow = maxWidth < 400.dp
             val circle = if (compact) 32.dp else 44.dp
