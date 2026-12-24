@@ -3,8 +3,12 @@ package com.example.data.tv
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.os.Build
+import com.example.data.audio.OfflineAyahTimings
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -54,6 +58,19 @@ class TvAyahPlayer(
     private var surah: Int = 1
     private var ayahCount: Int = 0
 
+    // مسار السورة المحمّلة: ملف واحد كامل + أوقات الآيات المسجّلة (من غير أي إنترنت)
+    private var localStarts: IntArray? = null
+    private var tickerJob: Job? = null
+
+    /** آخر فهرس آية بدأ عند الوقت ده (أو -1 لو لسه قبل أول آية) */
+    internal fun indexAt(starts: IntArray, positionMs: Int): Int {
+        var found = -1
+        for (i in starts.indices) {
+            if (starts[i] <= positionMs) found = i else break
+        }
+        return found
+    }
+
     /** بيبدأ سورة من آية معيّنة. لو القارئ مش مدعوم، الحالة بتبقى unsupported. */
     fun start(folder: String, surah: Int, ayahCount: Int, fromIndex: Int) {
         stop()
@@ -69,6 +86,118 @@ class TvAyahPlayer(
             totalAyahs = ayahCount
         )
         playIndex(index)
+    }
+
+    /**
+     * يشغّل سورة محمّلة **كاملة** من الملف المحلي ويمشي بالآية على أوقات الآيات المسجّلة
+     * (نفس جدول khatma-ayah-starts.bin اللي المصحف بيستخدمه). مفيش أي إنترنت في المسار ده.
+     * لو الأوقات مش مطابقة للملف (حجم البايت أو المدة)، بينادي [onFallback] عشان الهوست
+     * يرجع لملفات الآيات بدل ما الآية تزحّط.
+     */
+    fun startLocal(
+        file: File,
+        timings: OfflineAyahTimings,
+        reciterId: String,
+        surah: Int,
+        ayahCount: Int,
+        fromIndex: Int,
+        onFallback: () -> Unit
+    ) {
+        stop()
+        this.folder = ""
+        this.surah = surah
+        this.ayahCount = ayahCount
+        val index = fromIndex.coerceIn(0, (ayahCount - 1).coerceAtLeast(0))
+        val gen = ++generation
+        _state.value = TvPlayback(
+            index = index,
+            playing = true,
+            buffering = true,
+            cachedAyahs = ayahCount,
+            totalAyahs = ayahCount
+        )
+        val mp = MediaPlayer()
+        mediaPlayer = mp
+        try {
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .build()
+            )
+            mp.setDataSource(file.absolutePath)
+            mp.setOnPreparedListener { player ->
+                if (gen != generation) return@setOnPreparedListener
+                val duration = runCatching { player.duration }.getOrDefault(0)
+                // حماية المطابقة: نفس حجم الملف بالبايت وفرق المدة أقل من ١.٨ ثانية
+                val starts = IntArray(ayahCount) { i ->
+                    timings.startMs(reciterId, surah, i + 1, file.length(), duration) ?: -1
+                }
+                if (duration <= 0 || starts.any { it < 0 }) {
+                    releasePlayer()
+                    _state.value = _state.value.copy(playing = false, buffering = false)
+                    onFallback()
+                    return@setOnPreparedListener
+                }
+                localStarts = starts
+                seekAndStart(player, starts[index])
+                _state.value = _state.value.copy(playing = true, buffering = false, error = null)
+                startTicker(gen)
+            }
+            mp.setOnCompletionListener {
+                if (gen != generation) return@setOnCompletionListener
+                _state.value = _state.value.copy(playing = false, buffering = false)
+            }
+            mp.setOnErrorListener { _, _, _ ->
+                if (gen == generation) {
+                    releasePlayer()
+                    _state.value = _state.value.copy(playing = false, buffering = false)
+                    onFallback()
+                }
+                true
+            }
+            mp.prepareAsync()
+        } catch (e: Exception) {
+            if (gen == generation) {
+                releasePlayer()
+                _state.value = _state.value.copy(playing = false, buffering = false)
+                onFallback()
+            }
+        }
+    }
+
+    private fun seekAndStart(player: MediaPlayer, ms: Int) {
+        try {
+            if (Build.VERSION.SDK_INT >= 26) player.seekTo(ms.toLong(), MediaPlayer.SEEK_CLOSEST)
+            else player.seekTo(ms)
+            player.start()
+        } catch (_: RuntimeException) { }
+    }
+
+    /** بيتابع مكان التشغيل ويحدّث الآية اللي على الشاشة على حسب وقت بدايتها */
+    private fun startTicker(gen: Int) {
+        tickerJob?.cancel()
+        tickerJob = scope.launch {
+            while (isActive) {
+                val mp = mediaPlayer ?: break
+                val starts = localStarts ?: break
+                if (gen != generation) break
+                val pos = runCatching { mp.currentPosition }.getOrDefault(0)
+                val idx = indexAt(starts, pos)
+                if (idx >= 0 && idx != _state.value.index) {
+                    _state.value = _state.value.copy(index = idx)
+                }
+                delay(150)
+            }
+        }
+    }
+
+    private fun seekToLocal(index: Int) {
+        val starts = localStarts ?: return
+        val mp = mediaPlayer ?: return
+        val target = index.coerceIn(0, starts.size - 1)
+        _state.value = _state.value.copy(index = target, playing = true, error = null)
+        seekAndStart(mp, starts[target])
     }
 
     fun pause() {
@@ -97,27 +226,31 @@ class TvAyahPlayer(
     fun next() {
         if (ayahCount <= 0) return
         val target = (_state.value.index + 1).coerceAtMost(ayahCount - 1)
-        playIndex(target)
+        if (localStarts != null) seekToLocal(target) else playIndex(target)
     }
 
     /** الآية اللي قبلها */
     fun previous() {
         if (ayahCount <= 0) return
         val target = (_state.value.index - 1).coerceAtLeast(0)
-        playIndex(target)
+        if (localStarts != null) seekToLocal(target) else playIndex(target)
     }
 
     fun seekToIndex(index: Int) {
         if (ayahCount <= 0) return
-        playIndex(index.coerceIn(0, ayahCount - 1))
+        val target = index.coerceIn(0, ayahCount - 1)
+        if (localStarts != null) seekToLocal(target) else playIndex(target)
     }
 
     fun stop() {
         generation++
         loadJob?.cancel()
         prefetchJob?.cancel()
+        tickerJob?.cancel()
         loadJob = null
         prefetchJob = null
+        tickerJob = null
+        localStarts = null
         releasePlayer()
         _state.value = _state.value.copy(playing = false, buffering = false)
     }

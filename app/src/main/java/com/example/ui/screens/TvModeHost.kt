@@ -149,7 +149,29 @@ fun TvModeHost(
 
     // تشغيل الآيات (أو إعلان إن القارئ مش مدعوم)
     LaunchedEffect(surah.number, reciter.id) {
-        if (supported) player.start(folder!!, surah.number, total, index) else player.stop()
+        // الأولوية للسورة المحمّلة على الجهاز: ملف واحد كامل + أوقات الآيات = تشغيل أوفلاين
+        // من غير أي إنترنت. لو الملف مش موجود أو الأوقات مش مطابقة، بنرجع لملفات الآية-آية.
+        val downloads = com.example.data.download.SurahDownloadManager.get(context)
+        val timings = com.example.data.audio.OfflineAyahTimings.get(context)
+        val localFile = if (supported && downloads.isDownloaded(reciter.id, surah.number))
+            downloads.localFile(reciter.id, surah.number) else null
+        if (localFile != null && timings.hasReciter(reciter.id)) {
+            player.startLocal(
+                file = localFile,
+                timings = timings,
+                reciterId = reciter.id,
+                surah = surah.number,
+                ayahCount = total,
+                fromIndex = index
+            ) {
+                // الأوقات مش مطابقة للملف المحمّل: منسيبش الشاشة فاضية، نرجع لملفات الآيات
+                if (supported) player.start(folder!!, surah.number, total, index) else player.stop()
+            }
+        } else if (supported) {
+            player.start(folder!!, surah.number, total, index)
+        } else {
+            player.stop()
+        }
     }
 
     // الشاشة تفضل صاحية طول ما الوضع مفتوح، وترجع طبيعية أول ما يخرج
