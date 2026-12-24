@@ -31,6 +31,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -108,6 +110,8 @@ data class TvModeState(
     val gregorianDate: String = "",
     val juz: Int = 1,
     val hizb: Int = 1,
+    /** رقم صفحة المصحف (مصحف المدينة ٦٠٤ صفحة) — صفر يعني مش معروف فنخبّي الخانة */
+    val page: Int = 0,
     val volume: Int = 8,
     val maxVolume: Int = 15,
     /** مفيش ملفات آية-آية للقارئ ده */
@@ -293,46 +297,51 @@ private fun TvAdhanBanner(title: String, palette: TvPalette, onDismiss: () -> Un
 
 @Composable
 private fun TvHeader(state: TvModeState, palette: TvPalette) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .padding(horizontal = 22.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column {
-            Text(
-                text = "سورة ${state.surahName}",
-                color = palette.gold,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "الآية ${arabicNumber(state.ayahNumber)} من ${arabicNumber(state.totalAyahs)}",
-                color = palette.text.copy(alpha = 0.75f),
-                fontSize = 11.sp
-            )
+        // فوق يمين: شارة «وضع التلفزيون» — فوق شمال: لوجو ترتيلي
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TvLiveBadge(palette)
+            TvLogo(palette)
         }
+
+        // شريط وسط: تاريخ ميلادي + ساعة + هجري في إطار ذهبي مدبب
         if (state.settings.showClock) {
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = state.clock,
-                    color = palette.gold,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.testTag("tv_clock")
-                )
-                val dateLine = listOf(state.hijriDate, state.gregorianDate)
-                    .filter { it.isNotBlank() }
-                    .joinToString(" • ")
-                if (dateLine.isNotEmpty()) {
+            TvGoldBar(palette, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     Text(
-                        text = dateLine,
-                        color = palette.text.copy(alpha = 0.7f),
-                        fontSize = 10.sp,
+                        text = state.gregorianDate,
+                        color = palette.text,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.testTag("tv_date_line")
+                    )
+                    Text(
+                        text = state.clock,
+                        color = palette.gold,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.testTag("tv_clock")
+                    )
+                    Text(
+                        text = state.hijriDate,
+                        color = palette.text,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
                     )
                 }
             }
@@ -340,58 +349,157 @@ private fun TvHeader(state: TvModeState, palette: TvPalette) {
     }
 }
 
+/** شارة الحالة فوق يمين بنفس إطار القالب الذهبي */
+@Composable
+private fun TvLiveBadge(palette: TvPalette) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = Color(0xCC081A2E),
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, palette.gold),
+        modifier = Modifier.testTag("tv_badge")
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Tv,
+                contentDescription = null,
+                tint = palette.gold,
+                modifier = Modifier.size(16.dp)
+            )
+            Text("وضع التلفزيون", color = palette.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** اللوجو فوق شمال: «ترتيلي» وتحته الشعار */
+@Composable
+private fun TvLogo(palette: TvPalette) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = "ترتيلي",
+            color = palette.gold,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        Text(
+            text = "مع القرآن.. حياة أجمل",
+            color = palette.text.copy(alpha = 0.9f),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+/** إطار ذهبي مدبب زي القالب */
+@Composable
+private fun TvGoldBar(palette: TvPalette, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xCC081A2E))
+            .border(1.5.dp, palette.gold, RoundedCornerShape(8.dp))
+    ) { content() }
+}
+
 @Composable
 private fun TvFooter(state: TvModeState, palette: TvPalette) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 30.dp, end = 30.dp, top = 10.dp, bottom = 8.dp)
+            .padding(start = 22.dp, end = 22.dp, top = 8.dp, bottom = 6.dp)
             .testTag("tv_footer")
     ) {
-        // خط تقدّم رقيق
+        // شريط سفلي: القارئ (يمين) + السورة في إطار ذهبي وسط + الجزء والصفحة (شمال)
+        TvGoldBar(palette, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Mic,
+                        contentDescription = null,
+                        tint = palette.gold,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("القارئ", color = palette.gold.copy(alpha = 0.8f), fontSize = 10.sp)
+                        Text(
+                            text = state.reciterName,
+                            color = palette.text,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+                // السورة في إطار ذهبي وسط
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .border(1.5.dp, palette.gold, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "سورة ${state.surahName}",
+                        color = palette.gold,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        modifier = Modifier.testTag("tv_surah_name")
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("الجزء", color = palette.gold.copy(alpha = 0.8f), fontSize = 10.sp)
+                        Text(
+                            text = arabicNumber(state.juz),
+                            color = palette.text,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    // رقم الصفحة بس لما يكون معروف: رقم غلط أسوأ من مفيش رقم
+                    if (state.page > 0) {
+                        Spacer(Modifier.width(14.dp))
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("الصفحة", color = palette.gold.copy(alpha = 0.8f), fontSize = 10.sp)
+                            Text(
+                                text = arabicNumber(state.page),
+                                color = palette.text,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.testTag("tv_page")
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        // شريط التقدم رفيع تحت خالص بلمعة ذهبية
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(2.dp)
+                .height(4.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(palette.gold.copy(alpha = 0.2f))
+                .background(palette.gold.copy(alpha = 0.18f))
         ) {
             val fraction = if (state.totalAyahs > 0) (state.ayahNumber.toFloat() / state.totalAyahs).coerceIn(0f, 1f) else 0f
             Box(
                 modifier = Modifier
                     .fillMaxWidth(fraction)
-                    .height(2.dp)
-                    .background(palette.gold)
-            )
-        }
-        Spacer(Modifier.height(6.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = state.reciterName,
-                color = palette.text.copy(alpha = 0.9f),
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = "الجزء ${arabicNumber(state.juz)} • الحزب ${arabicNumber(state.hizb)}",
-                color = palette.text.copy(alpha = 0.6f),
-                fontSize = 11.sp,
-                maxLines = 1,
-                modifier = Modifier.padding(horizontal = 10.dp)
-            )
-            Text(
-                text = if (state.noSync) "بدون مزامنة" else cachedLabel(state),
-                color = if (state.noSync) Color(0xFFFFC9A3) else palette.gold.copy(alpha = 0.85f),
-                fontSize = 10.sp,
-                maxLines = 1,
-                textAlign = TextAlign.End,
-                modifier = Modifier.testTag("tv_cache_state")
+                    .height(4.dp)
+                    .background(
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            listOf(palette.gold.copy(alpha = 0.65f), palette.gold, Color.White.copy(alpha = 0.9f))
+                        )
+                    )
             )
         }
     }

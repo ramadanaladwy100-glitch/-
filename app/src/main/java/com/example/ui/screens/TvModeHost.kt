@@ -236,8 +236,10 @@ fun TvModeHost(
         "${com.example.ui.screens.arabicNumber(h.day)} ${HijriUtils.MONTHS_AR.getOrElse(h.month) { "" }} ${com.example.ui.screens.arabicNumber(h.year)} هـ"
     }
     val gregorian = remember(now) {
-        val f = SimpleDateFormat("d MMMM yyyy", Locale("ar"))
-        f.format(now) + " م"
+        // نفس صيغة القالب: 2026-12-23 فوق، واليوم تحته
+        val d = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now)
+        val wd = SimpleDateFormat("EEEE", Locale("ar")).format(now)
+        "$d\n$wd"
     }
 
     // الصوت
@@ -276,6 +278,7 @@ fun TvModeHost(
             gregorianDate = gregorian,
             juz = ayahs.getOrNull(index)?.juz ?: surah.juz,
             hizb = ayahs.getOrNull(index)?.hizb ?: 1,
+            page = ayahs.getOrNull(index)?.page ?: 0,
             volume = volume,
             maxVolume = maxVolume,
             noSync = !supported,
