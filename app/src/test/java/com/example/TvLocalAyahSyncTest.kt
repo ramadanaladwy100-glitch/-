@@ -4,8 +4,12 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.audio.OfflineAyahTimings
 import com.example.data.quran.QuranDataProvider
+import com.example.data.tv.TvAdvance
+import com.example.data.tv.tvAdvanceDecision
 import com.example.data.tv.tvAyahIndexAt
+import com.example.data.tv.tvSurahFinished
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -73,5 +77,34 @@ class TvLocalAyahSyncTest {
         assertNull(timings.startMs("minshawi_murattal", 1, 1, fileBytes.toLong(), durationMs + 5_000))
         // والملف المطابق بالظبط بيشتغل
         assertTrue(timings.startMs("minshawi_murattal", 1, 1, fileBytes.toLong(), durationMs)!! >= 0)
+    }
+
+    @Test fun the_last_ayah_hands_over_to_the_next_downloaded_surah() {
+        // الانتقال بيتقرر عند آخر آية بس (مش أي آية في النص)
+        assertTrue(tvSurahFinished(index = 6, ayahCount = 7))
+        assertFalse(tvSurahFinished(index = 5, ayahCount = 7))
+        assertFalse(tvSurahFinished(index = 0, ayahCount = 0))
+
+        // السورة اللي بعدها محمّلة → نكمّل عليها
+        assertEquals(TvAdvance.Next(19), tvAdvanceDecision(18) { it == 19 })
+        // مش محمّلة → وقفة برسالة، مش تنزيل تلقائي ومش تعدية للي بعدها
+        assertEquals(TvAdvance.NotDownloaded(19), tvAdvanceDecision(18) { false })
+        // آخر سورة في المصحف → وقوف هادي
+        assertEquals(TvAdvance.End, tvAdvanceDecision(114) { true })
+    }
+
+    @Test fun the_end_of_the_downloaded_file_lands_on_the_last_ayah_and_hands_over() {
+        val timings = OfflineAyahTimings.get(app)
+        val (durationMs, fileBytes) = requireNotNull(timings.recordingInfo("minshawi_murattal", 18))
+        val count = QuranDataProvider.surahList.first { it.number == 18 }.versesCount
+        val starts = IntArray(count) { i ->
+            timings.startMs("minshawi_murattal", 18, i + 1, fileBytes.toLong(), durationMs) ?: -1
+        }
+        // آخر لحظة في الملف = آخر آية، وهي اللي بتفتح باب الانتقال للسورة اللي بعدها
+        val lastIndex = tvAyahIndexAt(starts, durationMs - 1)
+        assertEquals(count - 1, lastIndex)
+        assertTrue(tvSurahFinished(lastIndex, count))
+        // والآية اللي قبلها مش بتفتح الانتقال
+        assertFalse(tvSurahFinished(lastIndex - 1, count))
     }
 }

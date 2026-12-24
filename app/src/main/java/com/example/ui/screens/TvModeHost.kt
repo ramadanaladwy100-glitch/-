@@ -56,8 +56,10 @@ fun TvModeHost(
     val view = LocalView.current
     val activity = remember(context) { context.findActivity() }
 
-    val surah = remember(surahNumber) {
-        QuranDataProvider.surahList.firstOrNull { it.number == surahNumber } ?: QuranDataProvider.surahList.first()
+    // السورة الحالية بقت حالة: وضع التلفزيون بيكمّل أوتوماتيك على اللي بعدها زي قناة شغالة
+    var currentSurahNumber by remember(surahNumber) { mutableIntStateOf(surahNumber) }
+    val surah = remember(currentSurahNumber) {
+        QuranDataProvider.surahList.firstOrNull { it.number == currentSurahNumber } ?: QuranDataProvider.surahList.first()
     }
     val ayahs = remember(surah.number) { QuranSurahTextProvider.getAyahsForSurah(surah.number) }
     val total = ayahs.size.coerceAtLeast(surah.versesCount)
@@ -155,6 +157,19 @@ fun TvModeHost(
         val timings = com.example.data.audio.OfflineAyahTimings.get(context)
         val localFile = if (supported && downloads.isDownloaded(reciter.id, surah.number))
             downloads.localFile(reciter.id, surah.number) else null
+
+        // لما السورة تخلص فعلًا (الصوت، مش مؤقت): نكمّل على اللي بعدها لو محمّلة،
+        // وإلا نقف ونكتب سطر واضح، وآخر سورة (١١٤) نقف بهدوء.
+        val advance = {
+            when (val d = com.example.data.tv.tvAdvanceDecision(surah.number) { next ->
+                supported && downloads.isDownloaded(reciter.id, next) && timings.hasReciter(reciter.id)
+            }) {
+                is com.example.data.tv.TvAdvance.Next -> { index = 0; currentSurahNumber = d.surah }
+                is com.example.data.tv.TvAdvance.NotDownloaded -> player.notice("السورة الجاية مش محمّلة")
+                com.example.data.tv.TvAdvance.End -> Unit
+            }
+        }
+
         if (localFile != null && timings.hasReciter(reciter.id)) {
             player.startLocal(
                 file = localFile,
@@ -162,13 +177,15 @@ fun TvModeHost(
                 reciterId = reciter.id,
                 surah = surah.number,
                 ayahCount = total,
-                fromIndex = index
-            ) {
-                // الأوقات مش مطابقة للملف المحمّل: منسيبش الشاشة فاضية، نرجع لملفات الآيات
-                if (supported) player.start(folder!!, surah.number, total, index) else player.stop()
-            }
+                fromIndex = index,
+                onFallback = {
+                    // الأوقات مش مطابقة للملف المحمّل: منسيبش الشاشة فاضية، نرجع لملفات الآيات
+                    if (supported) player.start(folder!!, surah.number, total, index, advance) else player.stop()
+                },
+                onSurahFinished = advance
+            )
         } else if (supported) {
-            player.start(folder!!, surah.number, total, index)
+            player.start(folder!!, surah.number, total, index, advance)
         } else {
             player.stop()
         }

@@ -19,6 +19,23 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** نتيجة آخر آية في السورة: تكمّل على السورة اللي بعدها، ولا وقفة، ولا السورة الجاية مش محمّلة. */
+internal sealed class TvAdvance {
+    data class Next(val surah: Int) : TvAdvance()
+    data object End : TvAdvance()
+    data class NotDownloaded(val surah: Int) : TvAdvance()
+}
+
+/** آخر سورة في المصحف = ١١٤. القرار هنا نقي عشان يتختبر من غير صوت. */
+internal fun tvAdvanceDecision(currentSurah: Int, isDownloaded: (Int) -> Boolean): TvAdvance {
+    if (currentSurah >= 114) return TvAdvance.End
+    val next = currentSurah + 1
+    return if (isDownloaded(next)) TvAdvance.Next(next) else TvAdvance.NotDownloaded(next)
+}
+
+/** هل الآية اللي خلصت هي آخر آية في السورة؟ (وقتها بنقرر نكمّل ولا نقف) */
+internal fun tvSurahFinished(index: Int, ayahCount: Int): Boolean = ayahCount > 0 && index >= ayahCount - 1
+
 /** آخر فهرس آية بدأ عند الوقت ده (أو -1 لو لسه قبل أول آية) */
 internal fun tvAyahIndexAt(starts: IntArray, positionMs: Int): Int {
     var found = -1
@@ -70,12 +87,14 @@ class TvAyahPlayer(
     // مسار السورة المحمّلة: ملف واحد كامل + أوقات الآيات المسجّلة (من غير أي إنترنت)
     private var localStarts: IntArray? = null
     private var tickerJob: Job? = null
+    private var onSurahFinished: (() -> Unit)? = null
 
 
 
     /** بيبدأ سورة من آية معيّنة. لو القارئ مش مدعوم، الحالة بتبقى unsupported. */
-    fun start(folder: String, surah: Int, ayahCount: Int, fromIndex: Int) {
+    fun start(folder: String, surah: Int, ayahCount: Int, fromIndex: Int, onSurahFinished: (() -> Unit)? = null) {
         stop()
+        this.onSurahFinished = onSurahFinished
         this.folder = folder
         this.surah = surah
         this.ayahCount = ayahCount
@@ -103,9 +122,11 @@ class TvAyahPlayer(
         surah: Int,
         ayahCount: Int,
         fromIndex: Int,
-        onFallback: () -> Unit
+        onFallback: () -> Unit,
+        onSurahFinished: (() -> Unit)? = null
     ) {
         stop()
+        this.onSurahFinished = onSurahFinished
         this.folder = ""
         this.surah = surah
         this.ayahCount = ayahCount
@@ -149,6 +170,8 @@ class TvAyahPlayer(
             mp.setOnCompletionListener {
                 if (gen != generation) return@setOnCompletionListener
                 _state.value = _state.value.copy(playing = false, buffering = false)
+                // الملف الكامل خلص = السورة خلصت فعلًا (مش مؤقت)
+                onSurahFinished?.invoke()
             }
             mp.setOnErrorListener { _, _, _ ->
                 if (gen == generation) {
@@ -253,8 +276,14 @@ class TvAyahPlayer(
         prefetchJob = null
         tickerJob = null
         localStarts = null
+        onSurahFinished = null
         releasePlayer()
         _state.value = _state.value.copy(playing = false, buffering = false)
+    }
+
+    /** رسالة واضحة على الشاشة (مثلًا: السورة الجاية مش محمّلة) */
+    fun notice(text: String) {
+        _state.value = _state.value.copy(playing = false, buffering = false, error = text)
     }
 
     fun release() {
@@ -321,7 +350,10 @@ class TvAyahPlayer(
             mp.setOnCompletionListener {
                 if (gen != generation) return@setOnCompletionListener
                 if (_state.value.index < ayahCount - 1) playIndex(_state.value.index + 1)
-                else _state.value = _state.value.copy(playing = false, buffering = false)
+                else {
+                    _state.value = _state.value.copy(playing = false, buffering = false)
+                    onSurahFinished?.invoke()
+                }
             }
             mp.setOnErrorListener { _, _, _ ->
                 if (gen == generation) {
