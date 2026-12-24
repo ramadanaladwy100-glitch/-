@@ -66,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -155,6 +156,8 @@ fun TvModeScreen(
     onDismissAdhan: () -> Unit = {}
 ) {
     val palette = tvPalette(state.settings.background, state.settings.night)
+    // مركز مساحة الآية على الشاشة — السكاف بيتظبط عليه عشان أغمق نقطة تبقى تحت النص بالظبط
+    var ayahCenterPx by remember { mutableStateOf<Offset?>(null) }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -188,19 +191,20 @@ fun TvModeScreen(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val sw = constraints.maxWidth.toFloat()
             val sh = constraints.maxHeight.toFloat()
+            val centre = ayahCenterPx ?: Offset(sw / 2f, sh * 0.52f)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.radialGradient(
                             colors = listOf(
-                                Color(0xB8000B18),
-                                Color(0x99000B18),
+                                Color(0xC7000B18),
+                                Color(0xA6000B18),
                                 Color(0x4D000B18),
                                 Color(0x00000B18)
                             ),
-                            center = Offset(sw / 2f, sh * 0.52f),
-                            radius = maxOf(sw, sh) * 0.80f
+                            center = centre,
+                            radius = maxOf(sw, sh) * 0.62f
                         )
                     )
             )
@@ -228,7 +232,10 @@ fun TvModeScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 28.dp, vertical = 6.dp),
+                    .padding(horizontal = 28.dp, vertical = 6.dp)
+                    .onGloballyPositioned { c ->
+                        ayahCenterPx = c.positionInRoot() + Offset(c.size.width / 2f, c.size.height / 2f)
+                    },
                 contentAlignment = Alignment.Center
             ) {
                 TvAyahFrame(palette) {
