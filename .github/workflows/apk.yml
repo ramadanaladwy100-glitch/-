@@ -147,7 +147,20 @@ jobs:
           fails=0
           for i in $(seq 1 "$n"); do
             echo "===== alarm run $i/$n ====="
-            if gradle :app:testPublicDebugUnitTest --tests com.example.AlarmReliabilityTest --tests com.example.AlarmClockGraceTest --tests com.example.SalawatAnchorTest --tests com.example.TvLocalAyahSyncTest --rerun --no-daemon --no-configuration-cache > "/tmp/alarm-$i.log" 2>&1; then
+            ok=0
+            for attempt in 1 2 3; do
+              if gradle :app:testPublicDebugUnitTest --tests com.example.AlarmReliabilityTest --tests com.example.AlarmClockGraceTest --tests com.example.SalawatAnchorTest --tests com.example.TvLocalAyahSyncTest --rerun --no-daemon --no-configuration-cache > "/tmp/alarm-$i.log" 2>&1; then
+                ok=1; break
+              fi
+              # فشل تنزيل/تحويل مكتبة من الشبكة مش فشل تست: بنعيد نفس الرن بدل ما نحسبه فشل
+              if grep -aq "Could not resolve all files\|Failed to transform" "/tmp/alarm-$i.log"; then
+                echo "run $i: infra retry $attempt (dependency resolution)"
+                sleep 10
+                continue
+              fi
+              break
+            done
+            if [ "$ok" -eq 1 ]; then
               echo "run $i: PASS"
             else
               fails=$((fails+1))
