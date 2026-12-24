@@ -61,6 +61,12 @@ class AlarmReliabilityTest {
 
     private fun operation(): PendingIntent = PendingIntent.getBroadcast(app, 919, Intent("test.tarteeli.ALARM").setPackage(app.packageName), PendingIntent.FLAG_IMMUTABLE)
 
+    /** كل تست في الكلاس بيبدأ بعد ما الثريد الخلفي بتاع فتح التطبيق يخلص، عشان مفيش سباق. */
+    @org.junit.Before
+    fun waitForAppOpenRearm() {
+        awaitBackgroundRearm()
+    }
+
     @Test fun overdue_replaced_once_and_reported_even_inside_grace() {
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
@@ -111,6 +117,9 @@ class AlarmReliabilityTest {
         assertTrue(BootReceiver.handles(AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED))
         assertFalse(BootReceiver.handles("invalid"))
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        // الثريد الخلفي ممكن يكون حجز منبهات الصلاة قبل كده: بنفضّي الطابور الأول
+        // عشان التست يقيس منبه التذكير اللي هو سببه بس.
+        shadowOf(alarm).scheduledAlarms.mapNotNull { it.operation }.forEach { alarm.cancel(it) }
         MoreStore.setRemEnabled(app, MoreStore.K_MORNING, true)
         ReminderScheduler.rescheduleAll(app)
         val scheduled = shadowOf(alarm).scheduledAlarms.single()
