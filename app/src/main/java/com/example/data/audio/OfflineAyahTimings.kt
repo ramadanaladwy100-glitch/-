@@ -16,6 +16,10 @@ internal class OfflineAyahTimings private constructor(private val records: Map<S
 
     fun hasReciter(reciterId: String): Boolean = reciterId in records
 
+    /** (المدة بالملي ثانية, حجم الملف بالبايت) اللي الأوقات دي اتحسبت عليه — للاختبارات وللمطابقة */
+    internal fun recordingInfo(reciterId: String, surah: Int): Pair<Int, Int>? =
+        records[reciterId]?.getOrNull(surah - 1)?.let { it.durationMs to it.fileBytes }
+
     // null fileBytes is reserved for the known original MP3Quran stream URL, not user files.
     fun segment(reciterId: String, surah: Int, ayah: Int, fileBytes: Long?, durationMs: Int): AyahSegment? {
         val entry = records[reciterId]?.getOrNull(surah - 1) ?: return null

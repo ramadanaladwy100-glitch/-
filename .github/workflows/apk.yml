@@ -147,7 +147,7 @@ jobs:
           fails=0
           for i in $(seq 1 "$n"); do
             echo "===== alarm run $i/$n ====="
-            if gradle :app:testPublicDebugUnitTest --tests com.example.AlarmReliabilityTest --tests com.example.AlarmClockGraceTest --tests com.example.SalawatAnchorTest --rerun --no-daemon --no-configuration-cache > "/tmp/alarm-$i.log" 2>&1; then
+            if gradle :app:testPublicDebugUnitTest --tests com.example.AlarmReliabilityTest --tests com.example.AlarmClockGraceTest --tests com.example.SalawatAnchorTest --tests com.example.TvLocalAyahSyncTest --rerun --no-daemon --no-configuration-cache > "/tmp/alarm-$i.log" 2>&1; then
               echo "run $i: PASS"
             else
               fails=$((fails+1))

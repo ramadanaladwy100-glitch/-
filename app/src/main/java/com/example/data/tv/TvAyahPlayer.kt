@@ -19,6 +19,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** آخر فهرس آية بدأ عند الوقت ده (أو -1 لو لسه قبل أول آية) */
+internal fun tvAyahIndexAt(starts: IntArray, positionMs: Int): Int {
+    var found = -1
+    for (i in starts.indices) {
+        if (starts[i] <= positionMs) found = i else break
+    }
+    return found
+}
+
 /**
  * حالة تشغيل وضع التلفزيون: أي آية شغّالة، والملف اللي بيتحمّل دلوقتي.
  * [index] فهرس الآية جوه السورة (يبدأ من 0).
@@ -62,14 +71,7 @@ class TvAyahPlayer(
     private var localStarts: IntArray? = null
     private var tickerJob: Job? = null
 
-    /** آخر فهرس آية بدأ عند الوقت ده (أو -1 لو لسه قبل أول آية) */
-    internal fun indexAt(starts: IntArray, positionMs: Int): Int {
-        var found = -1
-        for (i in starts.indices) {
-            if (starts[i] <= positionMs) found = i else break
-        }
-        return found
-    }
+
 
     /** بيبدأ سورة من آية معيّنة. لو القارئ مش مدعوم، الحالة بتبقى unsupported. */
     fun start(folder: String, surah: Int, ayahCount: Int, fromIndex: Int) {
@@ -183,7 +185,7 @@ class TvAyahPlayer(
                 val starts = localStarts ?: break
                 if (gen != generation) break
                 val pos = runCatching { mp.currentPosition }.getOrDefault(0)
-                val idx = indexAt(starts, pos)
+                val idx = tvAyahIndexAt(starts, pos)
                 if (idx >= 0 && idx != _state.value.index) {
                     _state.value = _state.value.copy(index = idx)
                 }
