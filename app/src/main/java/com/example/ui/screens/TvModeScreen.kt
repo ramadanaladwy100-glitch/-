@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -390,23 +391,17 @@ private fun TvLiveBadge(palette: TvPalette) {
     }
 }
 
-/** اللوجو فوق شمال: «ترتيلي» وتحته الشعار */
+/** اللوجو فوق شمال: صورة اللوجو الأصلية (ترتيلي + القوس + المصحف + الشعار) بخلفية شفافة */
 @Composable
 private fun TvLogo(palette: TvPalette) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = "ترتيلي",
-            color = palette.gold,
-            fontSize = 26.sp,
-            fontWeight = FontWeight.ExtraBold
-        )
-        Text(
-            text = "مع القرآن.. حياة أجمل",
-            color = palette.text.copy(alpha = 0.9f),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
+    Image(
+        painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.tarteeli_logo),
+        contentDescription = "ترتيلي — مع القرآن حياة أجمل",
+        contentScale = ContentScale.Fit,
+        modifier = Modifier
+            .height(64.dp)
+            .testTag("tv_logo")
+    )
 }
 
 /** إطار ذهبي مدبب زي القالب */
