@@ -326,7 +326,7 @@ private fun TvHeader(state: TvModeState, palette: TvPalette) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 22.dp, vertical = 10.dp),
+            .padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         // فوق شمال: لوجو ترتيلي — فوق يمين: شارة «وضع التلفزيون».
@@ -461,7 +461,7 @@ private fun TvLogo(palette: TvPalette) {
         contentDescription = "ترتيلي — مع القرآن حياة أجمل",
         contentScale = ContentScale.Fit,
         modifier = Modifier
-            .height(88.dp)
+            .height(84.dp)
             .testTag("tv_logo")
     )
 }
@@ -641,20 +641,27 @@ private fun TvAyahFrame(palette: TvPalette, content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
-        // سكاف متدرّج خفيف ورا الآية: يخلي النص يبان على صورة المسجد من غير ما يغطيها
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.00f to Color.Transparent,
-                        0.16f to Color(0x59000B18),
-                        0.50f to Color(0x8C000B18),
-                        0.84f to Color(0x59000B18),
-                        1.00f to Color.Transparent
+        // سكاف دائري متدرّج ورا الآية: يخلي النص يبان على صورة المسجد من غير حدود باينة
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val w = constraints.maxWidth.toFloat()
+            val h = constraints.maxHeight.toFloat()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xCC000B18),
+                                Color(0xA6000B18),
+                                Color(0x59000B18),
+                                Color(0x00000B18)
+                            ),
+                            center = Offset(w / 2f, h / 2f),
+                            radius = maxOf(w, h) * 0.60f
+                        )
                     )
-                )
-        )
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -686,6 +693,7 @@ private fun TvAyahText(state: TvModeState, palette: TvPalette) {
                 text = state.currentAyah,
                 color = palette.text,
                 fontFamily = KfgqpcHafsFont,
+                style = TextStyle(shadow = androidx.compose.ui.graphics.Shadow(color = Color(0xCC000000), offset = Offset(0f, 2f), blurRadius = 10f)),
                 fontSize = fitted.sp,
                 lineHeight = (fitted * 1.85f).sp,
                 textAlign = TextAlign.Center,
@@ -702,6 +710,7 @@ private fun TvAyahText(state: TvModeState, palette: TvPalette) {
                     text = state.currentAyah,
                     color = palette.gold,
                     fontFamily = KfgqpcHafsFont,
+                    style = TextStyle(shadow = androidx.compose.ui.graphics.Shadow(color = Color(0xCC000000), offset = Offset(0f, 2f), blurRadius = 10f)),
                     fontSize = fitted.sp,
                     lineHeight = (fitted * 1.8f).sp,
                     textAlign = TextAlign.Center,
@@ -712,8 +721,9 @@ private fun TvAyahText(state: TvModeState, palette: TvPalette) {
                 state.nextAyahs.forEachIndexed { i, text ->
                     Text(
                         text = text,
-                        color = palette.text.copy(alpha = 0.55f - i * 0.12f),
+                        color = palette.text.copy(alpha = (0.92f - i * 0.10f).coerceAtLeast(0.62f)),
                         fontFamily = KfgqpcHafsFont,
+                        style = TextStyle(shadow = androidx.compose.ui.graphics.Shadow(color = Color(0xCC000000), offset = Offset(0f, 2f), blurRadius = 10f)),
                         fontSize = (fitted * 0.82f).sp,
                         lineHeight = (fitted * 1.5f).sp,
                         textAlign = TextAlign.Center,
