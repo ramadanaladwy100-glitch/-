@@ -96,7 +96,7 @@ class TvAyahPlayer(
      * لو الأوقات مش مطابقة للملف (حجم البايت أو المدة)، بينادي [onFallback] عشان الهوست
      * يرجع لملفات الآيات بدل ما الآية تزحّط.
      */
-    fun startLocal(
+    internal fun startLocal(
         file: File,
         timings: OfflineAyahTimings,
         reciterId: String,
