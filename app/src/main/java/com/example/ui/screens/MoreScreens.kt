@@ -71,7 +71,8 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     HAJJ("دليل الحج والعمرة", "خطوات المناسك ومتابعة إنجازك", Icons.Default.Mosque),
     QISAS("قصص الأنبياء والصحابة", "قصص الأنبياء وسير الصحابة بمصادرها", Icons.Default.AutoStories),
     OUR_APPS("تطبيقاتنا", "تطبيقات تانية من نفس المطوّر", Icons.Default.Apps),
-    GUIDE("دليل الاستخدام", "شرح مبسّط لكل قسم في التطبيق", Icons.Default.HelpOutline)
+    GUIDE("دليل الاستخدام", "شرح مبسّط لكل قسم في التطبيق", Icons.Default.HelpOutline),
+    DIAG("تشخيص التنبيهات", "سبب كل تنبيه فايت وأين اتوقف بالظبط", Icons.Default.BugReport)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

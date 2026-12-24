@@ -361,6 +361,7 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
         MoreSub.HAJJ -> HajjScreen(onBack = { viewModel.openMore(null) })
         MoreSub.QISAS -> QisasScreen(onBack = { viewModel.openMore(null) })
         MoreSub.OUR_APPS -> OurAppsScreen(onBack = { viewModel.openMore(null) })
+        MoreSub.DIAG -> com.example.ui.screens.AlarmDiagScreen(onBack = { viewModel.openMore(null) })
         MoreSub.GUIDE -> com.example.ui.screens.GuideScreen(
             showBack = true,
             onDone = { viewModel.openMore(null) }

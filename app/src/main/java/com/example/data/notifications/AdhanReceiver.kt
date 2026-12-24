@@ -35,6 +35,8 @@ class AdhanReceiver : BroadcastReceiver() {
         val body = intent.getStringExtra(AdhanNotificationScheduler.EXTRA_BODY) ?: ""
         val req = intent.getIntExtra(AdhanNotificationScheduler.EXTRA_REQ, 100)
         if (kind == "adhan") FsDiag.record(context, "receiver", "وصل")
+        // وقت وصول التنبيه لكل مفتاح — ده اللي بيخلي تقرير الفوات يقول السبب بالدليل
+        runCatching { AlarmClock.markArrived(context, AlarmClock.prayerKey(req)) }
 
         if (kind == "adhan" && req in 100..104 && !NotificationPrefs.prayerEnabled(context, req - 100)) return
 

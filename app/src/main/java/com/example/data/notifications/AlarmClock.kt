@@ -240,6 +240,36 @@ object AlarmClock {
 
     fun stamp(ms: Long): String = SimpleDateFormat("dd/MM HH:mm", Locale.US).format(Date(ms))
 
+    /**
+     * سبب فوات التنبيه بالدليل من السجل المحلي، مش تخمين:
+     * - لو المستقبل سجّل وصول للتنبيه ده → التنبيه وصل، والمشكلة بعد الاستقبال.
+     * - لو مفيش وصول وأسلوب الحجز كان دقيق (alarmclock/exact_idle) → النظام ما وصّلوش.
+     * - لو الأسلوب غير دقيق → إذن المنبهات الدقيقة مقفول.
+     * - لو مفيش أسلوب مسجّل → المنبه مش مسجل في النظام أصلاً.
+     */
+    /** وقت وصول التنبيه للمستقبل فعلاً (مللي ثانية) — بيسجله AdhanReceiver أول ما يشتغل. */
+    fun markArrived(c: Context, key: String, at: Long = System.currentTimeMillis()) {
+        try { p(c).edit().putLong("a_$key", at).apply() } catch (_: Exception) {}
+    }
+
+    fun arrivedAt(c: Context, key: String): Long? = try {
+        val d = p(c)
+        if (d.contains("a_$key")) d.getLong("a_$key", 0L) else null
+    } catch (_: Exception) { null }
+
+    fun missReasonText(c: Context, key: String, scheduledAt: Long): String {
+        val arrivedAt = arrivedAt(c, key)
+        val mode = ApiDiag.mode(c, key)
+        return when {
+            arrivedAt != null && arrivedAt >= scheduledAt - FIRE_TOLERANCE_MS ->
+                "وصل للمستقبل ${stamp(arrivedAt)} والمشكلة بعد كده"
+            mode == "inexact" -> "إذن المنبهات الدقيقة مقفول، فالتنبيه كان غير دقيق"
+            mode == "exact_idle" || mode == "alarmclock" -> "النظام ما وصّلش التنبيه (Doze أو تقييد من الشركة المصنعة)"
+            mode == null -> "المنبه مش مسجل في النظام"
+            else -> "غير معروف (طريقة الحجز: $mode)"
+        }
+    }
+
     /** تقرير نصي يقرأه المستخدم أو يبعته لنا. */
     fun report(c: Context): String {
         val sb = StringBuilder()
@@ -248,7 +278,12 @@ object AlarmClock {
             sb.appendLine("مفيش تنبيهات فاتت مسجلة.")
         } else {
             sb.appendLine("تنبيهات فاتت من غير ما تشتغل (${list.size}):")
-            list.forEach { sb.appendLine("• ${it.label}: كان المفروض يشتغل ${stamp(it.scheduledAt)} — اتكشف ${stamp(it.detectedAt)}") }
+            list.forEach {
+                sb.appendLine(
+                    "• ${it.label}: كان المفروض يشتغل ${stamp(it.scheduledAt)} — اتكشف ${stamp(it.detectedAt)}" +
+                        " — السبب: ${missReasonText(c, it.key, it.scheduledAt)}"
+                )
+            }
         }
         sb.appendLine("--- المواعيد المسجلة دلوقتي ---")
         ALL_KEYS.forEach { k ->

@@ -122,6 +122,7 @@ fun FeatureGrid(
                 Feature("الخلفيات والمظهر", Icons.Default.Wallpaper) { onOpen(MoreSub.WALLPAPERS) },
                 Feature("مسجل الصوت", Icons.Default.Mic) { onOpen(MoreSub.RECORDER) },
                 Feature("أدوات القارئ", Icons.Default.SettingsBackupRestore) { onOpen(MoreSub.TOOLS) },
+                Feature("تشخيص التنبيهات", Icons.Default.BugReport) { onOpen(MoreSub.DIAG) },
                 Feature("تطبيقاتنا", Icons.Default.Apps) { onOpen(MoreSub.OUR_APPS) }
             )
         )
