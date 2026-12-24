@@ -149,7 +149,7 @@ jobs:
             echo "===== alarm run $i/$n ====="
             ok=0
             for attempt in 1 2 3; do
-              if gradle :app:testPublicDebugUnitTest --tests com.example.AlarmReliabilityTest --tests com.example.AlarmClockGraceTest --tests com.example.SalawatAnchorTest --tests com.example.TvLocalAyahSyncTest --rerun --no-daemon --no-configuration-cache > "/tmp/alarm-$i.log" 2>&1; then
+              if gradle :app:testPublicDebugUnitTest --tests com.example.AlarmReliabilityTest --tests com.example.AlarmClockGraceTest --tests com.example.SalawatAnchorTest --tests com.example.TvLocalAyahSyncTest --tests com.example.AlarmDiagScreenTest --rerun --no-daemon --no-configuration-cache > "/tmp/alarm-$i.log" 2>&1; then
                 ok=1; break
               fi
               # فشل تنزيل/تحويل مكتبة من الشبكة مش فشل تست: بنعيد نفس الرن بدل ما نحسبه فشل

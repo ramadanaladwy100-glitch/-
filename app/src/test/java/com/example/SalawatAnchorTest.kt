@@ -32,15 +32,13 @@ class SalawatAnchorTest {
     private fun settleRearm() {
         // الأول: استنى الثريد الخلفي بتاع rearmSoon يخلص (بنشوف الستاك بتاعه) — الاستقرار
         // بالعدّ لوحده مش كفاية لأنه ممكن يكتب بعد ما نعدّ ٤ قراءات ثابتة.
-        val keepAlivePrefs = app.getSharedPreferences("tarteeli_alarm_keepalive", android.content.Context.MODE_PRIVATE)
-        val joinDeadline = System.currentTimeMillis() + 10_000L
+        val joinDeadline = System.currentTimeMillis() + 3_000L
         while (System.currentTimeMillis() < joinDeadline) {
-            val started = keepAlivePrefs.getLong("last_rearm", 0L) != 0L
             val busy = Thread.getAllStackTraces().entries.any { (t, stack) ->
                 t !== Thread.currentThread() && t.isAlive &&
                     stack.any { it.className.contains("AlarmKeepAlive") }
             }
-            if (started && !busy) break
+            if (!busy) break
             Thread.sleep(25)
         }
         com.example.data.notifications.AlarmKeepAlive.fullRearm(app)
