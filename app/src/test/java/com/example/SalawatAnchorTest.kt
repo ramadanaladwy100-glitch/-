@@ -121,7 +121,24 @@ class SalawatAnchorTest {
         assertEquals(0L, SalawatPrefs.nextAt(app))
     }
 
+    /** نفس انتظار الثريد الخلفي بتاع فتح التطبيق — بدونه ممكن يمسح الموعد اللي التست حاطه */
+    private fun awaitAppOpenRearm() {
+        val prefs = app.getSharedPreferences("tarteeli_alarm_keepalive", android.content.Context.MODE_PRIVATE)
+        val deadline = System.currentTimeMillis() + 10_000L
+        while (System.currentTimeMillis() < deadline) {
+            val started = prefs.getLong("last_rearm", 0L) != 0L
+            val busy = Thread.getAllStackTraces().entries.any { (t, stack) ->
+                t !== Thread.currentThread() && t.isAlive &&
+                    stack.any { it.className.contains("AlarmKeepAlive") }
+            }
+            if (started && !busy) return
+            Thread.sleep(25)
+        }
+    }
+
     @Test fun azkar_past_due_is_recorded_not_silently_skipped() {
+        com.example.data.notifications.AlarmClock.clearLog(app)
+        awaitAppOpenRearm()
         val key = com.example.data.notifications.AlarmClock.remKey(com.example.data.more.MoreStore.K_MORNING)
         com.example.data.more.MoreStore.setRemEnabled(app, com.example.data.more.MoreStore.K_MORNING, true)
         val past = System.currentTimeMillis() - 60 * 60_000L
