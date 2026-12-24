@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -154,9 +155,24 @@ fun TvModeScreen(
             ) { onToggleControls() }
             .testTag("tv_mode_screen")
     ) {
-        // الخلفية: تدرّج + زخرفة هندسية إسلامية
-        TvBackgroundArt(palette)
-        TvCornerStars(palette)
+        // الخلفية: صورة المسجد اللي رمضان بعتها زي ما هي، أو الزخرفة المرسومة للخلفيات التانية
+        if (state.settings.background == TvBackground.MOSQUE) {
+            Image(
+                painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.tv_mosque_bg),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+            )
+            // طبقة تعتيم خفيفة عشان النصوص الذهبية تبان فوق المسجد
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color(0x33000B18))
+            )
+        } else {
+            TvBackgroundArt(palette)
+            TvCornerStars(palette)
+        }
 
         Column(Modifier.fillMaxSize()) {
             // الشريط العلوي: السورة + الساعة + التاريخ
@@ -857,6 +873,10 @@ private fun tvPalette(background: TvBackground, night: Boolean): TvPalette {
     val gold: Color
     val pattern: Color
     when (background) {
+        // صورة المسجد: ألوانها كحلي/ذهبي زي القالب
+        TvBackground.MOSQUE -> {
+            top = Color(0xFF0B2A4A); bottom = Color(0xFF061626); gold = Color(0xFFE7C878); pattern = Color(0xFF1B3556)
+        }
         TvBackground.NIGHT_GOLD -> {
             top = Color(0xFF0A1B33); bottom = Color(0xFF04101F); gold = Color(0xFFD9B45A); pattern = Color(0xFF1B3556)
         }

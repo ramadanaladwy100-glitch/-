@@ -8,6 +8,8 @@ enum class TvDisplayMode { SINGLE, MULTI }
 
 /** خلفيات وضع التلفزيون — كلها مرسومة بالكود، مفيش صور ولا ذوات أرواح */
 enum class TvBackground(val id: String, val label: String) {
+    /** صورة المسجد اللي رمضان بعتها (أزرق وذهبي) — الخلفية الافتراضية */
+    MOSQUE("mosque", "مسجد (أزرق وذهبي)"),
     NIGHT_GOLD("night_gold", "كحلي وذهبي"),
     EMERALD("emerald", "أخضر زمردي"),
     ROYAL("royal", "بنفسجي ملكي"),
@@ -19,7 +21,7 @@ enum class TvBackground(val id: String, val label: String) {
  * إعدادات العرض في وضع التلفزيون، محفوظة على الجهاز (بتفضل زي ما هي لما يخرج ويرجع).
  */
 data class TvSettings(
-    val background: TvBackground = TvBackground.NIGHT_GOLD,
+    val background: TvBackground = TvBackground.MOSQUE,
     val mode: TvDisplayMode = TvDisplayMode.SINGLE,
     val fontScale: Float = 1f,
     val showClock: Boolean = true,
