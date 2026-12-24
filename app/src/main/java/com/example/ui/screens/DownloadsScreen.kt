@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,6 +58,15 @@ fun DownloadsScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                                 Text("%.1f ميجا".format(d.sizeBytes / 1_000_000.0), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             IconButton(onClick = { viewModel.playDownloaded(d) }) { Icon(Icons.Default.PlayArrow, "تشغيل", tint = MaterialTheme.colorScheme.primary) }
+                            // وضع التلفزيون من التنزيلات مباشرة: بيفتح الشاشة الأفقية على نفس السورة والقارئ
+                            // من غير ما يعدّي على «القراء والتلاوات». بيظهر بس للقراء اللي عندهم ملفات آية-آية
+                            // (AyahReciters)، لأن وضع التلفزيون بيشغّل آية-آية مش ملف السورة الكامل.
+                            if (com.example.data.audio.AyahReciters.FROM_APP_ID.containsKey(d.reciterId)) {
+                                IconButton(
+                                    onClick = { viewModel.openTvMode(surah = d.surahNumber, ayah = 1, reciterId = d.reciterId) },
+                                    modifier = Modifier.testTag("download_tv_${d.reciterId}_${d.surahNumber}")
+                                ) { Icon(Icons.Default.Tv, "وضع التلفزيون", tint = MaterialTheme.colorScheme.primary) }
+                            }
                             IconButton(onClick = { viewModel.deleteSurahDownload(d.reciterId, d.surahNumber); revision++ }) { Icon(Icons.Default.Delete, "حذف") }
                         }
                     }
