@@ -155,7 +155,9 @@ object AlarmClock {
 
     fun isMissed(c: Context, key: String, now: Long = System.currentTimeMillis()): Boolean {
         val at = get(c, key) ?: return false
-        if (now < at + GRACE_MS) return false
+        // مهلة كل نوع (الأذان ٤٥ دقيقة، التذكيرات ٣ دقايق) — مش مهلة واحدة للكل،
+        // وإلا أذان اتأخر ٥ دقايق في Doze يتسجل «فايت» وهو لسه جوه مهلته.
+        if (now < at + graceFor(key)) return false
         val fired = firedAt(c, key) ?: return true
         return fired < at - FIRE_TOLERANCE_MS
     }

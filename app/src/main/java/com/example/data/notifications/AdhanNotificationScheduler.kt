@@ -400,6 +400,18 @@ object AdhanNotificationScheduler {
         clock: String = "",
         prayer: String = ""
     ) {
+        // السبب الجذري للتنبيهات اللي بتضيع: حارس المنبهات بيعيد الجدولة كل ١٥ دقيقة،
+        // ولما بيلاقي وقت الصلاة عدّى بيعيد حجزها لبكرة — وده بيستبدل منبه لسه في المهلة
+        // وما اشتغلش بعد (النظام بيأخره دقايق في Doze)، فيضيع خالص ويتسجل «فايت».
+        // فلو الموعد الحالي لسه جوه مهلته وما اشتغلش، بنسيبه زي ما هو ومش بنستبدله.
+        val key = AlarmClock.prayerKey(req)
+        val existing = AlarmClock.get(context, key)
+        val now = System.currentTimeMillis()
+        if (existing != null && existing <= now &&
+            now < existing + AlarmClock.graceFor(key) &&
+            !AlarmClock.alreadyFired(context, key)
+        ) return
+
         val main = alarmPendingIntent(context, req, kind, title, body, clock, prayer)
         val safety = alarmPendingIntent(context, req, kind, title, body, clock, prayer, piRequestCode = req + 1000)
         scheduleExact(context, at, main, req, safety)
