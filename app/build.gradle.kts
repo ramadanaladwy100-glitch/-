@@ -93,7 +93,14 @@ android {
     compose = true
     buildConfig = true
   }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
+      // اختبارات Robolectric بترسم لقطات كتير ورا بعض؛ الذاكرة الافتراضية (٥١٢م) بتخلص
+      // وبترمي OutOfMemoryError في نص اللقطات — مش فشل تست، فشل ذاكرة.
+      all { it.maxHeapSize = "3g" }
+    }
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
