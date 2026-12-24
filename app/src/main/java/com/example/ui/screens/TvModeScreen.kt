@@ -461,7 +461,7 @@ private fun TvLogo(palette: TvPalette) {
         contentDescription = "ترتيلي — مع القرآن حياة أجمل",
         contentScale = ContentScale.Fit,
         modifier = Modifier
-            .height(84.dp)
+            .height(112.dp)
             .testTag("tv_logo")
     )
 }
@@ -651,13 +651,13 @@ private fun TvAyahFrame(palette: TvPalette, content: @Composable () -> Unit) {
                     .background(
                         Brush.radialGradient(
                             colors = listOf(
-                                Color(0xCC000B18),
-                                Color(0xA6000B18),
-                                Color(0x59000B18),
+                                Color(0xEB000B18),
+                                Color(0xD9000B18),
+                                Color(0x8C000B18),
                                 Color(0x00000B18)
                             ),
                             center = Offset(w / 2f, h / 2f),
-                            radius = maxOf(w, h) * 0.60f
+                            radius = maxOf(w, h) * 0.55f
                         )
                     )
             )
@@ -855,87 +855,144 @@ private fun TvControls(
     onClockToggle: () -> Unit,
     onDownloadSurah: () -> Unit
 ) {
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color.Transparent, palette.scrim)
-                )
-            )
-            .padding(horizontal = 20.dp, vertical = 10.dp)
-            .testTag("tv_controls"),
-        horizontalAlignment = Alignment.CenterHorizontally
+            // شريط داكن ورا الأزرار عشان تبان على السجاد/الصورة
+            .background(Color(0xF2000B18))
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .testTag("tv_controls")
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            // أزرار جانبية: خروج / خلفية / وضع ليلي
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                IconButton(onClick = onExit, modifier = Modifier.testTag("tv_exit")) {
-                    Icon(Icons.Default.Close, contentDescription = "خروج من وضع التلفزيون", tint = palette.gold)
-                }
-                TvChip(if (state.settings.night) "نهاري" else "ليلي", palette, onNight)
-                TvChip(if (state.settings.showClock) "الساعة" else "الساعة", palette, onClockToggle, active = state.settings.showClock)
-            }
-
-            // تشغيل / سابق / تالي
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                IconButton(onClick = onPrevious, modifier = Modifier.testTag("tv_prev")) {
-                    Icon(Icons.Default.SkipPrevious, contentDescription = "الآية السابقة", tint = palette.text, modifier = Modifier.size(30.dp))
-                }
-                Box(
-                    modifier = Modifier
-                        .size(58.dp)
-                        .clip(CircleShape)
-                        .background(palette.gold)
-                        .clickable { onPlayPause() }
-                        .testTag("tv_play_pause"),
-                    contentAlignment = Alignment.Center
+        val compact = maxWidth < 560.dp
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (compact) {
+                // شاشة ضيقة (رأسي): أزرار التشغيل في سطر، والباقي في سطرين — مفيش أي زر بيتقص
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
-                    Icon(
-                        imageVector = if (state.playback.playing) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (state.playback.playing) "إيقاف مؤقت" else "تشغيل",
-                        tint = Color(0xFF20160A),
-                        modifier = Modifier.size(32.dp)
-                    )
+                    IconButton(onClick = onExit, modifier = Modifier.testTag("tv_exit")) {
+                        Icon(Icons.Default.Close, contentDescription = "خروج من وضع التلفزيون", tint = palette.gold)
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    IconButton(onClick = onPrevious, modifier = Modifier.testTag("tv_prev")) {
+                        Icon(Icons.Default.SkipPrevious, contentDescription = "الآية السابقة", tint = palette.text, modifier = Modifier.size(30.dp))
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .clip(CircleShape)
+                            .background(palette.gold)
+                            .clickable { onPlayPause() }
+                            .testTag("tv_play_pause"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (state.playback.playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (state.playback.playing) "إيقاف مؤقت" else "تشغيل",
+                            tint = Color(0xFF20160A),
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    IconButton(onClick = onNext, modifier = Modifier.testTag("tv_next")) {
+                        Icon(Icons.Default.SkipNext, contentDescription = "الآية التالية", tint = palette.text, modifier = Modifier.size(30.dp))
+                    }
                 }
-                IconButton(onClick = onNext, modifier = Modifier.testTag("tv_next")) {
-                    Icon(Icons.Default.SkipNext, contentDescription = "الآية التالية", tint = palette.text, modifier = Modifier.size(30.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    TvChip(if (state.settings.night) "نهاري" else "ليلي", palette, onNight)
+                    Spacer(Modifier.width(4.dp))
+                    TvChip("الساعة", palette, onClockToggle, active = state.settings.showClock)
+                    Spacer(Modifier.width(4.dp))
+                    TvChip(if (state.settings.mode == TvDisplayMode.SINGLE) "عدة آيات" else "آية واحدة", palette, onMode)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    TvChip("الخلفية", palette, onBackground)
+                    Spacer(Modifier.width(4.dp))
+                    TvChip("نزّل السورة", palette, onDownloadSurah)
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    // أزرار جانبية: خروج / ليلي / الساعة
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        IconButton(onClick = onExit, modifier = Modifier.testTag("tv_exit")) {
+                            Icon(Icons.Default.Close, contentDescription = "خروج من وضع التلفزيون", tint = palette.gold)
+                        }
+                        TvChip(if (state.settings.night) "نهاري" else "ليلي", palette, onNight)
+                        TvChip("الساعة", palette, onClockToggle, active = state.settings.showClock)
+                    }
+
+                    // تشغيل / سابق / تالي
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        IconButton(onClick = onPrevious, modifier = Modifier.testTag("tv_prev")) {
+                            Icon(Icons.Default.SkipPrevious, contentDescription = "الآية السابقة", tint = palette.text, modifier = Modifier.size(30.dp))
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(58.dp)
+                                .clip(CircleShape)
+                                .background(palette.gold)
+                                .clickable { onPlayPause() }
+                                .testTag("tv_play_pause"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (state.playback.playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = if (state.playback.playing) "إيقاف مؤقت" else "تشغيل",
+                                tint = Color(0xFF20160A),
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                        IconButton(onClick = onNext, modifier = Modifier.testTag("tv_next")) {
+                            Icon(Icons.Default.SkipNext, contentDescription = "الآية التالية", tint = palette.text, modifier = Modifier.size(30.dp))
+                        }
+                    }
+
+                    // نمط العرض + الخلفية
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        TvChip(if (state.settings.mode == TvDisplayMode.SINGLE) "عدة آيات" else "آية واحدة", palette, onMode)
+                        TvChip("الخلفية", palette, onBackground)
+                        TvChip("نزّل السورة", palette, onDownloadSurah)
+                    }
                 }
             }
 
-            // نمط العرض + الخلفية
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                TvChip(if (state.settings.mode == TvDisplayMode.SINGLE) "عدة آيات" else "آية واحدة", palette, onMode)
-                TvChip("الخلفية", palette, onBackground)
-                TvChip("نزّل السورة", palette, onDownloadSurah)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(Icons.Default.VolumeUp, contentDescription = "الصوت", tint = palette.text.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
+                Slider(
+                    value = state.volume.toFloat(),
+                    onValueChange = { onVolume(it.toInt()) },
+                    valueRange = 0f..state.maxVolume.toFloat().coerceAtLeast(1f),
+                    colors = SliderDefaults.colors(
+                        thumbColor = palette.gold,
+                        activeTrackColor = palette.gold,
+                        inactiveTrackColor = palette.text.copy(alpha = 0.25f)
+                    ),
+                    modifier = Modifier.weight(1f).testTag("tv_volume")
+                )
+                Text("أ−", color = palette.text.copy(alpha = 0.8f), fontSize = 13.sp, modifier = Modifier.clickable { onFontScale(state.settings.fontScale - 0.1f) })
+                Text("أ+", color = palette.text.copy(alpha = 0.9f), fontSize = 17.sp, modifier = Modifier.clickable { onFontScale(state.settings.fontScale + 0.1f) })
             }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(Icons.Default.VolumeUp, contentDescription = "الصوت", tint = palette.text.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
-            Slider(
-                value = state.volume.toFloat(),
-                onValueChange = { onVolume(it.toInt()) },
-                valueRange = 0f..state.maxVolume.toFloat().coerceAtLeast(1f),
-                colors = SliderDefaults.colors(
-                    thumbColor = palette.gold,
-                    activeTrackColor = palette.gold,
-                    inactiveTrackColor = palette.text.copy(alpha = 0.25f)
-                ),
-                modifier = Modifier.weight(1f).testTag("tv_volume")
-            )
-            Text("أ−", color = palette.text.copy(alpha = 0.8f), fontSize = 13.sp, modifier = Modifier.clickable { onFontScale(state.settings.fontScale - 0.1f) })
-            Text("أ+", color = palette.text.copy(alpha = 0.9f), fontSize = 17.sp, modifier = Modifier.clickable { onFontScale(state.settings.fontScale + 0.1f) })
         }
     }
 }

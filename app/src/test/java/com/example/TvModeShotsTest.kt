@@ -42,7 +42,7 @@ class TvModeShotsTest {
         currentAyah = "أُوْلَٰٓئِكَ عَلَىٰ هُدًى مِّن رَّبِّهِمْ ۖ وَأُوْلَٰٓئِكَ هُمُ ٱلْمُفْلِحُونَ",
         settings = TvSettings(background = TvBackground.MOSQUE, mode = TvDisplayMode.SINGLE),
         playback = TvPlayback(index = 4, playing = true, buffering = false, cachedAyahs = 12, totalAyahs = 286),
-        clock = "٠٥:٣٠",
+        clock = "٥:٣٠ ص",
         hijriDate = "٤ رجب ١٤٤٨ هـ",
         gregorianDate = "2026-12-23\nالأربعاء",
         juz = 1,

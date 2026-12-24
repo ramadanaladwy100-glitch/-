@@ -227,9 +227,14 @@ fun TvModeHost(
         }
     }
     val clock = remember(now) {
+        // زي التطبيق: ١٢ ساعة مع ص/م، والدقايق بخانتين
         val cal = Calendar.getInstance().apply { time = now }
-        String.format(Locale.ROOT, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
-            .let { com.example.ui.screens.arabicNumber(it.substring(0, 2).toInt()) + ":" + com.example.ui.screens.arabicNumber(it.substring(3, 5).toInt()) }
+        val hour24 = cal.get(Calendar.HOUR_OF_DAY)
+        val hour12 = if (hour24 % 12 == 0) 12 else hour24 % 12
+        val minute = cal.get(Calendar.MINUTE)
+        val mm = com.example.ui.screens.arabicNumber(minute / 10) + com.example.ui.screens.arabicNumber(minute % 10)
+        val suffix = if (hour24 < 12) "ص" else "م"
+        com.example.ui.screens.arabicNumber(hour12) + ":" + mm + " " + suffix
     }
     val hijri = remember(now) {
         val h = HijriUtils.of(now.time)
