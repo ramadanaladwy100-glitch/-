@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowAlarmManager
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = AlarmTestApp::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AlarmReliabilityTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
