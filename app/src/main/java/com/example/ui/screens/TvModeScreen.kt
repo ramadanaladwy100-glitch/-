@@ -1,5 +1,13 @@
 package com.example.ui.screens
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material.icons.filled.DateRange
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -319,47 +327,100 @@ private fun TvHeader(state: TvModeState, palette: TvPalette) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 22.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // فوق يمين: شارة «وضع التلفزيون» — فوق شمال: لوجو ترتيلي
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            TvLiveBadge(palette)
-            TvLogo(palette)
+        // فوق شمال: لوجو ترتيلي — فوق يمين: شارة «وضع التلفزيون».
+        // اتجاه الصف مثبّت LTR عشان المكان يفضل واحد على أي لغة جهاز.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                TvLogo(palette)
+                TvLiveBadge(palette)
+            }
         }
 
-        // شريط وسط: تاريخ ميلادي + ساعة + هجري في إطار ذهبي مدبب
+        // شريط وسط: تاريخ ميلادي + ساعة في مدالية + هجري، بإطار ذهبي مدبب زي القالب
         if (state.settings.showClock) {
-            TvGoldBar(palette, modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+            TvClockBar(state, palette)
+        }
+    }
+}
+
+/** شريط التاريخ والهجري والساعة زي القالب: تاريخ شمال، ساعة في النص، هجري يمين */
+@Composable
+private fun TvClockBar(state: TvModeState, palette: TvPalette) {
+    val shape = remember { CartoucheShape(12.dp) }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Color(0xE60A1F38))
+            .border(1.5.dp, palette.gold, shape)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+    ) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                // التاريخ الميلادي: التاريخ فوق واليوم تحته
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.DateRange,
+                        contentDescription = null,
+                        tint = palette.gold,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
                     Text(
                         text = state.gregorianDate,
                         color = palette.text,
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
+                        lineHeight = 15.sp,
+                        maxLines = 2,
                         modifier = Modifier.testTag("tv_date_line")
                     )
+                }
+                // الساعة في مدالية ذهبية
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xCC081A2E))
+                        .border(1.5.dp, palette.gold, RoundedCornerShape(50))
+                        .padding(horizontal = 14.dp, vertical = 3.dp)
+                ) {
                     Text(
                         text = state.clock,
                         color = palette.gold,
-                        fontSize = 22.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
                         modifier = Modifier.testTag("tv_clock")
                     )
+                }
+                // التاريخ الهجري
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Canvas(Modifier.size(18.dp)) {
+                        drawEightStar(
+                            center = Offset(size.width / 2f, size.height / 2f),
+                            radius = size.minDimension / 2f,
+                            color = palette.gold,
+                            filled = false
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
                     Text(
                         text = state.hijriDate,
                         color = palette.text,
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1
+                        maxLines = 1,
+                        modifier = Modifier.testTag("tv_hijri_line")
                     )
                 }
             }
@@ -371,23 +432,23 @@ private fun TvHeader(state: TvModeState, palette: TvPalette) {
 @Composable
 private fun TvLiveBadge(palette: TvPalette) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(50),
         color = Color(0xCC081A2E),
         border = androidx.compose.foundation.BorderStroke(1.5.dp, palette.gold),
         modifier = Modifier.testTag("tv_badge")
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.Tv,
                 contentDescription = null,
                 tint = palette.gold,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(18.dp)
             )
-            Text("وضع التلفزيون", color = palette.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text("وضع التلفزيون", color = palette.gold, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -400,7 +461,7 @@ private fun TvLogo(palette: TvPalette) {
         contentDescription = "ترتيلي — مع القرآن حياة أجمل",
         contentScale = ContentScale.Fit,
         modifier = Modifier
-            .height(64.dp)
+            .height(88.dp)
             .testTag("tv_logo")
     )
 }
@@ -421,98 +482,146 @@ private fun TvFooter(state: TvModeState, palette: TvPalette) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 22.dp, end = 22.dp, top = 8.dp, bottom = 6.dp)
+            .padding(start = 22.dp, end = 22.dp, top = 8.dp, bottom = 4.dp)
             .testTag("tv_footer")
     ) {
-        // شريط سفلي: القارئ (يمين) + السورة في إطار ذهبي وسط + الجزء والصفحة (شمال)
-        TvGoldBar(palette, modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Mic,
-                        contentDescription = null,
-                        tint = palette.gold,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("القارئ", color = palette.gold.copy(alpha = 0.8f), fontSize = 10.sp)
-                        Text(
-                            text = state.reciterName,
-                            color = palette.text,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                    }
-                }
-                // السورة في إطار ذهبي وسط
-                Box(
+        val barShape = remember { CartoucheShape(14.dp) }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(barShape)
+                .background(Color(0xE60A1F38))
+                .border(1.5.dp, palette.gold, barShape)
+        ) {
+            // نفس ترتيب القالب: الجزء والصفحة شمال — السورة في النص — القارئ يمين
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .border(1.5.dp, palette.gold, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = "سورة ${state.surahName}",
-                        color = palette.gold,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        modifier = Modifier.testTag("tv_surah_name")
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("الجزء", color = palette.gold.copy(alpha = 0.8f), fontSize = 10.sp)
-                        Text(
-                            text = arabicNumber(state.juz),
-                            color = palette.text,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    // رقم الصفحة بس لما يكون معروف: رقم غلط أسوأ من مفيش رقم
-                    if (state.page > 0) {
-                        Spacer(Modifier.width(14.dp))
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("الصفحة", color = palette.gold.copy(alpha = 0.8f), fontSize = 10.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("الجزء", color = palette.gold.copy(alpha = 0.8f), fontSize = 10.sp)
                             Text(
-                                text = arabicNumber(state.page),
+                                text = arabicNumber(state.juz),
                                 color = palette.text,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.testTag("tv_page")
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
                             )
                         }
+                        // رقم الصفحة بس لما يكون معروف: رقم غلط أسوأ من مفيش رقم
+                        if (state.page > 0) {
+                            Spacer(Modifier.width(10.dp))
+                            Box(
+                                Modifier
+                                    .width(1.dp)
+                                    .height(24.dp)
+                                    .background(palette.gold.copy(alpha = 0.35f))
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("الصفحة", color = palette.gold.copy(alpha = 0.8f), fontSize = 10.sp)
+                                Text(
+                                    text = arabicNumber(state.page),
+                                    color = palette.text,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.testTag("tv_page")
+                                )
+                            }
+                        }
+                    }
+
+                    // السورة في إطار ذهبي مدبب في النص
+                    val surahShape = remember { PointedShape(16.dp) }
+                    Box(
+                        modifier = Modifier
+                            .clip(surahShape)
+                            .background(Color(0xCC081A2E))
+                            .border(1.5.dp, palette.gold, surahShape)
+                            .padding(horizontal = 26.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "سُورَةُ ${state.surahName}",
+                            color = palette.gold,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            modifier = Modifier.testTag("tv_surah_name")
+                        )
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("القارئ", color = palette.gold.copy(alpha = 0.8f), fontSize = 10.sp)
+                            Text(
+                                text = state.reciterName,
+                                color = palette.text,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+                        Spacer(Modifier.width(7.dp))
+                        Icon(
+                            imageVector = Icons.Default.Mic,
+                            contentDescription = null,
+                            tint = palette.gold,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
             }
         }
+
         Spacer(Modifier.height(6.dp))
-        // شريط التقدم رفيع تحت خالص بلمعة ذهبية
+        // شريط التقدم رفيع تحت خالص، بلمعة ذهبية ونقطة مضيئة على رأس التقدم
+        val fraction = if (state.totalAyahs > 0) {
+            (state.ayahNumber.toFloat() / state.totalAyahs).coerceIn(0f, 1f)
+        } else 0f
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(4.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(palette.gold.copy(alpha = 0.18f))
+                .height(6.dp),
+            contentAlignment = Alignment.CenterStart
         ) {
-            val fraction = if (state.totalAyahs > 0) (state.ayahNumber.toFloat() / state.totalAyahs).coerceIn(0f, 1f) else 0f
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(palette.gold.copy(alpha = 0.18f))
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth(fraction)
-                    .height(4.dp)
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(2.dp))
                     .background(
-                        androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            listOf(palette.gold.copy(alpha = 0.65f), palette.gold, Color.White.copy(alpha = 0.9f))
+                        Brush.horizontalGradient(
+                            listOf(
+                                palette.gold.copy(alpha = 0.55f),
+                                palette.gold,
+                                Color.White.copy(alpha = 0.95f)
+                            )
                         )
                     )
-            )
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .size(9.dp)
+                        .background(
+                            Brush.radialGradient(
+                                listOf(Color.White, palette.gold.copy(alpha = 0.0f))
+                            ),
+                            CircleShape
+                        )
+                )
+            }
         }
     }
 }
@@ -532,42 +641,24 @@ private fun TvAyahFrame(palette: TvPalette, content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val inset = 6.dp.toPx()
-            val w = size.width - inset * 2
-            val h = size.height - inset * 2
-            // إطار خارجي رقيق
-            drawRoundRect(
-                color = palette.gold.copy(alpha = 0.35f),
-                topLeft = Offset(inset, inset),
-                size = Size(w, h),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()),
-                style = Stroke(width = 1.5.dp.toPx())
-            )
-            // إطار داخلي
-            val i2 = inset + 6.dp.toPx()
-            drawRoundRect(
-                color = palette.gold.copy(alpha = 0.18f),
-                topLeft = Offset(i2, i2),
-                size = Size(size.width - i2 * 2, size.height - i2 * 2),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(14.dp.toPx()),
-                style = Stroke(width = 1.dp.toPx())
-            )
-            // نجوم ثمانية في الأركان
-            val starR = 7.dp.toPx()
-            listOf(
-                Offset(i2 + starR * 2, i2 + starR * 2),
-                Offset(size.width - i2 - starR * 2, i2 + starR * 2),
-                Offset(i2 + starR * 2, size.height - i2 - starR * 2),
-                Offset(size.width - i2 - starR * 2, size.height - i2 - starR * 2)
-            ).forEach { c ->
-                drawEightStar(c, starR, palette.gold.copy(alpha = 0.7f), filled = false)
-            }
-        }
+        // سكاف متدرّج خفيف ورا الآية: يخلي النص يبان على صورة المسجد من غير ما يغطيها
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 26.dp, vertical = 18.dp),
+                .background(
+                    Brush.verticalGradient(
+                        0.00f to Color.Transparent,
+                        0.16f to Color(0x59000B18),
+                        0.50f to Color(0x8C000B18),
+                        0.84f to Color(0x59000B18),
+                        1.00f to Color.Transparent
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 30.dp, vertical = 22.dp),
             contentAlignment = Alignment.Center
         ) {
             content()
@@ -973,4 +1064,43 @@ internal fun Context.findActivity(): Activity? {
         ctx = ctx.baseContext
     }
     return null
+}
+
+// ---------------------------------------------------------------- أشكال القالب
+
+/** مستطيل مدبب الأركان (شامفِر) زي شرايط القالب الذهبية */
+private class CartoucheShape(private val notch: Dp) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val n = with(density) { notch.toPx() }.coerceAtMost(minOf(size.width, size.height) / 3f)
+        val path = Path().apply {
+            moveTo(n, 0f)
+            lineTo(size.width - n, 0f)
+            lineTo(size.width, n)
+            lineTo(size.width, size.height - n)
+            lineTo(size.width - n, size.height)
+            lineTo(n, size.height)
+            lineTo(0f, size.height - n)
+            lineTo(0f, n)
+            close()
+        }
+        return Outline.Generic(path)
+    }
+}
+
+/** شكل مدبب الطرفين زي إطار اسم السورة في القالب */
+private class PointedShape(private val tip: Dp) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val t = with(density) { tip.toPx() }.coerceAtMost(size.width / 3f)
+        val mid = size.height / 2f
+        val path = Path().apply {
+            moveTo(0f, mid)
+            lineTo(t, 0f)
+            lineTo(size.width - t, 0f)
+            lineTo(size.width, mid)
+            lineTo(size.width - t, size.height)
+            lineTo(t, size.height)
+            close()
+        }
+        return Outline.Generic(path)
+    }
 }
