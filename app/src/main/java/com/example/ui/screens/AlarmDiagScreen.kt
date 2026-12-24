@@ -1,8 +1,12 @@
 package com.example.ui.screens
 
 import android.content.ClipData
+import android.content.Intent
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -61,6 +65,10 @@ fun AlarmDiagScreen(onBack: () -> Unit) {
             val at = QiyamReminder.nextFire(context)
             if (at != null) "شغال — الموعد ${stamp(at)}" else "شغال بس مفيش موعد"
         } else "مقفول من إعداداته")
+        val power = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val exempt = power?.isIgnoringBatteryOptimizations(context.packageName) == true
+        sb.appendLine("• استثناء البطارية: " + if (exempt) "مستثنى ✔" else "مش مستثنى ⚠ (ده اللي بيقتل التنبيه والتطبيق مقفول)")
+        sb.appendLine("• الجهاز: ${Build.MANUFACTURER} ${Build.MODEL} — أندرويد ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
         sb.appendLine("• إذن المنبهات الدقيقة: " +
             if (com.example.data.notifications.SystemAlarm.exactAllowed(context)) "مسموح" else "مقفول ⚠")
         sb.appendLine("• إذن الإشعارات: " +
@@ -122,6 +130,24 @@ fun AlarmDiagScreen(onBack: () -> Unit) {
                     Spacer(Modifier.width(6.dp))
                     Text("امسح السجل")
                 }
+            }
+            val powerSvc = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            val exemptNow = powerSvc?.isIgnoringBatteryOptimizations(context.packageName) == true
+            if (!exemptNow) {
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                            .setData(android.net.Uri.parse("package:" + context.packageName))
+                        runCatching { context.startActivity(intent) }
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("alarm_diag_battery")
+                ) { Text("اسمح للتطبيق يشتغل في الخلفية (استثناء البطارية)") }
+                Text(
+                    "من غير الاستثناء ده أندرويد بيقفل التطبيق قبل الأذان، فالتنبيه ما بيجيش.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
             Spacer(Modifier.height(12.dp))
             Surface(
