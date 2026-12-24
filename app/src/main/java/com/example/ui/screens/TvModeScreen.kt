@@ -184,6 +184,28 @@ fun TvModeScreen(
             TvCornerStars(palette)
         }
 
+        // سكاف على مقاس الشاشة كلها: أغمق في النص وأخف للبراح — من غير أي حدود مستطيل
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val sw = constraints.maxWidth.toFloat()
+            val sh = constraints.maxHeight.toFloat()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xB8000B18),
+                                Color(0x99000B18),
+                                Color(0x4D000B18),
+                                Color(0x00000B18)
+                            ),
+                            center = Offset(sw / 2f, sh * 0.52f),
+                            radius = maxOf(sw, sh) * 0.80f
+                        )
+                    )
+            )
+        }
+
         Column(Modifier.fillMaxSize()) {
             // الشريط العلوي: السورة + الساعة + التاريخ
             TvHeader(state, palette)
@@ -641,27 +663,6 @@ private fun TvAyahFrame(palette: TvPalette, content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
-        // سكاف دائري متدرّج ورا الآية: يخلي النص يبان على صورة المسجد من غير حدود باينة
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val w = constraints.maxWidth.toFloat()
-            val h = constraints.maxHeight.toFloat()
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xEB000B18),
-                                Color(0xD9000B18),
-                                Color(0x8C000B18),
-                                Color(0x00000B18)
-                            ),
-                            center = Offset(w / 2f, h / 2f),
-                            radius = maxOf(w, h) * 0.55f
-                        )
-                    )
-            )
-        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
