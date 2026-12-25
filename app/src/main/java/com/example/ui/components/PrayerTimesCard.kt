@@ -340,6 +340,19 @@ fun PrayerTimesCardClassic(
                         }
                     }
                 }
+                // «صلى الله على محمد ﷺ» — صورة رمضان بخط عربي أبيض، شيلنا خلفيتها السودة
+                // (اللمعان بقى alpha) وبتظهر في ثيمة «قرمزي» بس، آخر الكارت، بنفس نسبها
+                if (com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CRIMSON) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.salawat_calligraphy_white),
+                            contentDescription = "صلى الله على محمد ﷺ",
+                            modifier = Modifier
+                                .height(58.dp)
+                                .testTag("prayer_card_salawat")
+                        )
+                    }
+                }
             }
         }
     }
@@ -565,19 +578,6 @@ fun PrayerTimesCardCream(
                                 )
                             }
                         }
-                    }
-                }
-                // «صلى الله على محمد ﷺ» — صورة رمضان بخط عربي أبيض، شيلنا خلفيتها السودة
-                // (اللمعان بقى alpha) وبتظهر في ثيمة «قرمزي» بس، آخر الكارت، بنفس نسبها
-                if (com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CRIMSON) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        androidx.compose.foundation.Image(
-                            painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.salawat_calligraphy_white),
-                            contentDescription = "صلى الله على محمد ﷺ",
-                            modifier = Modifier
-                                .height(58.dp)
-                                .testTag("prayer_card_salawat")
-                        )
                     }
                 }
             }
