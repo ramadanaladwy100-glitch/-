@@ -173,11 +173,27 @@ fun TvModeScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop
             )
-            // طبقة تعتيم خفيفة عشان النصوص الذهبية تبان فوق المسجد
+            // تعتيم خفيف على الخلفية، وأغمق في الشريط الأوسط اللي فيه الآية (بعرض الشاشة)
+            // — عشان القوس الفاتح يهدى والنص يبان من غير ما يبقى وراه مستطيل
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(Color(0x33000B18))
+            )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.00f to Color(0x00000B18),
+                            0.22f to Color(0x00000B18),
+                            0.34f to Color(0x73000B18),
+                            0.50f to Color(0x8C000B18),
+                            0.66f to Color(0x73000B18),
+                            0.78f to Color(0x00000B18),
+                            1.00f to Color(0x00000B18)
+                        )
+                    )
             )
         } else {
             TvBackgroundArt(palette)
@@ -643,26 +659,20 @@ private fun TvAyahFrame(palette: TvPalette, content: @Composable () -> Unit) {
     ) {
         // سكاف مرسوم على مساحة أكبر من مساحة الآية: أغمق نقطة تحت النص بالظبط،
         // والتدرّج بيخلص بره الحدود فمفيش أي حرف مستطيل باين (أفقي أو رأسي).
-        Canvas(Modifier.fillMaxSize()) {
-            // شريط غامق أفقي متساوي على عرض النص، والتدرّج بيخلص فوق وتحت بره مساحة الآية
-            // (على مساحة أكبر منها) — فأغمق نقطة تحت النص بالظبط ومفيش أي حدود مستطيل.
-            val overshoot = size.height * 0.35f
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colorStops = arrayOf(
+        // سكاف خفيف (٢٥–٣٠٪) فوق تعتيم الخلفية — بيدي فصل بسيط للنص من غير أي حدود
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
                         0.00f to Color(0x00000B18),
-                        0.22f to Color(0x8C000B18),
-                        0.50f to Color(0xD9000B18),
-                        0.78f to Color(0x8C000B18),
+                        0.28f to Color(0x3D000B18),
+                        0.50f to Color(0x4D000B18),
+                        0.72f to Color(0x3D000B18),
                         1.00f to Color(0x00000B18)
-                    ),
-                    startY = -overshoot,
-                    endY = size.height + overshoot
-                ),
-                topLeft = Offset(-40f, -overshoot),
-                size = Size(size.width + 80f, size.height + overshoot * 2)
-            )
-        }
+                    )
+                )
+        )
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -694,7 +704,7 @@ private fun TvAyahText(state: TvModeState, palette: TvPalette) {
                 text = state.currentAyah,
                 color = palette.text,
                 fontFamily = KfgqpcHafsFont,
-                style = TextStyle(shadow = androidx.compose.ui.graphics.Shadow(color = Color(0xCC000000), offset = Offset(0f, 2f), blurRadius = 10f)),
+                style = TextStyle(shadow = androidx.compose.ui.graphics.Shadow(color = Color(0xE6000000), offset = Offset(0f, 1f), blurRadius = 18f)),
                 fontSize = fitted.sp,
                 lineHeight = (fitted * 1.85f).sp,
                 textAlign = TextAlign.Center,
@@ -711,7 +721,7 @@ private fun TvAyahText(state: TvModeState, palette: TvPalette) {
                     text = state.currentAyah,
                     color = palette.gold,
                     fontFamily = KfgqpcHafsFont,
-                    style = TextStyle(shadow = androidx.compose.ui.graphics.Shadow(color = Color(0xCC000000), offset = Offset(0f, 2f), blurRadius = 10f)),
+                    style = TextStyle(shadow = androidx.compose.ui.graphics.Shadow(color = Color(0xE6000000), offset = Offset(0f, 1f), blurRadius = 18f)),
                     fontSize = fitted.sp,
                     lineHeight = (fitted * 1.8f).sp,
                     textAlign = TextAlign.Center,
@@ -724,7 +734,7 @@ private fun TvAyahText(state: TvModeState, palette: TvPalette) {
                         text = text,
                         color = palette.text.copy(alpha = (0.92f - i * 0.10f).coerceAtLeast(0.62f)),
                         fontFamily = KfgqpcHafsFont,
-                        style = TextStyle(shadow = androidx.compose.ui.graphics.Shadow(color = Color(0xCC000000), offset = Offset(0f, 2f), blurRadius = 10f)),
+                        style = TextStyle(shadow = androidx.compose.ui.graphics.Shadow(color = Color(0xE6000000), offset = Offset(0f, 1f), blurRadius = 18f)),
                         fontSize = (fitted * 0.82f).sp,
                         lineHeight = (fitted * 1.5f).sp,
                         textAlign = TextAlign.Center,
