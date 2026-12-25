@@ -148,11 +148,6 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.LOCALE_CHANGED" />
-                <!-- عقرب الثواني: تكة كل ثانية والشاشة مفتوحة، وبتقف أول ما تقفل -->
-                <action android:name="com.example.action.TARTEELI_CLOCK_TICK" />
-                <action android:name="android.intent.action.SCREEN_ON" />
-                <action android:name="android.intent.action.SCREEN_OFF" />
-                <action android:name="android.intent.action.USER_PRESENT" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
