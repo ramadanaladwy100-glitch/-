@@ -48,12 +48,12 @@ class WidgetLiveTest {
         MoreStore.saveLocationLabel(app, "طنطا")
     }
 
-    private fun build(name: String, wDp: Int, hDp: Int): View {
+    private fun build(name: String, wDp: Int, hDp: Int, crimson: Boolean = false): View {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val d = app.resources.displayMetrics.density
         val wPx = (wDp * d).toInt()
         val hPx = (hDp * d).toInt()
-        val rv = TarteeliClockWidgetProvider.buildViews(app, wDp, hDp, wPx, hPx)
+        val rv = TarteeliClockWidgetProvider.buildViews(app, wDp, hDp, wPx, hPx, crimson)
         val ctrl = Robolectric.buildActivity(Activity::class.java).setup()
         val act = ctrl.get()
         val parent = FrameLayout(act)
@@ -132,5 +132,11 @@ class WidgetLiveTest {
             "الوقت خارج الويدجت (x=${loc[0]} عرض=$w)",
             loc[0] >= 0 && loc[0] + clock.width <= w + 2
         )
+    }
+
+    /** لقطة الويدجت بالقرمزي — نفس التصميم بخلفية الثيمة النبيتي-ذهبي */
+    @Test
+    fun crimson_widget_shot() {
+        build("widget-crimson", 250, 130, crimson = true)
     }
 }
