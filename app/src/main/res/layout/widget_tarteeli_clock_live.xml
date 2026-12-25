@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ويدجت «ساعة ترتيلي» — النسخة الحيّة (أندرويد ١٢+).
+     الخلفية والزخرفة والمواقيت صورة واحدة، لكن الوقت والعدّاد عناصر حقيقية:
+     TextClock بيعرض الوقت من ساعة النظام وبيتحدّث لوحده كل دقيقة،
+     وChronometer بيعد تنازلي كل ثانية لوحده. يعني مفيش اعتماد على منبّه
+     التحديث بتاع التطبيق عشان الوقت يبان صح — ده اللي كان بيجمّد الساعة. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/tw_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:contentDescription="ساعة ترتيلي" />
+
+    <!-- الوقت الرقمي: محاذاة لليمين، وبادينج اليمين بيتحسب وقت التحديث
+         فآخر رقم يقف بالظبط على مكانه في التصميم -->
+    <TextClock
+        android:id="@+id/tw_time"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:gravity="top|end"
+        android:includeFontPadding="false"
+        android:fontFamily="@font/cairo"
+        android:textStyle="bold"
+        android:textColor="#F2DEA4"
+        android:shadowColor="#AA000000"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="5"
+        android:format12Hour="h:mm"
+        android:format24Hour="H:mm" />
+
+    <!-- ص/م -->
+    <TextClock
+        android:id="@+id/tw_ampm"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:gravity="top|start"
+        android:includeFontPadding="false"
+        android:fontFamily="@font/cairo"
+        android:textStyle="bold"
+        android:textColor="#F2DEA4"
+        android:shadowColor="#AA000000"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="5"
+        android:format12Hour="a"
+        android:format24Hour="" />
+
+    <!-- العدّاد التنازلي للصلاة الجاية -->
+    <Chronometer
+        android:id="@+id/tw_count"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:gravity="top|center_horizontal"
+        android:includeFontPadding="false"
+        android:fontFamily="@font/cairo"
+        android:textStyle="bold"
+        android:textColor="#F2DEA4"
+        android:shadowColor="#AA000000"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="5"
+        android:countDown="true"
+        android:format="%s" />
+
+    <!-- الميدالية: بترسم جوه صورة التصميم، وده صندوق شفاف فوقها بيستقبل الدوس -->
+    <FrameLayout
+        android:id="@+id/tw_medallion_box"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <ImageView
+            android:id="@+id/tw_medallion"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_gravity="end|top"
+            android:contentDescription="الصلاة على النبي"
+            android:src="@drawable/salawat_widget_line" />
+    </FrameLayout>
+</FrameLayout>

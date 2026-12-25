@@ -50,13 +50,26 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == ACTION_REFRESH) refreshAll(context)
+        // أي تغيير في ساعة النظام أو منطقتها أو التاريخ أو اللغة لازم يعيد الرسم فورًا،
+        // مش يستنى منبّه التحديث الجاي — ده اللي كان بيخلي الويدجت واقف على وقت قديم.
+        when (intent.action) {
+            ACTION_REFRESH,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_DATE_CHANGED,
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_LOCALE_CHANGED -> refreshAll(context)
+        }
     }
 
     companion object {
         const val ACTION_REFRESH = "com.example.action.TARTEELI_CLOCK_REFRESH"
         private const val REQ_REFRESH = 7601
-        private const val REFRESH_EVERY_MS = 15 * 1000L
+        /** على الأجهزة اللي فيها الوقت والعدّاد عناصر حيّة، الصورة محتاجة تتحدّث بس لما
+         *  تتغيّر الصلاة الجاية أو التاريخ — فمش لازم نصحّي المعالج كل ربع دقيقة. */
+        private val REFRESH_EVERY_MS: Long
+            get() = if (Build.VERSION.SDK_INT >= 31) 30 * 60 * 1000L else 15 * 1000L
 
         /** تحديث كل النسخ الموجودة على الشاشة الرئيسية */
         fun refreshAll(context: Context) {
@@ -91,10 +104,13 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 nextPrayerAt(context)?.let { prayerAt ->
                     if (prayerAt + 1000L in (now + 5000L)..at) at = prayerAt + 1000L
                 }
+                // RTC_WAKEUP + AllowWhileIdle: المنبّه العادي (RTC من غير wakeup) بيتأجّل
+                // في وضع النوم، فالويدجت يفضل واقف ساعات. لو الإذن الدقيق ناقص بنستخدم
+                // النسخة اللي بتصحّي من النوم برضه بدل منبّه عادي بيتأجّل.
                 if (SystemAlarm.exactAllowed(context)) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC, at, refreshPi(context))
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, refreshPi(context))
                 } else {
-                    am.set(AlarmManager.RTC, at, refreshPi(context))
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, refreshPi(context))
                 }
             } catch (_: Throwable) {
             }
@@ -402,7 +418,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
          * بنحسب النسبة ونكبّر/نصغّر بالحفاظ عليها، والفراغ اللي حواليه بيتملا بلون الخلفية نفسه،
          * فمافيش قص ولا حواف مقطوعة على أي مقاس. الميدالية بتترسم جوه التصميم نفسه.
          */
-        internal fun renderDesignFrame(context: Context, wPx: Int, hPx: Int): DesignFrame? {
+        internal fun renderDesignFrame(context: Context, wPx: Int, hPx: Int, live: Boolean = false): DesignFrame? {
             return try {
                 val now = Calendar.getInstance()
                 val times = MoreStore.loadPrayerTimes(context).filter { it.first != "الشروق" }.take(5)
@@ -435,7 +451,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                     )
                 } catch (_: Throwable) {
                 }
-                val design = com.example.ui.clock.TarteeliClockDesign.render(context, wPx, model) ?: return null
+                val design = com.example.ui.clock.TarteeliClockDesign.render(context, wPx, model, live) ?: return null
                 val out = android.graphics.Bitmap.createBitmap(wPx, hPx, android.graphics.Bitmap.Config.ARGB_8888)
                 val c = android.graphics.Canvas(out)
                 // خلفية المستطيل كله بلون التصميم الداخلي (مش قص للتصميم)
@@ -451,13 +467,30 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                     }
                 )
                 val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
-                // نسبة التصميم محفوظة، وجواه هامش آمن ٣٪ فمافيش عنصر بيلزق في الكادر
-                val safe = 0.94f
+                // نسبة التصميم محفوظة، والهامش الآمن بقى ١٪ بدل ٦٪ فالكارت بيملا الخانة
+                val safe = 0.99f
                 val scale = minOf(wPx.toFloat() / design.width, hPx.toFloat() / design.height) * safe
                 val dw = design.width * scale
                 val dh = design.height * scale
                 val dx = (wPx - dw) / 2f
                 val dy = (hPx - dh) / 2f
+                // الفراغ اللي حوالين التصميم (لما نسبة خانة اللانشر مش نسبة الرسمة) كان بيبان
+                // فراغ سادة. بقى بيتملا بنفس التصميم مكبّر ومموّه + تعتيم، فالشكل كامل من الحرف للحرف.
+                if (dw < wPx - 2f || dh < hPx - 2f) {
+                    try {
+                        val coverScale = maxOf(wPx.toFloat() / design.width, hPx.toFloat() / design.height)
+                        val sw = (design.width * coverScale / 14f).toInt().coerceIn(16, 512)
+                        val sh = (design.height * coverScale / 14f).toInt().coerceIn(16, 512)
+                        val small = android.graphics.Bitmap.createScaledBitmap(design, sw, sh, true)
+                        c.drawBitmap(small, null, android.graphics.RectF(0f, 0f, wPx.toFloat(), hPx.toFloat()), paint)
+                        if (small !== design) small.recycle()
+                        c.drawRect(
+                            0f, 0f, wPx.toFloat(), hPx.toFloat(),
+                            android.graphics.Paint().apply { color = 0xB4000000.toInt() }
+                        )
+                    } catch (_: Throwable) {
+                    }
+                }
                 c.drawBitmap(design, null, android.graphics.RectF(dx, dy, dx + dw, dy + dh), paint)
                 // الصلاة على النبي في ركن التصميم نفسه: فوق يمين، جوه الإطار.
                 // دي صورة الخط اللي رمضان بعتها (خط «صلى الله عليه» أبيض على شفاف)،
@@ -488,7 +521,6 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
 
         private fun updateOne(context: Context, mgr: AppWidgetManager, id: Int) {
             try {
-                val v = RemoteViews(context.packageName, R.layout.widget_tarteeli_clock)
                 val opts = try { mgr.getAppWidgetOptions(id) } catch (_: Throwable) { null }
                 val density = context.resources.displayMetrics.density
                 // بناخد أقصى مقاس اللانشر بيديه (أقرب للخلية الحقيقية) بدل الأدنى،
@@ -511,52 +543,136 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                     wPx = (wPx * k).toInt().coerceAtLeast(120)
                     hPx = (hPx * k).toInt().coerceAtLeast(90)
                 }
-                val big = hDp >= 110 && wDp >= 180
-                val frame = if (big) renderDesignFrame(context, wPx, hPx) else null
-                val bmp = frame?.bitmap ?: render(context, wPx, hPx, wDp, hDp)
-                bmp?.let { v.setImageViewBitmap(R.id.tw_image, WidgetRound.corners(it, 22f * density)) }
-
-                // الميدالية (الصلاة على النبي) في الجنب الفاضي، والدوس عليها بيفتح قسم الصلاة على النبي
-                val salawat = Intent(context, com.example.MainActivity::class.java).apply {
-                    putExtra("open_more", "SALAWAT")
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                }
-                v.setOnClickPendingIntent(
-                    R.id.tw_medallion,
-                    PendingIntent.getActivity(context, 462, salawat, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                )
-                // مكان الصلاة على النبي المرسوم نفسه: بنحط فوقه مستطيل شفاف بيستقبل الدوس
-                frame?.let { f ->
-                    val boxW = f.medallion.width().toInt().coerceAtLeast(1)
-                    val boxH = f.medallion.height().toInt().coerceAtLeast(1)
-                    if (android.os.Build.VERSION.SDK_INT >= 31) {
-                        v.setViewLayoutWidth(R.id.tw_medallion, boxW.toFloat(), android.util.TypedValue.COMPLEX_UNIT_PX)
-                        v.setViewLayoutHeight(R.id.tw_medallion, boxH.toFloat(), android.util.TypedValue.COMPLEX_UNIT_PX)
-                    }
-                    // نزحزح الصندوق لمكان الرسمة بالظبط، فالدوس يقع عليها على أي مقاس
-                    v.setImageViewResource(R.id.tw_medallion, android.R.color.transparent)
-                    val padEnd = (wPx - f.medallion.right).toInt()
-                    val padTop = f.medallion.top.toInt()
-                    v.setViewPadding(
-                        R.id.tw_medallion_box,
-                        0,
-                        padTop.coerceAtLeast(0),
-                        padEnd.coerceAtLeast(0),
-                        0
-                    )
-                }
-
-                val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-                if (launch != null) {
-                    v.setOnClickPendingIntent(
-                        R.id.tw_root,
-                        PendingIntent.getActivity(context, 461, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                    )
-                }
-                mgr.updateAppWidget(id, v)
+                mgr.updateAppWidget(id, buildViews(context, wDp, hDp, wPx, hPx))
             } catch (t: Throwable) {
                 CrashLog.record(context, "widget/update", t)
             }
+        }
+
+        /**
+         * يبني محتوى الويدجت لمقاس معيّن. منفصلة عن AppWidgetManager عشان تتختبر
+         * وتترسم في تست من غير لانشر.
+         */
+        internal fun buildViews(context: Context, wDp: Int, hDp: Int, wPx: Int, hPx: Int): RemoteViews {
+            val density = context.resources.displayMetrics.density
+            // من أندرويد ١٢ بنستخدم التخطيط الحيّ: الوقت والعدّاد عناصر حقيقية بتتحدّث لوحدها.
+            // على ما قبل كده مفيش setViewPadding/setViewLayoutWidth بالبكسل، فبنسيب الصورة الكاملة.
+            val live = Build.VERSION.SDK_INT >= 31
+            val v = RemoteViews(
+                context.packageName,
+                if (live) R.layout.widget_tarteeli_clock_live else R.layout.widget_tarteeli_clock
+            )
+            val big = hDp >= 110 && wDp >= 180
+            val frame = if (big) renderDesignFrame(context, wPx, hPx, live) else null
+            val bmp = frame?.bitmap ?: render(context, wPx, hPx, wDp, hDp)
+            bmp?.let { v.setImageViewBitmap(R.id.tw_image, WidgetRound.corners(it, 22f * density)) }
+            if (frame != null && live) placeLive(context, v, frame, wPx)
+
+            // الميدالية (الصلاة على النبي) في الجنب الفاضي، والدوس عليها بيفتح قسم الصلاة على النبي
+            val salawat = Intent(context, com.example.MainActivity::class.java).apply {
+                putExtra("open_more", "SALAWAT")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+            v.setOnClickPendingIntent(
+                R.id.tw_medallion,
+                PendingIntent.getActivity(context, 462, salawat, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            )
+            // مكان الصلاة على النبي المرسوم نفسه: بنحط فوقه مستطيل شفاف بيستقبل الدوس.
+            // setViewLayoutWidth/setViewPadding بالبكسل موجودين من أندرويد ١٢ بس — قبل كده
+            // الكود كان بيرمي استثناء بيتلقط، وده كان بيمنع تحديث الويدجت خالص.
+            if (Build.VERSION.SDK_INT >= 31) frame?.let { f ->
+                val boxW = f.medallion.width().toInt().coerceAtLeast(1)
+                val boxH = f.medallion.height().toInt().coerceAtLeast(1)
+                v.setViewLayoutWidth(R.id.tw_medallion, boxW.toFloat(), android.util.TypedValue.COMPLEX_UNIT_PX)
+                v.setViewLayoutHeight(R.id.tw_medallion, boxH.toFloat(), android.util.TypedValue.COMPLEX_UNIT_PX)
+                // نزحزح الصندوق لمكان الرسمة بالظبط، فالدوس يقع عليها على أي مقاس
+                v.setImageViewResource(R.id.tw_medallion, android.R.color.transparent)
+                val padEnd = (wPx - f.medallion.right).toInt()
+                val padTop = f.medallion.top.toInt()
+                v.setViewPadding(
+                    R.id.tw_medallion_box,
+                    0,
+                    padTop.coerceAtLeast(0),
+                    padEnd.coerceAtLeast(0),
+                    0
+                )
+            }
+
+            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            if (launch != null) {
+                v.setOnClickPendingIntent(
+                    R.id.tw_root,
+                    PendingIntent.getActivity(context, 461, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                )
+            }
+            return v
+        }
+
+        /**
+         * توزيع عناصر الوقت الحيّة على أماكنها في التصميم.
+         * كل الإحداثيات هي إحداثيات الرسمة الأصلية (1536×1024) محوّلة لبكسل الويدجت الحقيقي
+         * بنفس النسبة اللي اترسمت بيها الصورة، فمهما كان مقاس الويدجت العناصر تفضل في مكانها.
+         */
+        private fun placeLive(context: Context, v: RemoteViews, f: DesignFrame, wPx: Int) {
+            val k = f.design.width() / com.example.ui.clock.TarteeliClockDesign.W
+            fun dx(d: Float) = f.design.left + d * k
+            fun dy(d: Float) = f.design.top + d * k
+
+            val cairo = try {
+                androidx.core.content.res.ResourcesCompat.getFont(context, R.font.cairo)
+            } catch (_: Throwable) {
+                null
+            }
+            // خط الأساس: أعلى النص = خط الأساس + ارتفاع الحرف فوقه، بنفس الخط والمقاس
+            fun topFor(sizeDesign: Float, baselineDesign: Float): Int {
+                val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                p.typeface = if (cairo != null) {
+                    android.graphics.Typeface.create(cairo, android.graphics.Typeface.BOLD)
+                } else {
+                    android.graphics.Typeface.DEFAULT_BOLD
+                }
+                p.textSize = sizeDesign * k
+                return (dy(baselineDesign) + p.fontMetrics.ascent).toInt().coerceAtLeast(0)
+            }
+
+            // الوقت الرقمي: آخره عند 985 وخط أساسه 392 في الرسمة
+            v.setTextViewTextSize(R.id.tw_time, TypedValue.COMPLEX_UNIT_PX, 150f * k)
+            v.setViewPadding(
+                R.id.tw_time,
+                0,
+                topFor(150f, 392f),
+                (wPx - dx(985f)).toInt().coerceAtLeast(0),
+                0
+            )
+
+            // ص/م: بتبدأ عند 998 على نفس خط الأساس
+            v.setTextViewTextSize(R.id.tw_ampm, TypedValue.COMPLEX_UNIT_PX, 52f * k)
+            v.setViewPadding(
+                R.id.tw_ampm,
+                dx(998f).toInt().coerceAtLeast(0),
+                topFor(52f, 392f),
+                0,
+                0
+            )
+
+            // العدّاد: متوسّط عند 800 وخط أساسه 588
+            val target = nextPrayerAt(context)
+            val base = if (target != null) {
+                SystemClock.elapsedRealtime() + (target - System.currentTimeMillis())
+            } else {
+                SystemClock.elapsedRealtime()
+            }
+            v.setChronometerCountDown(R.id.tw_count, true)
+            v.setChronometer(R.id.tw_count, base, "%s", true)
+            v.setTextViewTextSize(R.id.tw_count, TypedValue.COMPLEX_UNIT_PX, 52f * k)
+            val centreOffset = (2f * dx(800f) - wPx).toInt()
+            v.setViewPadding(
+                R.id.tw_count,
+                centreOffset.coerceAtLeast(0),
+                topFor(52f, 588f),
+                (-centreOffset).coerceAtLeast(0),
+                0
+            )
         }
 
         /** يصغّر النص لو أعرض من المساحة المتاحة (عشان ما يتعداش حدود الكارت في أي مقاس) */

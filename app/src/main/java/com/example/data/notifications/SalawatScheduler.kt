@@ -94,7 +94,7 @@ object SalawatScheduler {
      * قناة إشعار مستقلة لكل تسجيل مختار: قنوات أندرويد ٨+ بتجمّد الصوت بعد أول إنشاء،
      * فأي تغيير في الصوت لازم قناة برقم جديد وإلا الاختيار بيتجاهل بصمت.
      */
-    fun soundChannel(selection: String) = "salawat_snd_" + selection.replace(':', '_').replace('.', '_') + "_v1"
+    fun soundChannel(selection: String) = "salawat_snd_" + selection.replace(':', '_').replace('.', '_') + "_v2"
 
     /** رابط المورد بالرقم مش بالاسم: الأسماء بتتغيّر وقت ضغط الموارد فالرابط الاسمي مابيتحلّش */
     fun clipUri(context: Context, resId: Int): android.net.Uri =
@@ -112,8 +112,15 @@ object SalawatScheduler {
         nm.deleteNotificationChannel(CH_DEFAULT)
         for (n in 1..8) nm.deleteNotificationChannel("salawat_clip${n}_v2")
         for (raw in CLIP_RAW) nm.deleteNotificationChannel("salawat_clip${raw}_v3")
+        // القنوات القديمة اللي كان صوتها على ستريم الإشعارات — بتتشال عشان تتولّد من جديد
+        for (sel in CLIP_RES.indices.map { "builtin:$it" } + MINSHAWI_RES.indices.map { "minshawi:$it" }) {
+            nm.deleteNotificationChannel("salawat_snd_" + sel.replace(':', '_').replace('.', '_') + "_v1")
+        }
+        // قناة الصوت دي احتياطي بس: بتشتغل لو النظام منع تشغيل الخدمة (أندرويد ١٢+ بيمنع
+        // خدمة من الخلفية في حالات). كانت USAGE_NOTIFICATION يعني بتطلع على ستريم الإشعارات
+        // اللي بيبقى واطي أو مكتوم في الصامت — فبقت USAGE_ALARM زي المنبه.
         val attrs = android.media.AudioAttributes.Builder()
-            .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+            .setUsage(android.media.AudioAttributes.USAGE_ALARM)
             .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
         val sounds = CLIP_RES.indices.map { "builtin:$it" to CLIP_RES[it] } +

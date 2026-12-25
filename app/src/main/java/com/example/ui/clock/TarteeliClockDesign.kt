@@ -92,7 +92,7 @@ object TarteeliClockDesign {
     }
 
     /** بيرسم الساعة كاملة ويرجّع صورة جاهزة للعرض. */
-    fun render(context: Context, widthPx: Int, model: Model): Bitmap? {
+    fun render(context: Context, widthPx: Int, model: Model, live: Boolean = false): Bitmap? {
         val width = widthPx.coerceAtLeast(120)
         val height = (width * H / W).toInt().coerceAtLeast(1)
         val bg = background(context, width) ?: return null
@@ -108,22 +108,27 @@ object TarteeliClockDesign {
             canvas.drawText(arDigits(model.gregorian), 1022f, 158f, paint(context, 42f, Paint.Align.RIGHT, false))
             canvas.drawText(arDigits(model.hijri), 1032f, 246f, paint(context, 38f, Paint.Align.RIGHT, false))
 
-            // الوقت الرقمي
-            val hh = when {
-                model.hour24 == 0 -> 12
-                model.hour24 > 12 -> model.hour24 - 12
-                else -> model.hour24
+            // الوقت الرقمي — في الويدجت بيترسم كعنصر حقيقي بيتحدّث لوحده (TextClock)
+            // فبنشيله من الصورة عشان مايبقاش فيه رقمين فوق بعض
+            if (!live) {
+                val hh = when {
+                    model.hour24 == 0 -> 12
+                    model.hour24 > 12 -> model.hour24 - 12
+                    else -> model.hour24
+                }
+                val timeText = arDigits("$hh:" + model.minute.toString().padStart(2, '0'))
+                canvas.drawText(timeText, 985f, 392f, paint(context, 150f, Paint.Align.RIGHT, true))
+                canvas.drawText(
+                    if (model.hour24 >= 12) "م" else "ص",
+                    998f, 392f, paint(context, 52f, Paint.Align.LEFT, true)
+                )
             }
-            val timeText = arDigits("$hh:" + model.minute.toString().padStart(2, '0'))
-            canvas.drawText(timeText, 985f, 392f, paint(context, 150f, Paint.Align.RIGHT, true))
-            canvas.drawText(
-                if (model.hour24 >= 12) "م" else "ص",
-                998f, 392f, paint(context, 52f, Paint.Align.LEFT, true)
-            )
 
-            // الصلاة القادمة والعداد
+            // الصلاة القادمة والعداد — العدّاد كمان عنصر حقيقي (Chronometer) في الويدجت
             canvas.drawText(model.nextName, 888f, 505f, paint(context, 62f, Paint.Align.CENTER, false, ruqaa = true))
-            canvas.drawText(arDigits(model.countdown), 800f, 588f, paint(context, 52f, Paint.Align.CENTER, true))
+            if (!live) {
+                canvas.drawText(arDigits(model.countdown), 800f, 588f, paint(context, 52f, Paint.Align.CENTER, true))
+            }
             canvas.drawText("متبقي", 1012f, 586f, paint(context, 34f, Paint.Align.RIGHT, false, ruqaa = true))
 
             // مواقيت الصلوات الخمس (الأسماء مرسومة في الخلفية)
@@ -141,7 +146,9 @@ object TarteeliClockDesign {
                 canvas.drawText(model.city, 790f, 944f, paint(context, 40f, Paint.Align.RIGHT, false))
             }
 
-            drawHands(canvas, model)
+            // في الويدجت (live) العقارب بتتشال: الصورة بتتحدّث على فترات،
+            // فالعقارب هتفضل متأخرة عن الوقت الحقيقي اللي بيعرضه TextClock — تناقض ظاهر
+            if (!live) drawHands(canvas, model) else drawHub(canvas)
 
             canvas.restore()
             out
@@ -150,7 +157,7 @@ object TarteeliClockDesign {
         }
     }
 
-    private fun drawHands(canvas: Canvas, model: Model) {
+    private fun drawHands(canvas: Canvas, model: Model, secondHand: Boolean = true) {
         val hourAngle = (model.hour24 % 12) * 30f + model.minute * 0.5f
         val minuteAngle = model.minute * 6f
         val secondAngle = model.second * 6f
@@ -165,13 +172,21 @@ object TarteeliClockDesign {
         cream.strokeWidth = 8f
         hand(canvas, minuteAngle, 152f, 18f, cream)
 
-        val red = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFFDE5650.toInt()
-            strokeWidth = 3f
-            strokeCap = Paint.Cap.ROUND
+        if (secondHand) {
+            val red = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFFDE5650.toInt()
+                strokeWidth = 3f
+                strokeCap = Paint.Cap.ROUND
+            }
+            hand(canvas, secondAngle, 176f, 22f, red)
         }
-        hand(canvas, secondAngle, 176f, 22f, red)
 
+        val hub = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE2BE6E.toInt() }
+        canvas.drawCircle(CX, CY, 9f, hub)
+    }
+
+    /** مركز الساعة الذهبي — بيفضل مرسوم في الويدجت حتى من غير عقارب */
+    private fun drawHub(canvas: Canvas) {
         val hub = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE2BE6E.toInt() }
         canvas.drawCircle(CX, CY, 9f, hub)
     }
