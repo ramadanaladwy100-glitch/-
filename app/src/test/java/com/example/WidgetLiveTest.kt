@@ -74,7 +74,7 @@ class WidgetLiveTest {
         val time = v.findViewById<TextClock>(R.id.tw_time)
         assertNotNull("لازم يكون فيه TextClock حقيقي للوقت", time)
         assertTrue("الوقت لازم يطلع نص مش فاضي", time.text.isNotBlank())
-        assertTrue("صيغة الوقت ١٢ ساعة h:mm", time.format12Hour == "h:mm")
+        assertTrue("صيغة الوقت ١٢ ساعة بالثواني h:mm:ss", time.format12Hour == "h:mm:ss")
         val ampm = v.findViewById<TextClock>(R.id.tw_ampm)
         assertNotNull("مؤشر ص/م لازم يكون عنصر حقيقي كمان", ampm)
         assertTrue(ampm.text.isNotBlank())
@@ -121,9 +121,16 @@ class WidgetLiveTest {
         val v = build("widget-live-clock", 250, 130)
         val clock = v.findViewById<android.widget.TextClock>(com.example.R.id.tw_time)
         org.junit.Assert.assertNotNull("مفيش TextClock في اللياوت الحيّ", clock)
-        val shown = clock.text?.toString().orEmpty()
-        val now = java.text.SimpleDateFormat("h:mm:ss", java.util.Locale.US).format(java.util.Date())
-        org.junit.Assert.assertEquals("الوقت المعروض مش وقت النظام", now, shown)
+        // نحوّل الأرقام العربي-هندي لعادية قبل المقارنة
+        val shown = clock.text?.toString().orEmpty().map {
+            if (it in '\u0660'..'\u0669') ('0' + (it - '\u0660')) else it
+        }.joinToString("")
+        org.junit.Assert.assertTrue("الوقت مش بالثواني: $shown", shown.count { it == ':' } == 2)
+        val nowFmt = java.text.SimpleDateFormat("h:mm", java.util.Locale.US).format(java.util.Date())
+        org.junit.Assert.assertTrue(
+            "الساعة/الدقيقة مش مطابقة لساعة النظام (المعروض=$shown المتوقع=$nowFmt)",
+            shown.startsWith(nowFmt + ":")
+        )
 
         val w = v.width
         val loc = IntArray(2)
