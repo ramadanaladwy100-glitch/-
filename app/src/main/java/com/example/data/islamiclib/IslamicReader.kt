@@ -137,7 +137,16 @@ object IslamicReader {
         for (i in text.indices) {
             val ch = text[i]
             if (isDiacritic(ch)) continue
-            sb.append(ch.lowercaseChar())
+            // توحيد الحروف اللي بتتكتب بأكتر من شكل في النصوص القديمة
+            sb.append(
+                when (ch) {
+                    'ى' -> 'ي'
+                    'أ', 'إ', 'آ', 'ٱ' -> 'ا'
+                    'ؤ' -> 'و'
+                    'ئ' -> 'ي'
+                    else -> ch.lowercaseChar()
+                }
+            )
             map[n++] = i
         }
         return sb.toString() to map.copyOf(n)
