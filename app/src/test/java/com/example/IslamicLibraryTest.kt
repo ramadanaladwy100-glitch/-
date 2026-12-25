@@ -111,4 +111,13 @@ class IslamicLibraryTest {
             assertTrue("«$dup» لسه مكرر في قسم الكتب القديم", !ids.contains(dup))
         }
     }
+
+    @Test
+    fun search_ignores_diacritics() {
+        val nawawi = books.first { it.slug == "nawawi40" }
+        val pages = IslamicReader.pages(ctx, nawawi)
+        // النص مشكّل، والبحث لازم يلاقي الكلمة من غير تشكيل
+        assertTrue("بحث «النيات» لازم يلاقي «النِّيَّات»", IslamicReader.search(pages, "النيات").isNotEmpty())
+        assertTrue("بحث «إنما الأعمال» لازم يلاقي", IslamicReader.search(pages, "إنما الأعمال").isNotEmpty())
+    }
 }

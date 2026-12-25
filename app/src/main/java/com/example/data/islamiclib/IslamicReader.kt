@@ -125,16 +125,38 @@ object IslamicReader {
         return paginate(text)
     }
 
-    /** بحث داخل الكتاب. */
+    /** تشكيل عربي بنشيله قبل البحث عشان «الوحي» تلاقي «الْوَحْي». */
+    private fun isDiacritic(ch: Char): Boolean =
+        (ch in '\u064B'..'\u0652') || ch == '\u0670' || (ch in '\u06D6'..'\u06ED') || ch == '\u0640'
+
+    /** نص مطبّع + خريطة ترجع كل حرف لأصله (عشان نطلّع المقتطف من النص الأصلي). */
+    private fun normalize(text: String): Pair<String, IntArray> {
+        val sb = StringBuilder(text.length)
+        val map = IntArray(text.length)
+        var n = 0
+        for (i in text.indices) {
+            val ch = text[i]
+            if (isDiacritic(ch)) continue
+            sb.append(ch.lowercaseChar())
+            map[n++] = i
+        }
+        return sb.toString() to map.copyOf(n)
+    }
+
+    /** بحث داخل الكتاب — بيتجاهل التشكيل وعلامات الضبط. */
     fun search(pages: List<LibPage>, query: String, limit: Int = 60): List<LibHit> {
         val q = query.trim()
         if (q.length < 2) return emptyList()
+        val normQuery = normalize(q).first
+        if (normQuery.isBlank()) return emptyList()
         val hits = ArrayList<LibHit>()
         for (p in pages) {
-            val i = p.body.indexOf(q, ignoreCase = true)
-            if (i >= 0) {
-                val from = (i - 40).coerceAtLeast(0)
-                val to = (i + q.length + 60).coerceAtMost(p.body.length)
+            val (norm, map) = normalize(p.body)
+            val at = norm.indexOf(normQuery)
+            if (at >= 0) {
+                val orig = map[at]
+                val from = (orig - 40).coerceAtLeast(0)
+                val to = (orig + normQuery.length + 60).coerceAtMost(p.body.length)
                 hits.add(LibHit(p.index, "…" + p.body.substring(from, to).replace('\n', ' ') + "…"))
                 if (hits.size >= limit) break
             }
