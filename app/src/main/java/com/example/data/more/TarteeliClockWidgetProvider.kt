@@ -25,11 +25,11 @@ import java.util.Calendar
  */
 open class TarteeliClockWidgetProvider : AppWidgetProvider() {
 
-    /** الويدجت القرمزي: نفس التصميم بخلفية نبيتي-ذهبي (الثيمة التانية) */
-    open val crimson: Boolean get() = false
+    /** الويدجت بياخد شكل الثيمة المختارة في التطبيق (قرمزي دلوقتي، وغيره لاحقًا) */
+    val crimson: Boolean get() = true
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        for (id in appWidgetIds) updateOne(context, appWidgetManager, id, crimson, javaClass)
+        for (id in appWidgetIds) updateOne(context, appWidgetManager, id, themeIsCrimson(context), javaClass)
         scheduleRefresh(context, javaClass)
         scheduleTick(context, cls = javaClass)
     }
@@ -40,7 +40,7 @@ open class TarteeliClockWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: android.os.Bundle?
     ) {
-        updateOne(context, appWidgetManager, appWidgetId, crimson, javaClass)
+        updateOne(context, appWidgetManager, appWidgetId, themeIsCrimson(context), javaClass)
         scheduleRefresh(context, javaClass)
     }
 
@@ -95,6 +95,14 @@ open class TarteeliClockWidgetProvider : AppWidgetProvider() {
         /** دقة عقرب الثواني */
         private const val TICK_MS = 1000L
 
+        /** الثيمة المختارة في التطبيق: قرمزي؟ (نفس المفتاح اللي التطبيق بيحفظ فيه) */
+        fun themeIsCrimson(context: Context): Boolean = try {
+            context.getSharedPreferences("tarteeli_app", Context.MODE_PRIVATE)
+                .getString("app_theme", "emerald") == "crimson"
+        } catch (_: Throwable) {
+            false
+        }
+
         private fun screenOn(context: Context): Boolean = try {
             context.getSystemService(android.os.PowerManager::class.java)?.isInteractive ?: true
         } catch (_: Throwable) {
@@ -114,7 +122,7 @@ open class TarteeliClockWidgetProvider : AppWidgetProvider() {
             try {
                 val mgr = AppWidgetManager.getInstance(context)
                 val ids = mgr.getAppWidgetIds(ComponentName(context, cls))
-                for (id in ids) updateOne(context, mgr, id, cls != TarteeliClockCrimsonWidgetProvider::class.java, cls)
+                for (id in ids) updateOne(context, mgr, id, themeIsCrimson(context), cls)
             } catch (t: Throwable) {
                 CrashLog.record(context, "widget/tick", t)
             }
@@ -154,7 +162,7 @@ open class TarteeliClockWidgetProvider : AppWidgetProvider() {
             try {
                 val mgr = AppWidgetManager.getInstance(context)
                 val ids = mgr.getAppWidgetIds(ComponentName(context, cls))
-                for (id in ids) updateOne(context, mgr, id, cls != TarteeliClockCrimsonWidgetProvider::class.java, cls)
+                for (id in ids) updateOne(context, mgr, id, themeIsCrimson(context), cls)
             } catch (t: Throwable) {
                 CrashLog.record(context, "widget/refresh", t)
             }
@@ -795,9 +803,4 @@ open class TarteeliClockWidgetProvider : AppWidgetProvider() {
             return "$h:" + minute.toString().padStart(2, '0') + " " + suffix
         }
     }
-}
-
-/** الويدجت القرمزي: نفس التصميم بالظبط، بس بخلفية الثيمة القرمزية (نبيتي + ذهبي). */
-class TarteeliClockCrimsonWidgetProvider : TarteeliClockWidgetProvider() {
-    override val crimson: Boolean get() = true
 }
