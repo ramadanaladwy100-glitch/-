@@ -138,16 +138,43 @@ val CreamDarkScheme = darkColorScheme(
     outline = Color(0xFF33423F), outlineVariant = Color(0xFF3E4E4B)
 )
 
+// قرمزي: نفس عائلة العثماني الحمرا (عنابي) لكن أعمق وأدفأ — نبيتي وذهبي نحاسي،
+// والأساسي القديم «عثماني» بيفضل زي ما هو.
+val CrimsonLightScheme = lightColorScheme(
+    primary = Color(0xFF8E1B2C), onPrimary = Color.White,
+    primaryContainer = Color(0xFFFADCE0), onPrimaryContainer = Color(0xFF40060F),
+    secondary = Color(0xFFC98A2E), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFBEBC6), onSecondaryContainer = Color(0xFF3D2A00),
+    tertiary = Color(0xFF3D7A74), onTertiary = Color.White,
+    background = Color(0xFFFDF4EF), onBackground = Color(0xFF2A1A1C),
+    surface = Color(0xFFFFFBF7), onSurface = Color(0xFF2A1A1C),
+    surfaceVariant = Color(0xFFF2E2D8), onSurfaceVariant = Color(0xFF5C433D),
+    outline = Color(0xFFDDBEA8), outlineVariant = Color(0xFFEBD3C4)
+)
+val CrimsonDarkScheme = darkColorScheme(
+    primary = Color(0xFFF08A96), onPrimary = Color(0xFF4E0A14),
+    primaryContainer = Color(0xFF76121F), onPrimaryContainer = Color(0xFFFBD9DD),
+    secondary = Color(0xFFE8C069), onSecondary = Color(0xFF3D2A00),
+    secondaryContainer = Color(0xFF5C4200), onSecondaryContainer = Color(0xFFFFE39B),
+    tertiary = Color(0xFF8ED2CB), onTertiary = Color(0xFF003733),
+    background = Color(0xFF150D0F), onBackground = Color(0xFFF3E4E1),
+    surface = Color(0xFF1F1417), onSurface = Color(0xFFF3E4E1),
+    surfaceVariant = Color(0xFF33231F), onSurfaceVariant = Color(0xFFD8BDB0),
+    outline = Color(0xFF5A3E38), outlineVariant = Color(0xFF6E4E47)
+)
+
 const val THEME_CREAM = "cream"
 
 const val THEME_EMERALD = "emerald"
 const val THEME_GREEN = "green"
 const val THEME_OTTOMAN = "ottoman"
+const val THEME_CRIMSON = "crimson"
 
 val AppThemes: List<AppThemeSpec> = listOf(
     AppThemeSpec(THEME_EMERALD, "الزمردي (الحالي)", LightIslamicColorScheme, DarkIslamicColorScheme),
     AppThemeSpec(THEME_GREEN, "أخضر إسلامي", GreenLightScheme, GreenDarkScheme),
     AppThemeSpec(THEME_OTTOMAN, "عثماني", OttomanLightScheme, OttomanDarkScheme, ornate = true),
+    AppThemeSpec(THEME_CRIMSON, "قرمزي", CrimsonLightScheme, CrimsonDarkScheme, ornate = true),
     AppThemeSpec(THEME_CREAM, "فاتح عصري", CreamLightScheme, CreamDarkScheme)
 )
 
@@ -195,6 +222,8 @@ fun MyApplicationTheme(
     when (spec.id) {
         THEME_OTTOMAN -> if (darkTheme) Brand.set(Color(0xFF9B2F3E), Color(0xFFB4455A), Color(0xFF5A1420))
                          else Brand.set(Color(0xFF7A1F2B), Color(0xFF9B2F3E), Color(0xFF4A0F1A))
+        THEME_CRIMSON -> if (darkTheme) Brand.set(Color(0xFFF08A96), Color(0xFFE8C069), Color(0xFF76121F))
+                         else Brand.set(Color(0xFF8E1B2C), Color(0xFFC98A2E), Color(0xFF40060F))
         THEME_GREEN -> if (darkTheme) Brand.set(Color(0xFF1B8A3A), Color(0xFF2FA24F), Color(0xFF0F5326))
                        else Brand.set(Color(0xFF1B8A3A), Color(0xFF2FA24F), Color(0xFF0F5326))
         THEME_CREAM -> if (darkTheme) Brand.set(Color(0xFF7FC9C2), Color(0xFF9FD8D1), Color(0xFF235955), Color(0xFF9FD8D1))

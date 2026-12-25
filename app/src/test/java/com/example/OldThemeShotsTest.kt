@@ -13,7 +13,9 @@ import com.example.data.model.PrayerTimesData
 import com.example.ui.components.PrayerTimesCard
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.THEME_CREAM
+import com.example.ui.theme.THEME_CRIMSON
 import com.example.ui.theme.THEME_EMERALD
+import com.example.ui.theme.THEME_OTTOMAN
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.io.File
 import org.junit.Before
@@ -83,5 +85,41 @@ class OldThemeShotsTest {
         }
         composeTestRule.onNodeWithTag("prayer_times_card", useUnmergedTree = true).assertExists()
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/new-2-prayer-card-cream.png")
+    }
+
+    @Test
+    fun ottoman_theme_prayer_card() {
+        composeTestRule.setContent {
+            MyApplicationTheme(themeId = THEME_OTTOMAN, darkTheme = false) {
+                Box(Modifier.fillMaxSize().padding(16.dp)) {
+                    PrayerTimesCard(prayerData = sample(), onOpenSettings = {})
+                }
+            }
+        }
+        composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/theme-ottoman-card.png")
+    }
+
+    @Test
+    fun crimson_theme_prayer_card_light() {
+        composeTestRule.setContent {
+            MyApplicationTheme(themeId = THEME_CRIMSON, darkTheme = false) {
+                Box(Modifier.fillMaxSize().padding(16.dp)) {
+                    PrayerTimesCard(prayerData = sample(), onOpenSettings = {})
+                }
+            }
+        }
+        composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/theme-crimson-card.png")
+    }
+
+    @Test
+    fun crimson_theme_prayer_card_dark() {
+        composeTestRule.setContent {
+            MyApplicationTheme(themeId = THEME_CRIMSON, darkTheme = true) {
+                Box(Modifier.fillMaxSize().padding(16.dp)) {
+                    PrayerTimesCard(prayerData = sample(), onOpenSettings = {})
+                }
+            }
+        }
+        composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/theme-crimson-card-dark.png")
     }
 }
