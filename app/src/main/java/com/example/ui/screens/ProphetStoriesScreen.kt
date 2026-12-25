@@ -248,7 +248,8 @@ fun inlineBlocks(text: String): List<ReaderBlock> {
     fun prose(raw: String) {
         // «قال تعالى:» تفضل كلمة واحدة متصلة — مسافة غير قابلة للكسر
         val t = LEAD_IN.replace(raw.trim(), "$1\u00A0تعالى:")
-        if (t.isNotEmpty()) out.add(ReaderBlock.Para(t))
+        // مفيش فقرة فيها علامة ترقيم سايبة لوحدها (زي النقطة بعد مرجع الآية)
+        if (t.isNotEmpty() && t.any { it.isLetterOrDigit() }) out.add(ReaderBlock.Para(t))
     }
     while (i < n) {
         val v = text.indexOf(VERSE_OPEN, i)
