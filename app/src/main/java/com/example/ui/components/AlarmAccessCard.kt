@@ -59,10 +59,20 @@ fun AlarmAccessCard(modifier: Modifier = Modifier) {
         }
     }
     fun launch(intent: Intent): Boolean = runCatching { c.startActivity(intent) }.isSuccess
+    // الكارت مش بيظهر غير لما يكون فيه حاجة ناقصة فعلاً
     if (exact && battery && notifications && issues.isEmpty()) return
+    val oemText = (Build.MANUFACTURER + " " + Build.MODEL).lowercase()
+    val transsion = listOf("itel", "tecno", "infinix", "transsion").any { oemText.contains(it) }
+    val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)
     Surface(modifier.fillMaxWidth().testTag("alarm_access_card"), shape = MaterialTheme.shapes.medium, tonalElevation = 2.dp) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text("إعدادات تشغيل التنبيهات", fontWeight = FontWeight.Bold)
+            Text(
+                "الأذان مش هيشتغل والتطبيق مقفول غير لما تدّي التطبيق الصلاحيتين دول.",
+                color = MaterialTheme.colorScheme.error,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.testTag("alarm_card_warning")
+            )
             if (Build.VERSION.SDK_INT >= 31 && !exact) {
                 Text("إذن المنبهات الدقيقة مقفول. الأذان والأذكار ممكن يتأخروا لحد ما تسمح لترتيلي من إعدادات المنبهات والتذكيرات.")
                 OutlinedButton(onClick = {
@@ -83,6 +93,16 @@ fun AlarmAccessCard(modifier: Modifier = Modifier) {
                 OutlinedButton(onClick = {
                     settingsError = !launch(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName))
                 }) { Text("فتح إعدادات الإشعارات") }
+            }
+            if (transsion) {
+                Text("خطوات زيادة على ${Build.MANUFACTURER} ${Build.MODEL}:", fontWeight = FontWeight.Bold)
+                Text("١. الإعدادات ← التطبيقات ← ترتيلي ← التوفير في البطارية ← «بدون قيود».")
+                Text("٢. نفس الشاشة ← التشغيل التلقائي (Auto-start) ← شغّله.")
+                Text("٣. من شاشة التطبيقات المفتوحة: اسحب كارت ترتيلي لتحت واضغط القفل 🔒 عشان النظام ما يقفلهوش.")
+                OutlinedButton(
+                    onClick = { settingsError = !launch(details) },
+                    modifier = Modifier.testTag("alarm_card_oem_settings")
+                ) { Text("افتح إعدادات تطبيق ترتيلي") }
             }
             issues.filterValues { !it.contains("ممكن يتأخر") }.forEach { (key, error) ->
                 Text("${AlarmClock.label(key)}: $error", color = MaterialTheme.colorScheme.error)

@@ -69,6 +69,19 @@ fun AlarmDiagScreen(onBack: () -> Unit) {
         val exempt = power?.isIgnoringBatteryOptimizations(context.packageName) == true
         sb.appendLine("• استثناء البطارية: " + if (exempt) "مستثنى ✔" else "مش مستثنى ⚠ (ده اللي بيقتل التنبيه والتطبيق مقفول)")
         sb.appendLine("• الجهاز: ${Build.MANUFACTURER} ${Build.MODEL} — أندرويد ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+        // هل فيه منبه مسجل في النظام فعلاً؟ ده اللي بيقول لو المنبه اتشال من AlarmManager
+        val next = try {
+            context.getSystemService(android.app.AlarmManager::class.java).nextAlarmClock
+        } catch (_: Throwable) { null }
+        if (next != null) {
+            val t = next.triggerTime
+            val owner = next.showIntent?.creatorPackage ?: "غير معروف"
+            val mine = AlarmClock.ALL_KEYS.firstOrNull { AlarmClock.get(context, it) == t }
+            sb.appendLine("• المنبه الجاي في النظام: ${stamp(t)} — المصدر: $owner" +
+                (mine?.let { " — ده ${AlarmClock.label(it)}" } ?: " — مش من منبهات ترتيلي المسجلة"))
+        } else {
+            sb.appendLine("• المنبه الجاي في النظام: مفيش ⚠ — يعني النظام مش شايف أي منبه مسجل دلوقتي")
+        }
         sb.appendLine("• إذن المنبهات الدقيقة: " +
             if (com.example.data.notifications.SystemAlarm.exactAllowed(context)) "مسموح" else "مقفول ⚠")
         sb.appendLine("• إذن الإشعارات: " +

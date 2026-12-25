@@ -89,6 +89,8 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(if (compactLandscape) 4.dp else 16.dp),
         contentPadding = PaddingValues(top = if (compactLandscape) 4.dp else 12.dp, bottom = 90.dp)
     ) {
+        // صلاحيات التنبيهات: بيظهر فوق خالص لما يكون فيه حاجة ناقصة، وبيختفي لوحده لما كله تمام
+        item { com.example.ui.components.AlarmAccessCard() }
         item {
             val name = greetingName
             val darkPref by viewModel.appDarkMode.collectAsState()
