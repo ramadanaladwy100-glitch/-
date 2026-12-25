@@ -22,7 +22,8 @@ class AlarmServiceChannelTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val nm = context.getSystemService(NotificationManager::class.java)
-    private val service = AdhanPlayerService()
+    // لازم خدمة مربوطة بالسياق، مش كائن جديد — getSystemService بيرمي NPE على كائن مش متعمله attach
+    private val service: AdhanPlayerService get() = org.robolectric.Robolectric.buildService(AdhanPlayerService::class.java).create().get()
 
     @Test
     fun channel_is_created_and_usable() {
