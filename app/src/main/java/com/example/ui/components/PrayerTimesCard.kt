@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +34,7 @@ import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.EmeraldLight
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
+import com.example.ui.theme.GoldLight
 import java.util.Calendar
 
 /** كارت المواقيت: بيوزّع على الشكل اللي المستخدم اختاره (الحالي / فوانيس / هلال). */
@@ -563,6 +565,22 @@ fun PrayerTimesCardCream(
                                 )
                             }
                         }
+                    }
+                }
+                // «صلّ على النبي ﷺ» — في ثيمة «قرمزي» بس (طلب رمضان)، بنفس أسلوب سطر
+                // ويدجت الساعة: خط عربي (أميري) + ذهبي فاتح + رمز ﷺ
+                if (com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CRIMSON) {
+                    Box(Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "صلّ على النبي ﷺ",
+                            color = GoldLight,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily(
+                                androidx.compose.ui.text.font.Font(com.example.R.font.amiri)
+                            ),
+                            fontSize = 16.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                            modifier = Modifier.align(Alignment.CenterEnd).testTag("prayer_card_salawat")
+                        )
                     }
                 }
             }
