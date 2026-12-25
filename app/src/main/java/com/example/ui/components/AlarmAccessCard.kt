@@ -40,6 +40,7 @@ fun AlarmAccessCard(modifier: Modifier = Modifier) {
     var battery by remember(c) { mutableStateOf(power.isIgnoringBatteryOptimizations(c.packageName)) }
     var notifications by remember(c) { mutableStateOf(NotificationManagerCompat.from(c).areNotificationsEnabled()) }
     var issues by remember(c) { mutableStateOf(SystemAlarm.issues(c)) }
+    var nextAlarm by remember(c) { mutableStateOf(nextAlarmLabel(c)) }
     var settingsError by remember { mutableStateOf(false) }
     DisposableEffect(lifecycle, c) {
         val observer = LifecycleEventObserver { _, event ->
@@ -48,6 +49,7 @@ fun AlarmAccessCard(modifier: Modifier = Modifier) {
                 battery = power.isIgnoringBatteryOptimizations(c.packageName)
                 notifications = NotificationManagerCompat.from(c).areNotificationsEnabled()
                 issues = SystemAlarm.issues(c)
+                nextAlarm = nextAlarmLabel(c)
             }
         }
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> issues = SystemAlarm.issues(c) }
@@ -60,7 +62,8 @@ fun AlarmAccessCard(modifier: Modifier = Modifier) {
     }
     fun launch(intent: Intent): Boolean = runCatching { c.startActivity(intent) }.isSuccess
     // الكارت مش بيظهر غير لما يكون فيه حاجة ناقصة فعلاً
-    if (exact && battery && notifications && issues.isEmpty()) return
+    // الكارت بيظهر كمان لو مفيش أي منبه مسجل في النظام — ده أوضح دليل إن المنبهات اتشالت
+    if (exact && battery && notifications && issues.isEmpty() && nextAlarm != null) return
     val oemText = (Build.MANUFACTURER + " " + Build.MODEL).lowercase()
     val transsion = listOf("itel", "tecno", "infinix", "transsion").any { oemText.contains(it) }
     val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)
@@ -106,10 +109,28 @@ fun AlarmAccessCard(modifier: Modifier = Modifier) {
                     modifier = Modifier.testTag("alarm_card_oem_settings")
                 ) { Text("افتح إعدادات تطبيق ترتيلي") }
             }
+            Text(
+                text = nextAlarm?.let { "المنبه الجاي في النظام: $it" }
+                    ?: "مفيش أي منبه مسجل في النظام دلوقتي ⚠",
+                fontWeight = FontWeight.SemiBold,
+                color = if (nextAlarm == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.testTag("alarm_card_next")
+            )
             issues.filterValues { !it.contains("ممكن يتأخر") }.forEach { (key, error) ->
                 Text("${AlarmClock.label(key)}: $error", color = MaterialTheme.colorScheme.error)
             }
             if (settingsError) Text("تعذّر فتح الإعدادات. افتح إعدادات تطبيق ترتيلي من موبايلك.", color = MaterialTheme.colorScheme.error)
         }
     }
+}
+
+/** «المنبه الجاي في النظام» من AlarmManager — دليل إن المنبه مسجل فعلاً، مش مجرد رقم في التطبيق. */
+private fun nextAlarmLabel(c: Context): String? {
+    val next = try {
+        c.getSystemService(android.app.AlarmManager::class.java).nextAlarmClock
+    } catch (_: Throwable) { null } ?: return null
+    val at = next.triggerTime
+    val stamp = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.US).format(java.util.Date(at))
+    val mine = AlarmClock.ALL_KEYS.firstOrNull { AlarmClock.get(c, it) == at }
+    return if (mine != null) "$stamp — ${AlarmClock.label(mine)}" else stamp
 }

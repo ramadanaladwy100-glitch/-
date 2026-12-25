@@ -143,6 +143,10 @@ class AlarmReliabilityTest {
         compose.setContent { MyApplicationTheme { AlarmAccessCard() } }
         compose.onNodeWithTag("exact_alarm_btn").assertExists()
         compose.onNodeWithTag("battery_exemption_btn").assertExists()
+        // سطر «المنبه الجاي في النظام» — دليل إن المنبه مسجل مش مجرد رقم في التطبيق
+        compose.onNodeWithTag("alarm_card_next").assertExists()
+        // التحذير الصريح اللي بيقول إن الأذان مش هيشتغل والتطبيق مقفول
+        compose.onNodeWithTag("alarm_card_warning").assertExists()
         compose.onRoot().captureRoboImage(filePath = "build/visual/alarm-access-denied.png")
     }
 }
