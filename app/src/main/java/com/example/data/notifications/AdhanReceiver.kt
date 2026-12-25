@@ -121,7 +121,11 @@ class AdhanReceiver : BroadcastReceiver() {
         val launch = launchIntent(context)
         // الصوت بيشتغل من الخدمة قبل الإشعار، عشان لو الشاشة الكاملة ظهرت نقدر نشيل الإشعار
         // من غير ما نقطع الأذان
-        val foregroundAudio = kind == "adhan" && AdhanPlayerService.start(context, prayerIndex = prayerIdx, trial = trial)
+        val serviceStarted = kind == "adhan" && AdhanPlayerService.start(context, prayerIndex = prayerIdx, trial = trial)
+        if (kind == "adhan") {
+            FsDiag.record(context, "service", if (serviceStarted) "طلبت الخدمة: اتقبلت" else "طلبت الخدمة: النظام رفض التشغيل")
+        }
+        val foregroundAudio = serviceStarted
         var fullScreenPi: PendingIntent? = null
         if (kind == "adhan" && NotificationPrefs.isFullScreenAdhanEnabled(context)) {
             val alertIntent = Intent(context, com.example.ui.screens.AdhanAlertActivity::class.java).apply {

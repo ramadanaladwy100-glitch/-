@@ -32,7 +32,7 @@ object FsDiag {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val sb = StringBuilder()
         sb.appendLine("• التنبيه وصل؟ ${g("receiver")}")
-        sb.appendLine("• الخدمة: ${g("service")}")
+        sb.appendLine("• الخدمة: ${g("service")}" + (d.getString("service_err", null)?.let { " — $it" } ?: ""))
         sb.appendLine("• المشغل: ${g("player")}")
         sb.appendLine("• الإشعار: ${g("notify")}")
         sb.appendLine("• الشاشة الكاملة: ${g("direct")}")

@@ -72,9 +72,10 @@ class AdhanPlayerService : Service() {
         val iqama = intent?.getBooleanExtra(EXTRA_IQAMA, false) == true
         trial = intent?.getBooleanExtra(EXTRA_TRIAL, false) == true
         prayerIndex = intent?.getIntExtra(EXTRA_PRAYER_INDEX, -1) ?: -1
-        AdhanNotificationScheduler.ensureChannels(this)
-        val notifChannel = if (iqama) AdhanNotificationScheduler.CHANNEL_IQAMA_SILENT else NotificationPrefs.voiceChannelFor(this, prayerIndex)
-        val notification: Notification = NotificationCompat.Builder(this, notifChannel)
+
+        // الإشعار على قناة الخدمة المضمونة، والصوت كله من المشغل مش من القناة،
+        // فالخدمة مش مربوطة بقناة الأذان (اللي ممكن تكون اتشالت أو المستخدم قفلها).
+        val notification: Notification = NotificationCompat.Builder(this, fgsChannel())
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(if (iqama) "الإقامة" else "الأذان")
             .setContentText(if (iqama) "حيّ على الصلاة، حيّ على الفلاح" else "حان الآن وقت الصلاة")
@@ -82,7 +83,7 @@ class AdhanPlayerService : Service() {
             .addAction(0, "إيقاف الأذان", stopIntent)
             .setSilent(true)
             .setOngoing(true)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
 
         try {
@@ -94,15 +95,19 @@ class AdhanPlayerService : Service() {
             } else {
                 startForeground(NOTIF_ID, notification)
             }
+            FsDiag.record(this, "service", "اشتغلت (${if (iqama) "إقامة" else "أذان"})")
+            if (iqama) IqamaDiag.record(this, "fg", "ok")
         } catch (e: Exception) {
-            // لو تعذر تشغيل الخدمة يبقى صوت الإشعار هو الأساس
-            if (iqama) IqamaDiag.record(this, "fg", "فشل startForeground: ${e.javaClass.simpleName} ${e.message}")
-            FsDiag.record(this, "service", "فشل الدخول كمقدمة: ${e.javaClass.simpleName}")
-            broadcastFailed(e.javaClass.simpleName + ": " + (e.message ?: ""))
+            // الخدمة اتأخرت/اترفضت: لازم الصوت يطلع بأي طريقة، مش نسكت
+            val msg = "${e.javaClass.simpleName}: ${(e.message ?: "").take(120)}"
+            if (iqama) IqamaDiag.record(this, "fg", "فشل startForeground: $msg")
+            FsDiag.record(this, "service", "فشلت: $msg")
+            FsDiag.record(this, "service_err", msg)
+            broadcastFailed(msg)
+            playFallbackSound(iqama)
             stopSelf()
             return START_NOT_STICKY
         }
-        if (iqama) IqamaDiag.record(this, "fg", "ok")
 
         // مفيش أي شغل للمشغل على المين ثريد
         try {
@@ -113,6 +118,51 @@ class AdhanPlayerService : Service() {
         }
 
         return START_NOT_STICKY
+    }
+
+
+    /**
+     * قناة إشعار الخدمة: قناة ثابتة، صامتة، ومضمونة الوجود.
+     * السبب: النظام بيرمي Bad notification for startForeground لو الإشعار على قناة
+     * مش موجودة أو مقفولة — وده اللي كان بيسيب الأذان من غير صوت.
+     */
+    internal fun fgsChannel(): String {
+        val nm = getSystemService(android.app.NotificationManager::class.java)
+        for (id in listOf(FGS_CHANNEL, FGS_CHANNEL + "_b", FGS_CHANNEL + "_c")) {
+            val existing = nm.getNotificationChannel(id)
+            if (existing == null) {
+                nm.createNotificationChannel(
+                    android.app.NotificationChannel(id, "تشغيل الأذان في الخلفية", android.app.NotificationManager.IMPORTANCE_LOW).apply {
+                        description = "إشعار ثابت بيخلي الأذان يشتغل والتطبيق مقفول"
+                        setSound(null, null)
+                        enableVibration(false)
+                    }
+                )
+                return id
+            }
+            if (existing.importance != android.app.NotificationManager.IMPORTANCE_NONE) return id
+        }
+        return FGS_CHANNEL
+    }
+
+    /** لو الخدمة فشلت: إشعار بصوت الأذان — أسوأ حالة يبقى التنبيه مسموع مش ساكت. */
+    private fun playFallbackSound(iqama: Boolean) {
+        try {
+            AdhanNotificationScheduler.ensureChannels(this)
+            val channel = if (iqama) AdhanNotificationScheduler.iqamaSoundChannel(this)
+            else NotificationPrefs.voiceChannelFor(this, prayerIndex)
+            val n = NotificationCompat.Builder(this, channel)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(if (iqama) "الإقامة" else "الأذان")
+                .setContentText("حان الآن وقت الصلاة")
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .build()
+            androidx.core.app.NotificationManagerCompat.from(this).notify(NOTIF_ID + 1, n)
+            FsDiag.record(this, "fallback", "إشعار بصوت الأذان على $channel")
+        } catch (t: Throwable) {
+            FsDiag.record(this, "fallback", "فشل: ${t.javaClass.simpleName}")
+        }
     }
 
     private fun prepareAndPlay(iqama: Boolean) {
@@ -296,6 +346,7 @@ class AdhanPlayerService : Service() {
         const val ACTION_ADHAN_FAILED = "com.example.action.ADHAN_FAILED"
         const val EXTRA_FAILURE = "failure"
         const val NOTIF_ID = 9001
+        const val FGS_CHANNEL = "tarteeli_fgs_v1"
         const val EXTRA_IQAMA = "iqama"
         const val EXTRA_TRIAL = "trial"
         const val EXTRA_PRAYER_INDEX = "prayer_index"
