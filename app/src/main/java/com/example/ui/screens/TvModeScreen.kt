@@ -644,20 +644,23 @@ private fun TvAyahFrame(palette: TvPalette, content: @Composable () -> Unit) {
         // سكاف مرسوم على مساحة أكبر من مساحة الآية: أغمق نقطة تحت النص بالظبط،
         // والتدرّج بيخلص بره الحدود فمفيش أي حرف مستطيل باين (أفقي أو رأسي).
         Canvas(Modifier.fillMaxSize()) {
-            val overshoot = 900.dp.toPx()
+            // شريط غامق أفقي متساوي على عرض النص، والتدرّج بيخلص فوق وتحت بره مساحة الآية
+            // (على مساحة أكبر منها) — فأغمق نقطة تحت النص بالظبط ومفيش أي حدود مستطيل.
+            val overshoot = size.height * 0.35f
             drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xCC000B18),
-                        Color(0xAD000B18),
-                        Color(0x59000B18),
-                        Color(0x00000B18)
+                brush = Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.00f to Color(0x00000B18),
+                        0.22f to Color(0x8C000B18),
+                        0.50f to Color(0xD9000B18),
+                        0.78f to Color(0x8C000B18),
+                        1.00f to Color(0x00000B18)
                     ),
-                    center = Offset(size.width / 2f, size.height / 2f),
-                    radius = maxOf(size.width, size.height) * 0.80f
+                    startY = -overshoot,
+                    endY = size.height + overshoot
                 ),
-                topLeft = Offset(-overshoot, -overshoot),
-                size = Size(size.width + overshoot * 2, size.height + overshoot * 2)
+                topLeft = Offset(-40f, -overshoot),
+                size = Size(size.width + 80f, size.height + overshoot * 2)
             )
         }
         Box(
