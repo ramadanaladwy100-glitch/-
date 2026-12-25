@@ -39,7 +39,13 @@ import com.example.data.islamiclib.LibPrefs
  */
 sealed interface ReaderBlock {
     data class Para(val text: String) : ReaderBlock
-    data class Verse(val text: String, val surahName: String, val ayah: Int) : ReaderBlock
+    data class Verse(
+        val text: String,
+        val surahName: String,
+        val ayah: Int,
+        /** تمهيد زي «قال تعالى» بيتكتب فوق نص الآية جوه الإطار. */
+        val label: String = ""
+    ) : ReaderBlock
     data class Hadith(val text: String, val book: String, val number: Int, val grade: String) : ReaderBlock
 }
 
@@ -272,6 +278,17 @@ private fun VerseFrame(v: ReaderBlock.Verse, fontScale: Float, night: Boolean) {
         modifier = Modifier.fillMaxWidth().border(1.dp, gold.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            if (v.label.isNotBlank()) {
+                Text(
+                    v.label,
+                    color = gold,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(4.dp))
+            }
             Text(
                 "﴿${v.text}﴾",
                 color = if (night) Color(0xFFF3E7C8) else MaterialTheme.colorScheme.onSurface,

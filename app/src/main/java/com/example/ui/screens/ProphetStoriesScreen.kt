@@ -231,7 +231,7 @@ private const val VERSE_CLOSE = '\uFD3E'
 private const val QUOTE_OPEN = '\u00AB'
 private const val QUOTE_CLOSE = '\u00BB'
 
-private val LEAD_IN = Regex("""(و?قال)\s+تعالى:?""")
+private val LEAD_TAIL = Regex("""(و?قال\s+تعالى:?)\s*$""")
 
 private val VERSE_REF = Regex("""^\s*\(\s*([^()0-9]{1,25}?)\s*:\s*([0-9]{1,3})\s*\)""")
 private val HADITH_REF = Regex("""^\s*\[\s*([^\[\]:]{2,40})\s*:\s*([0-9]{1,5})\s*(?:[\u2014\-\u2013]\s*([^\[\]]{1,20}))?\s*\]""")
@@ -247,7 +247,7 @@ fun inlineBlocks(text: String): List<ReaderBlock> {
     val n = text.length
     fun prose(raw: String) {
         // «قال تعالى:» تفضل كلمة واحدة متصلة — مسافة غير قابلة للكسر
-        val t = LEAD_IN.replace(raw.trim(), "$1\u00A0تعالى:")
+        val t = raw.trim()
         // مفيش فقرة فيها علامة ترقيم سايبة لوحدها (زي النقطة بعد مرجع الآية)
         if (t.isNotEmpty() && t.any { it.isLetterOrDigit() }) out.add(ReaderBlock.Para(t))
     }
@@ -283,7 +283,23 @@ fun inlineBlocks(text: String): List<ReaderBlock> {
                 ayah = m.groupValues[2].toIntOrNull() ?: 0
                 after += m.range.last + 1
             }
-            if (inner.isNotEmpty()) out.add(ReaderBlock.Verse(inner, surahName, ayah))
+            if (inner.isNotEmpty()) {
+                // «قال تعالى:» بتتنقل من النص لفوق إطار الآية — مش بتفضل سطر مقطوع
+                var label = ""
+                val last = out.lastOrNull()
+                if (last is ReaderBlock.Para) {
+                    val m = LEAD_TAIL.find(last.text)
+                    if (m != null) {
+                        label = m.groupValues[1].trim()
+                        val rest = last.text.substring(0, m.range.first).trimEnd()
+                        out.removeAt(out.size - 1)
+                        if (rest.isNotEmpty() && rest.any { it.isLetterOrDigit() }) {
+                            out.add(ReaderBlock.Para(rest))
+                        }
+                    }
+                }
+                out.add(ReaderBlock.Verse(inner, surahName, ayah, label))
+            }
         } else {
             val m = HADITH_REF.find(text.substring(after, minOf(after + 90, n)))
             val hasRef = m != null && m.range.first <= 2
@@ -312,7 +328,11 @@ fun inlineBlocks(text: String): List<ReaderBlock> {
 private fun plainOf(blocks: List<ReaderBlock>): String = blocks.joinToString("\n\n") { b ->
     when (b) {
         is ReaderBlock.Para -> b.text
-        is ReaderBlock.Verse -> if (b.ayah > 0) "﴿${b.text}﴾ (${b.surahName}: ${b.ayah})" else "﴿${b.text}﴾"
+        is ReaderBlock.Verse -> buildString {
+            if (b.label.isNotBlank()) append(b.label).append(": ")
+            append("﴿${b.text}﴾")
+            if (b.ayah > 0) append(" (${b.surahName}: ${b.ayah})")
+        }
         is ReaderBlock.Hadith -> if (b.number > 0) "${b.text} [${b.book}: ${b.number} — ${b.grade}]" else b.text
     }
 }
