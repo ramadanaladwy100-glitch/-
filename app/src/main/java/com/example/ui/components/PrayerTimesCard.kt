@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -568,16 +567,19 @@ fun PrayerTimesCardCream(
                         }
                     }
                 }
-                // «صلّ على النبي ﷺ» — في ثيمة «قرمزي» بس (طلب رمضان).
-                // نفس صورة الميدالية المستخدمة في زرار الصلاة على النبي (خلفيتها شفافة).
+                // «صلّ على النبي ﷺ» — في ثيمة «قرمزي» بس (طلب رمضان)، بنفس أسلوب سطر
+                // ويدجت الساعة: خط عربي (أميري) + ذهبي فاتح + رمز ﷺ
                 if (com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CRIMSON) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        androidx.compose.foundation.Image(
-                            painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.salawat_calligraphy),
-                            contentDescription = "صلّ على النبي ﷺ",
-                            modifier = Modifier
-                                .height(46.dp)
-                                .testTag("prayer_card_salawat")
+                    Box(Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "صلّ على النبي ﷺ",
+                            color = GoldLight,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily(
+                                androidx.compose.ui.text.font.Font(com.example.R.font.amiri)
+                            ),
+                            fontSize = 16.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                            modifier = Modifier.align(Alignment.CenterEnd).testTag("prayer_card_salawat")
                         )
                     }
                 }
