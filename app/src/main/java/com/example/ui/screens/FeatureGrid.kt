@@ -70,6 +70,7 @@ fun FeatureGrid(
             "القرآن", listOf(
                 Feature("المصحف", Icons.Default.MenuBook) { viewModel.setTab(AppNavTab.QURAN) },
                 Feature("القراء والتلاوات", Icons.Default.Headphones) { viewModel.setTab(AppNavTab.AUDIO) },
+                Feature("المكتبة الإسلامية", Icons.Default.AutoStories) { onOpen(MoreSub.ISLAMIC_LIBRARY) },
                 Feature("كل القراء", Icons.Default.Search) { onOpen(MoreSub.RECITERS) },
                 Feature("التنزيلات", Icons.Default.Download) { onOpen(MoreSub.DOWNLOADS) },
                 Feature("حفظ القرآن", Icons.Default.School) { onOpen(MoreSub.HIFZ) },
