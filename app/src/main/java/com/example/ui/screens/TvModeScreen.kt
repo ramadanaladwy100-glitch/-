@@ -192,7 +192,15 @@ fun TvModeScreen(
             TvCornerStars(palette)
         }
 
-        Column(Modifier.fillMaxSize()) {
+        // اخفاء شريط الأزرار لوحده بعد ٣ ثواني
+        LaunchedEffect(state.controlsVisible) {
+            if (state.controlsVisible) {
+                kotlinx.coroutines.delay(3000)
+                onToggleControls()
+            }
+        }
+
+        Column(Modifier.fillMaxSize().padding(bottom = 92.dp)) {
             // الشريط العلوي: السورة + الساعة + التاريخ
             TvHeader(state, palette)
 
@@ -231,7 +239,11 @@ fun TvModeScreen(
             // الشريط السفلي: معلومات التلاوة
             TvFooter(state, palette)
 
-            // أدوات التحكم تحت الشريط السفلي — مش فوقه، عشان ما يحصلش تراكب
+        }
+
+
+        // شريط الأزرار overlay: ظهوره ما بيغيّرش مكان أي عنصر في الشاشة
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             AnimatedVisibility(
                 visible = state.controlsVisible,
                 enter = fadeIn() + expandVertically(),
@@ -254,7 +266,6 @@ fun TvModeScreen(
                 )
             }
         }
-
 
         if (state.playback.buffering) {
             Text(
