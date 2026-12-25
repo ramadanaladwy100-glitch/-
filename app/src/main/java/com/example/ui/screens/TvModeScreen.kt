@@ -66,7 +66,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -156,8 +155,6 @@ fun TvModeScreen(
     onDismissAdhan: () -> Unit = {}
 ) {
     val palette = tvPalette(state.settings.background, state.settings.night)
-    // مركز مساحة الآية على الشاشة — السكاف بيتظبط عليه عشان أغمق نقطة تبقى تحت النص بالظبط
-    var ayahCenterPx by remember { mutableStateOf<Offset?>(null) }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -187,29 +184,6 @@ fun TvModeScreen(
             TvCornerStars(palette)
         }
 
-        // سكاف على مقاس الشاشة كلها: أغمق في النص وأخف للبراح — من غير أي حدود مستطيل
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val sw = constraints.maxWidth.toFloat()
-            val sh = constraints.maxHeight.toFloat()
-            val centre = ayahCenterPx ?: Offset(sw / 2f, sh * 0.52f)
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xC7000B18),
-                                Color(0xA6000B18),
-                                Color(0x4D000B18),
-                                Color(0x00000B18)
-                            ),
-                            center = centre,
-                            radius = maxOf(sw, sh) * 0.62f
-                        )
-                    )
-            )
-        }
-
         Column(Modifier.fillMaxSize()) {
             // الشريط العلوي: السورة + الساعة + التاريخ
             TvHeader(state, palette)
@@ -232,10 +206,7 @@ fun TvModeScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 28.dp, vertical = 6.dp)
-                    .onGloballyPositioned { c ->
-                        ayahCenterPx = c.positionInRoot() + Offset(c.size.width / 2f, c.size.height / 2f)
-                    },
+                    .padding(horizontal = 28.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 TvAyahFrame(palette) {
@@ -670,6 +641,25 @@ private fun TvAyahFrame(palette: TvPalette, content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
+        // سكاف مرسوم على مساحة أكبر من مساحة الآية: أغمق نقطة تحت النص بالظبط،
+        // والتدرّج بيخلص بره الحدود فمفيش أي حرف مستطيل باين (أفقي أو رأسي).
+        Canvas(Modifier.fillMaxSize()) {
+            val overshoot = 900.dp.toPx()
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xCC000B18),
+                        Color(0xAD000B18),
+                        Color(0x59000B18),
+                        Color(0x00000B18)
+                    ),
+                    center = Offset(size.width / 2f, size.height / 2f),
+                    radius = maxOf(size.width, size.height) * 0.80f
+                ),
+                topLeft = Offset(-overshoot, -overshoot),
+                size = Size(size.width + overshoot * 2, size.height + overshoot * 2)
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
