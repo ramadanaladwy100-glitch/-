@@ -146,9 +146,11 @@ object TarteeliClockDesign {
                 canvas.drawText(model.city, 790f, 944f, paint(context, 40f, Paint.Align.RIGHT, false))
             }
 
-            // في الويدجت (live) العقارب بتتشال: الصورة بتتحدّث على فترات،
-            // فالعقارب هتفضل متأخرة عن الوقت الحقيقي اللي بيعرضه TextClock — تناقض ظاهر
-            if (!live) drawHands(canvas, model) else drawHub(canvas)
+            // عقارب الساعة والدقيقة بتترسم عادي في الويدجت كمان (رمضان طلبها) —
+            // الويدجت بيعيد رسم نفسه على رأس كل دقيقة، فالوقت الرقمي والعقارب بيقروا نفس الساعة.
+            // عقرب الثواني بس هو اللي بيتشال في الويدجت: محتاج رسمة كل ثانية، والثواني الحيّة
+            // موجودة في الوقت الرقمي.
+            drawHands(canvas, model, secondHand = !live)
 
             canvas.restore()
             out
@@ -181,12 +183,6 @@ object TarteeliClockDesign {
             hand(canvas, secondAngle, 176f, 22f, red)
         }
 
-        val hub = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE2BE6E.toInt() }
-        canvas.drawCircle(CX, CY, 9f, hub)
-    }
-
-    /** مركز الساعة الذهبي — بيفضل مرسوم في الويدجت حتى من غير عقارب */
-    private fun drawHub(canvas: Canvas) {
         val hub = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE2BE6E.toInt() }
         canvas.drawCircle(CX, CY, 9f, hub)
     }

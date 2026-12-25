@@ -68,8 +68,10 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
         private const val REQ_REFRESH = 7601
         /** على الأجهزة اللي فيها الوقت والعدّاد عناصر حيّة، الصورة محتاجة تتحدّث بس لما
          *  تتغيّر الصلاة الجاية أو التاريخ — فمش لازم نصحّي المعالج كل ربع دقيقة. */
+        /** الويدجت الحيّ بيرسم نفسه على رأس كل دقيقة (عقارب الساعة والدقيقة محتاجة دقيقة بالظبط)،
+         *  والنسخة القديمة اللي فيها عقرب ثواني محتاجة ربع دقيقة. */
         private val REFRESH_EVERY_MS: Long
-            get() = if (Build.VERSION.SDK_INT >= 31) 30 * 60 * 1000L else 15 * 1000L
+            get() = if (Build.VERSION.SDK_INT >= 31) 60 * 1000L else 15 * 1000L
 
         /** تحديث كل النسخ الموجودة على الشاشة الرئيسية */
         fun refreshAll(context: Context) {
@@ -100,7 +102,13 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             try {
                 val am = context.getSystemService(AlarmManager::class.java) ?: return
                 val now = System.currentTimeMillis()
-                var at = now + REFRESH_EVERY_MS
+                // على رأس الدقيقة بالظبط: العقارب بتترسم من الوقت الحالي، فالتحديث
+                // لازم يقع مع تغيّر الدقيقة مش بعدها بـ٥٥ ثانية
+                var at = if (Build.VERSION.SDK_INT >= 31) {
+                    (now / 60_000L + 1) * 60_000L
+                } else {
+                    now + REFRESH_EVERY_MS
+                }
                 nextPrayerAt(context)?.let { prayerAt ->
                     if (prayerAt + 1000L in (now + 5000L)..at) at = prayerAt + 1000L
                 }
