@@ -567,19 +567,16 @@ fun PrayerTimesCardCream(
                         }
                     }
                 }
-                // «صلّ على النبي ﷺ» — في ثيمة «قرمزي» بس (طلب رمضان)، بنفس أسلوب سطر
-                // ويدجت الساعة: خط عربي (أميري) + ذهبي فاتح + رمز ﷺ
+                // «صلى الله على محمد ﷺ» — صورة رمضان بخط عربي أبيض، شيلنا خلفيتها السودة
+                // (اللمعان بقى alpha) وبتظهر في ثيمة «قرمزي» بس، آخر الكارت، بنفس نسبها
                 if (com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CRIMSON) {
-                    Box(Modifier.fillMaxWidth()) {
-                        Text(
-                            text = "صلّ على النبي ﷺ",
-                            color = GoldLight,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily(
-                                androidx.compose.ui.text.font.Font(com.example.R.font.amiri)
-                            ),
-                            fontSize = 16.sp,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                            modifier = Modifier.align(Alignment.CenterEnd).testTag("prayer_card_salawat")
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.salawat_calligraphy_white),
+                            contentDescription = "صلى الله على محمد ﷺ",
+                            modifier = Modifier
+                                .height(58.dp)
+                                .testTag("prayer_card_salawat")
                         )
                     }
                 }
