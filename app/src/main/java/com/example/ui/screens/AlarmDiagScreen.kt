@@ -82,6 +82,16 @@ fun AlarmDiagScreen(onBack: () -> Unit) {
         } else {
             sb.appendLine("• المنبه الجاي في النظام: مفيش ⚠ — يعني النظام مش شايف أي منبه مسجل دلوقتي")
         }
+        val ka = context.getSharedPreferences(com.example.data.notifications.KeepAliveService.PREFS, Context.MODE_PRIVATE)
+        val kaOn = ka.getBoolean(com.example.data.notifications.KeepAliveService.K_ENABLED, true)
+        val kaRunning = ka.getBoolean(com.example.data.notifications.KeepAliveService.K_RUNNING, false)
+        val kaStart = ka.getLong(com.example.data.notifications.KeepAliveService.K_STARTED_AT, 0L)
+        val kaKill = ka.getLong(com.example.data.notifications.KeepAliveService.K_LAST_KILL, 0L)
+        sb.appendLine("• الخدمة الدائمة: " + when {
+            !kaOn -> "مقفولة من الإعدادات"
+            kaRunning -> "شغالة من ${stamp(kaStart)}"
+            else -> "متوقفة ⚠" + if (kaKill > 0) " (آخر مرة وقفت ${stamp(kaKill)})" else ""
+        })
         sb.appendLine("• إذن المنبهات الدقيقة: " +
             if (com.example.data.notifications.SystemAlarm.exactAllowed(context)) "مسموح" else "مقفول ⚠")
         sb.appendLine("• إذن الإشعارات: " +

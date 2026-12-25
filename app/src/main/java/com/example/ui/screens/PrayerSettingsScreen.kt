@@ -993,6 +993,47 @@ fun PrayerSettingsScreen(
                 }
             }
 
+            // 6.5 خدمة دائمة: بتخلي التطبيق صاحي عشان الأذان يشتغل في ميعاده
+            item {
+                var keepAlive by androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf(
+                        com.example.data.notifications.KeepAliveService.isEnabled(context)
+                    )
+                }
+                Card(
+                    modifier = Modifier.fillMaxWidth().testTag("keepalive_card"),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = "خلّي ترتيلي صاحي عشان الأذان",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            )
+                            Text(
+                                text = "إشعار صغير ثابت في الشريط. بيضمن إن الأذان يشتغل والتطبيق مقفول، ومش بيستهلك بطارية.",
+                                style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            )
+                        }
+                        Switch(
+                            checked = keepAlive,
+                            onCheckedChange = {
+                                keepAlive = it
+                                com.example.data.notifications.KeepAliveService.setEnabled(context, it)
+                            },
+                            modifier = Modifier.testTag("keepalive_switch"),
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = EmeraldPrimary
+                            )
+                        )
+                    }
+                }
+            }
+
             // 7. Save and Apply Button
             item {
                 Button(

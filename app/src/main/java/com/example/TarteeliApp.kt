@@ -17,6 +17,13 @@ class TarteeliApp : Application() {
         // حارس المنبهات: WorkManager كل ١٥ دقيقة + إعادة جدولة فور فتح التطبيق
         com.example.data.notifications.AlarmKeepAlive.schedule(this)
         com.example.data.notifications.AlarmKeepAlive.rearmSoon(this)
+        // الخدمة الدائمة: بتخلي العملية حية عشان المنبه يلاقي حاجة تشغّله
+        try {
+            if (com.example.data.notifications.KeepAliveService.isEnabled(this)) {
+                com.example.data.notifications.KeepAliveService.start(this)
+            }
+        } catch (_: Throwable) {
+        }
 
     }
 }

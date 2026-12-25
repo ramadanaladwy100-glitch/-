@@ -14,6 +14,11 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         // بعد كل تحديث للتطبيق النظام بيلغي المنبهات، وكذلك بعد تغيير الوقت أو التوقيت
         val action = intent.action
+        // إعادة تشغيل الخدمة الدائمة بعد ما النظام/الشركة يقفلوها
+        if (action == KeepAliveService.ACTION_RESTART) {
+            if (KeepAliveService.isEnabled(context)) KeepAliveService.start(context)
+            return
+        }
         if (!handles(action)) return
         if (action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED && !SystemAlarm.exactAllowed(context)) return
         val pendingResult = goAsync()
@@ -21,6 +26,8 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 // مسار واحد لإعادة الجدولة: نفسه اللي بيشتغل من الحارس كل ١٥ دقيقة ومن فتح التطبيق
                 AlarmKeepAlive.fullRearm(context)
+                // بعد إعادة التشغيل: نرجّع الخدمة الدائمة لو مفعّلة
+                if (KeepAliveService.isEnabled(context)) KeepAliveService.start(context)
             } catch (e: Exception) {
                 Log.w("TarteeliAlarm", "Could not refresh prayer alarms after $action", e)
             } finally {
