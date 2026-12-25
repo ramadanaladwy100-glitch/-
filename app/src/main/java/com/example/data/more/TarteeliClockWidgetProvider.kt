@@ -23,12 +23,15 @@ import java.util.Calendar
  * للصلاة الجاية. التاريخ والصلاة القادمة والمواقيت والمدينة نصوص بتتحدّث من الـprovider
  * (عند فتح التطبيق، وعند تغيّر المواقيت، وبمنبّه تحديث كل ربع ساعة وعند وقت الصلاة الجاية).
  */
-class TarteeliClockWidgetProvider : AppWidgetProvider() {
+open class TarteeliClockWidgetProvider : AppWidgetProvider() {
+
+    /** الويدجت القرمزي: نفس التصميم بخلفية نبيتي-ذهبي (الثيمة التانية) */
+    open val crimson: Boolean get() = false
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        for (id in appWidgetIds) updateOne(context, appWidgetManager, id)
-        scheduleRefresh(context)
-        scheduleTick(context)
+        for (id in appWidgetIds) updateOne(context, appWidgetManager, id, crimson, javaClass)
+        scheduleRefresh(context, javaClass)
+        scheduleTick(context, cls = javaClass)
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -37,18 +40,18 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: android.os.Bundle?
     ) {
-        updateOne(context, appWidgetManager, appWidgetId)
-        scheduleRefresh(context)
+        updateOne(context, appWidgetManager, appWidgetId, crimson, javaClass)
+        scheduleRefresh(context, javaClass)
     }
 
     override fun onEnabled(context: Context) {
-        scheduleRefresh(context)
-        scheduleTick(context)
+        scheduleRefresh(context, javaClass)
+        scheduleTick(context, cls = javaClass)
     }
 
     override fun onDisabled(context: Context) {
-        cancelRefresh(context)
-        stopTicking(context)
+        cancelRefresh(context, javaClass)
+        stopTicking(context, javaClass)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -62,24 +65,24 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             Intent.ACTION_DATE_CHANGED,
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
-            Intent.ACTION_LOCALE_CHANGED -> refreshAll(context)
+            Intent.ACTION_LOCALE_CHANGED -> refreshAll(context, javaClass)
             // عقرب الثواني: إعادة رسم كل ثانية والشاشة مفتوحة، وتوقف أول ما تقفل
             ACTION_TICK -> {
                 if (screenOn(context)) {
-                    updateAll(context)
-                    scheduleTick(context, TICK_MS)
+                    updateAll(context, javaClass)
+                    scheduleTick(context, TICK_MS, javaClass)
                 } else {
-                    stopTicking(context)
+                    stopTicking(context, javaClass)
                 }
             }
             Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> {
-                updateAll(context)
-                scheduleTick(context, TICK_MS)
+                updateAll(context, javaClass)
+                scheduleTick(context, TICK_MS, javaClass)
             }
             Intent.ACTION_SCREEN_OFF -> {
-                stopTicking(context)
-                updateAll(context)
-                scheduleRefresh(context)
+                stopTicking(context, javaClass)
+                updateAll(context, javaClass)
+                scheduleRefresh(context, javaClass)
             }
         }
     }
@@ -98,8 +101,8 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             true
         }
 
-        private fun tickPi(context: Context): PendingIntent {
-            val i = Intent(context, TarteeliClockWidgetProvider::class.java).setAction(ACTION_TICK)
+        private fun tickPi(context: Context, cls: Class<*> = TarteeliClockWidgetProvider::class.java): PendingIntent {
+            val i = Intent(context, cls).setAction(ACTION_TICK)
             return PendingIntent.getBroadcast(
                 context, REQ_TICK, i,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -107,34 +110,34 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
         }
 
         /** يعيد رسم الويدجت بس، من غير ما يلمس منبّه الدقيقة */
-        private fun updateAll(context: Context) {
+        private fun updateAll(context: Context, cls: Class<*>) {
             try {
                 val mgr = AppWidgetManager.getInstance(context)
-                val ids = mgr.getAppWidgetIds(ComponentName(context, TarteeliClockWidgetProvider::class.java))
-                for (id in ids) updateOne(context, mgr, id)
+                val ids = mgr.getAppWidgetIds(ComponentName(context, cls))
+                for (id in ids) updateOne(context, mgr, id, cls != TarteeliClockCrimsonWidgetProvider::class.java, cls)
             } catch (t: Throwable) {
                 CrashLog.record(context, "widget/tick", t)
             }
         }
 
         /** التكة الجاية — بتبدأ بس لو الشاشة مفتوحة (مفيش تحديث كل ثانية في وضع النوم) */
-        fun scheduleTick(context: Context, delayMs: Long = TICK_MS) {
+        fun scheduleTick(context: Context, delayMs: Long = TICK_MS, cls: Class<*> = TarteeliClockWidgetProvider::class.java) {
             if (!screenOn(context)) return
             try {
                 val am = context.getSystemService(AlarmManager::class.java) ?: return
                 val at = System.currentTimeMillis() + delayMs
                 if (SystemAlarm.exactAllowed(context)) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, tickPi(context))
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, tickPi(context, cls))
                 } else {
-                    am.set(AlarmManager.RTC_WAKEUP, at, tickPi(context))
+                    am.set(AlarmManager.RTC_WAKEUP, at, tickPi(context, cls))
                 }
             } catch (_: Throwable) {
             }
         }
 
-        fun stopTicking(context: Context) {
+        fun stopTicking(context: Context, cls: Class<*> = TarteeliClockWidgetProvider::class.java) {
             try {
-                context.getSystemService(AlarmManager::class.java)?.cancel(tickPi(context))
+                context.getSystemService(AlarmManager::class.java)?.cancel(tickPi(context, cls))
             } catch (_: Throwable) {
             }
         }
@@ -147,19 +150,19 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             get() = if (Build.VERSION.SDK_INT >= 31) 60 * 1000L else 15 * 1000L
 
         /** تحديث كل النسخ الموجودة على الشاشة الرئيسية */
-        fun refreshAll(context: Context) {
+        fun refreshAll(context: Context, cls: Class<*> = TarteeliClockWidgetProvider::class.java) {
             try {
                 val mgr = AppWidgetManager.getInstance(context)
-                val ids = mgr.getAppWidgetIds(ComponentName(context, TarteeliClockWidgetProvider::class.java))
-                for (id in ids) updateOne(context, mgr, id)
+                val ids = mgr.getAppWidgetIds(ComponentName(context, cls))
+                for (id in ids) updateOne(context, mgr, id, cls != TarteeliClockCrimsonWidgetProvider::class.java, cls)
             } catch (t: Throwable) {
                 CrashLog.record(context, "widget/refresh", t)
             }
-            scheduleRefresh(context)
+            scheduleRefresh(context, cls)
         }
 
-        private fun refreshPi(context: Context): PendingIntent {
-            val i = Intent(context, TarteeliClockWidgetProvider::class.java).setAction(ACTION_REFRESH)
+        private fun refreshPi(context: Context, cls: Class<*> = TarteeliClockWidgetProvider::class.java): PendingIntent {
+            val i = Intent(context, cls).setAction(ACTION_REFRESH)
             return PendingIntent.getBroadcast(
                 context, REQ_REFRESH, i,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -171,7 +174,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
          * منبّه عادي (مش دقيق) فمش محتاج إذن المنبهات الدقيقة، والعقارب والعدّاد مش محتاجينه أصلًا
          * لأنهم بيتحركوا لوحدهم.
          */
-        fun scheduleRefresh(context: Context) {
+        fun scheduleRefresh(context: Context, cls: Class<*> = TarteeliClockWidgetProvider::class.java) {
             try {
                 val am = context.getSystemService(AlarmManager::class.java) ?: return
                 val now = System.currentTimeMillis()
@@ -189,17 +192,17 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 // في وضع النوم، فالويدجت يفضل واقف ساعات. لو الإذن الدقيق ناقص بنستخدم
                 // النسخة اللي بتصحّي من النوم برضه بدل منبّه عادي بيتأجّل.
                 if (SystemAlarm.exactAllowed(context)) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, refreshPi(context))
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, refreshPi(context, cls))
                 } else {
-                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, refreshPi(context))
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, refreshPi(context, cls))
                 }
             } catch (_: Throwable) {
             }
         }
 
-        private fun cancelRefresh(context: Context) {
+        private fun cancelRefresh(context: Context, cls: Class<*> = TarteeliClockWidgetProvider::class.java) {
             try {
-                context.getSystemService(AlarmManager::class.java)?.cancel(refreshPi(context))
+                context.getSystemService(AlarmManager::class.java)?.cancel(refreshPi(context, cls))
             } catch (_: Throwable) {
             }
         }
@@ -499,7 +502,13 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
          * بنحسب النسبة ونكبّر/نصغّر بالحفاظ عليها، والفراغ اللي حواليه بيتملا بلون الخلفية نفسه،
          * فمافيش قص ولا حواف مقطوعة على أي مقاس. الميدالية بتترسم جوه التصميم نفسه.
          */
-        internal fun renderDesignFrame(context: Context, wPx: Int, hPx: Int, live: Boolean = false): DesignFrame? {
+        internal fun renderDesignFrame(
+            context: Context,
+            wPx: Int,
+            hPx: Int,
+            live: Boolean = false,
+            crimson: Boolean = false
+        ): DesignFrame? {
             return try {
                 val now = Calendar.getInstance()
                 val times = MoreStore.loadPrayerTimes(context).filter { it.first != "الشروق" }.take(5)
@@ -532,7 +541,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                     )
                 } catch (_: Throwable) {
                 }
-                val design = com.example.ui.clock.TarteeliClockDesign.render(context, wPx, model, live) ?: return null
+                val design = com.example.ui.clock.TarteeliClockDesign.render(context, wPx, model, live, crimson) ?: return null
                 val out = android.graphics.Bitmap.createBitmap(wPx, hPx, android.graphics.Bitmap.Config.ARGB_8888)
                 val c = android.graphics.Canvas(out)
                 // خلفية المستطيل كله بلون التصميم الداخلي (مش قص للتصميم)
@@ -600,7 +609,13 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
         internal fun renderDesign(context: Context, wPx: Int, hPx: Int): android.graphics.Bitmap? =
             renderDesignFrame(context, wPx, hPx)?.bitmap
 
-        private fun updateOne(context: Context, mgr: AppWidgetManager, id: Int) {
+        private fun updateOne(
+            context: Context,
+            mgr: AppWidgetManager,
+            id: Int,
+            crimson: Boolean = false,
+            cls: Class<*> = TarteeliClockWidgetProvider::class.java
+        ) {
             try {
                 val opts = try { mgr.getAppWidgetOptions(id) } catch (_: Throwable) { null }
                 val density = context.resources.displayMetrics.density
@@ -624,7 +639,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                     wPx = (wPx * k).toInt().coerceAtLeast(120)
                     hPx = (hPx * k).toInt().coerceAtLeast(90)
                 }
-                mgr.updateAppWidget(id, buildViews(context, wDp, hDp, wPx, hPx))
+                mgr.updateAppWidget(id, buildViews(context, wDp, hDp, wPx, hPx, crimson))
             } catch (t: Throwable) {
                 CrashLog.record(context, "widget/update", t)
             }
@@ -634,7 +649,14 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
          * يبني محتوى الويدجت لمقاس معيّن. منفصلة عن AppWidgetManager عشان تتختبر
          * وتترسم في تست من غير لانشر.
          */
-        internal fun buildViews(context: Context, wDp: Int, hDp: Int, wPx: Int, hPx: Int): RemoteViews {
+        internal fun buildViews(
+            context: Context,
+            wDp: Int,
+            hDp: Int,
+            wPx: Int,
+            hPx: Int,
+            crimson: Boolean = false
+        ): RemoteViews {
             val density = context.resources.displayMetrics.density
             // من أندرويد ١٢ بنستخدم التخطيط الحيّ: الوقت والعدّاد عناصر حقيقية بتتحدّث لوحدها.
             // على ما قبل كده مفيش setViewPadding/setViewLayoutWidth بالبكسل، فبنسيب الصورة الكاملة.
@@ -644,7 +666,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 if (live) R.layout.widget_tarteeli_clock_live else R.layout.widget_tarteeli_clock
             )
             val big = hDp >= 110 && wDp >= 180
-            val frame = if (big) renderDesignFrame(context, wPx, hPx, live) else null
+            val frame = if (big) renderDesignFrame(context, wPx, hPx, live, crimson) else null
             val bmp = frame?.bitmap ?: render(context, wPx, hPx, wDp, hDp)
             bmp?.let { v.setImageViewBitmap(R.id.tw_image, WidgetRound.corners(it, 22f * density)) }
             if (frame != null && live) placeLive(context, v, frame, wPx)
@@ -773,4 +795,9 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             return "$h:" + minute.toString().padStart(2, '0') + " " + suffix
         }
     }
+}
+
+/** الويدجت القرمزي: نفس التصميم بالظبط، بس بخلفية الثيمة القرمزية (نبيتي + ذهبي). */
+class TarteeliClockCrimsonWidgetProvider : TarteeliClockWidgetProvider() {
+    override val crimson: Boolean get() = true
 }

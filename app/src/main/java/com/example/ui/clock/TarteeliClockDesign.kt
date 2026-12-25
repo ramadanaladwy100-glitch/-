@@ -55,7 +55,26 @@ object TarteeliClockDesign {
         val city: String
     )
 
-    private fun background(context: Context, width: Int): Bitmap? {
+    private var bgCacheCrimson: Bitmap? = null
+    private var bgWidthCrimson = 0
+
+    private fun background(context: Context, width: Int, crimson: Boolean = false): Bitmap? {
+        if (crimson) {
+            val c0 = bgCacheCrimson
+            if (c0 != null && !c0.isRecycled && bgWidthCrimson == width) return c0
+            return try {
+                val src = BitmapFactory.decodeResource(context.resources, R.drawable.tarteeli_clock_bg_crimson)
+                    ?: return null
+                val hh = (width * H / W).toInt().coerceAtLeast(1)
+                val sc = Bitmap.createScaledBitmap(src, width, hh, true)
+                if (sc !== src) src.recycle()
+                bgCacheCrimson = sc
+                bgWidthCrimson = width
+                sc
+            } catch (_: Throwable) {
+                null
+            }
+        }
         val cached = bgCache
         if (cached != null && !cached.isRecycled && bgWidth == width) return cached
         return try {
@@ -92,10 +111,16 @@ object TarteeliClockDesign {
     }
 
     /** بيرسم الساعة كاملة ويرجّع صورة جاهزة للعرض. */
-    fun render(context: Context, widthPx: Int, model: Model, live: Boolean = false): Bitmap? {
+    fun render(
+        context: Context,
+        widthPx: Int,
+        model: Model,
+        live: Boolean = false,
+        crimson: Boolean = false
+    ): Bitmap? {
         val width = widthPx.coerceAtLeast(120)
         val height = (width * H / W).toInt().coerceAtLeast(1)
-        val bg = background(context, width) ?: return null
+        val bg = background(context, width, crimson) ?: return null
         return try {
             val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(out)
