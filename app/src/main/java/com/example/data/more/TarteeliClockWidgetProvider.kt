@@ -28,6 +28,7 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         for (id in appWidgetIds) updateOne(context, appWidgetManager, id)
         scheduleRefresh(context)
+        scheduleTick(context)
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -42,10 +43,12 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
 
     override fun onEnabled(context: Context) {
         scheduleRefresh(context)
+        scheduleTick(context)
     }
 
     override fun onDisabled(context: Context) {
         cancelRefresh(context)
+        stopTicking(context)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -60,11 +63,81 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_LOCALE_CHANGED -> refreshAll(context)
+            // عقرب الثواني: إعادة رسم كل ثانية والشاشة مفتوحة، وتوقف أول ما تقفل
+            ACTION_TICK -> {
+                if (screenOn(context)) {
+                    updateAll(context)
+                    scheduleTick(context, TICK_MS)
+                } else {
+                    stopTicking(context)
+                }
+            }
+            Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> {
+                updateAll(context)
+                scheduleTick(context, TICK_MS)
+            }
+            Intent.ACTION_SCREEN_OFF -> {
+                stopTicking(context)
+                updateAll(context)
+                scheduleRefresh(context)
+            }
         }
     }
 
     companion object {
         const val ACTION_REFRESH = "com.example.action.TARTEELI_CLOCK_REFRESH"
+        const val ACTION_TICK = "com.example.action.TARTEELI_CLOCK_TICK"
+        private const val REQ_TICK = 7602
+
+        /** دقة عقرب الثواني */
+        private const val TICK_MS = 1000L
+
+        private fun screenOn(context: Context): Boolean = try {
+            context.getSystemService(android.os.PowerManager::class.java)?.isInteractive ?: true
+        } catch (_: Throwable) {
+            true
+        }
+
+        private fun tickPi(context: Context): PendingIntent {
+            val i = Intent(context, TarteeliClockWidgetProvider::class.java).setAction(ACTION_TICK)
+            return PendingIntent.getBroadcast(
+                context, REQ_TICK, i,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        /** يعيد رسم الويدجت بس، من غير ما يلمس منبّه الدقيقة */
+        private fun updateAll(context: Context) {
+            try {
+                val mgr = AppWidgetManager.getInstance(context)
+                val ids = mgr.getAppWidgetIds(ComponentName(context, TarteeliClockWidgetProvider::class.java))
+                for (id in ids) updateOne(context, mgr, id)
+            } catch (t: Throwable) {
+                CrashLog.record(context, "widget/tick", t)
+            }
+        }
+
+        /** التكة الجاية — بتبدأ بس لو الشاشة مفتوحة (مفيش تحديث كل ثانية في وضع النوم) */
+        fun scheduleTick(context: Context, delayMs: Long = TICK_MS) {
+            if (!screenOn(context)) return
+            try {
+                val am = context.getSystemService(AlarmManager::class.java) ?: return
+                val at = System.currentTimeMillis() + delayMs
+                if (SystemAlarm.exactAllowed(context)) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, tickPi(context))
+                } else {
+                    am.set(AlarmManager.RTC_WAKEUP, at, tickPi(context))
+                }
+            } catch (_: Throwable) {
+            }
+        }
+
+        fun stopTicking(context: Context) {
+            try {
+                context.getSystemService(AlarmManager::class.java)?.cancel(tickPi(context))
+            } catch (_: Throwable) {
+            }
+        }
         private const val REQ_REFRESH = 7601
         /** على الأجهزة اللي فيها الوقت والعدّاد عناصر حيّة، الصورة محتاجة تتحدّث بس لما
          *  تتغيّر الصلاة الجاية أو التاريخ — فمش لازم نصحّي المعالج كل ربع دقيقة. */
