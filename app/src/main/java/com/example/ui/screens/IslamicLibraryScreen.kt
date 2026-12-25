@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.islamiclib.IslamicBook
 import com.example.data.islamiclib.IslamicLibrary
 import com.example.data.islamiclib.IslamicReader
@@ -88,6 +89,12 @@ fun IslamicLibraryScreen(onBack: () -> Unit) {
         }
     ) { inner ->
         Column(Modifier.fillMaxSize().padding(inner).testTag("islamic_library")) {
+            SectionHeaderBanner(
+                title = "المكتبة الإسلامية",
+                subtitle = "كتب بقراءة جوه التطبيق، بمصدرها وترخيصها — أوفلاين",
+                image = R.drawable.header_library,
+                testTag = "lib_header"
+            )
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -252,196 +259,37 @@ private suspend fun downloadBook(ctx: android.content.Context, book: IslamicBook
     }
 }
 
-/** قارئ الكتاب: صفحات، تكبير الخط، وضع ليلي، آخر صفحة، وبحث جوه الكتاب. */
+/**
+ * قارئ الكتاب: بيستخدم القارئ المشترك (نفس مكوّن قصص الأنبياء) —
+ * تكبير خط، وضع ليلي، آخر صفحة، مفضلة، بحث، وفهرس.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IslamicBookReader(book: IslamicBook, onBack: () -> Unit) {
     val ctx = LocalContext.current.applicationContext
-    var pages by remember(book.slug) { mutableStateOf<List<LibPage>>(emptyList()) }
+    var pages by remember(book.slug) { mutableStateOf<List<ReaderPage>>(emptyList()) }
     var loading by remember(book.slug) { mutableStateOf(true) }
     LaunchedEffect(book.slug) {
         loading = true
-        pages = withContext(Dispatchers.IO) { IslamicReader.pages(ctx, book) }
+        pages = withContext(Dispatchers.IO) {
+            ReaderPage.fromPlain(IslamicReader.pages(ctx, book))
+        }
         loading = false
     }
-    var page by remember { mutableStateOf(LibPrefs.lastPage(ctx, book.slug).coerceIn(0, (pages.size - 1).coerceAtLeast(0))) }
-    var fontScale by remember { mutableStateOf(LibPrefs.fontScale(ctx)) }
-    var night by remember { mutableStateOf(LibPrefs.night(ctx)) }
-    var favorite by remember { mutableStateOf(LibPrefs.favorites(ctx).contains(book.slug)) }
-    var showSearch by remember { mutableStateOf(false) }
-    var showInfo by remember { mutableStateOf(false) }
-    val scroll = rememberScrollState()
-
-    // نسترجع آخر صفحة بعد ما الصفحات تتحمّل، وبعدها بس نبدأ نحفظ
-    LaunchedEffect(pages.size) {
-        if (pages.isNotEmpty()) {
-            page = LibPrefs.lastPage(ctx, book.slug).coerceIn(0, pages.size - 1)
-        }
-    }
-    LaunchedEffect(page, pages.size) {
-        if (pages.isNotEmpty()) LibPrefs.setLastPage(ctx, book.slug, page)
-        scroll.scrollTo(0)
-    }
-
-    val bg = if (night) Color(0xFF12171F) else MaterialTheme.colorScheme.background
-    val fg = if (night) Color(0xFFE8E2D4) else MaterialTheme.colorScheme.onBackground
-
-    Scaffold(
-        containerColor = bg,
-        topBar = {
-            TopAppBar(
-                title = { Text(book.name, fontSize = 16.sp, maxLines = 1) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "رجوع") } },
-                actions = {
-                    IconButton(onClick = {
-                        LibPrefs.toggleFavorite(ctx, book.slug)
-                        favorite = LibPrefs.favorites(ctx).contains(book.slug)
-                    }, modifier = Modifier.testTag("reader_fav")) {
-                        Icon(if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "مفضلة", tint = Color(0xFFE0574F))
-                    }
-                    IconButton(onClick = { showSearch = true }, modifier = Modifier.testTag("reader_search")) {
-                        Icon(Icons.Default.Search, "بحث جوه الكتاب")
-                    }
-                    IconButton(onClick = {
-                        night = !night
-                        LibPrefs.setNight(ctx, night)
-                    }, modifier = Modifier.testTag("reader_night")) {
-                        Icon(if (night) Icons.Default.LightMode else Icons.Default.DarkMode, "وضع ليلي")
-                    }
-                    IconButton(onClick = { showInfo = true }) { Icon(Icons.Default.Info, "مصدر الكتاب") }
-                }
-            )
-        },
-        bottomBar = {
-            Surface(color = bg) {
-                Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { fontScale = (fontScale - 0.1f).also { LibPrefs.setFontScale(ctx, it) } }) { Text("أ−", fontSize = 15.sp) }
-                        Slider(
-                            value = page.toFloat(),
-                            onValueChange = { page = it.toInt().coerceIn(0, (pages.size - 1).coerceAtLeast(0)) },
-                            valueRange = 0f..(pages.size - 1).coerceAtLeast(1).toFloat(),
-                            modifier = Modifier.weight(1f).testTag("reader_slider")
-                        )
-                        TextButton(onClick = { fontScale = (fontScale + 0.1f).also { LibPrefs.setFontScale(ctx, it) } }) { Text("أ+", fontSize = 19.sp) }
-                    }
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton(
-                            onClick = { page = (page - 1).coerceAtLeast(0) },
-                            enabled = page > 0,
-                            modifier = Modifier.testTag("reader_prev")
-                        ) { Text("السابق") }
-                        Text("صفحة ${page + 1} من ${pages.size}", fontSize = 12.sp, color = fg.copy(alpha = 0.7f))
-                        TextButton(
-                            onClick = { page = (page + 1).coerceAtMost((pages.size - 1).coerceAtLeast(0)) },
-                            enabled = page < pages.size - 1,
-                            modifier = Modifier.testTag("reader_next")
-                        ) { Text("التالي") }
-                    }
-                }
-            }
-        }
-    ) { inner ->
-        if (loading) {
-            Box(Modifier.fillMaxSize().padding(inner), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-            return@Scaffold
-        }
-        if (pages.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(inner), contentAlignment = Alignment.Center) {
-                Text("النص مش متاح — نزّل الكتاب الأول", color = fg)
-            }
-            return@Scaffold
-        }
-        val p = pages[page.coerceIn(0, pages.size - 1)]
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(inner)
-                .verticalScroll(scroll)
-                .padding(horizontal = 18.dp, vertical = 10.dp)
-                .testTag("reader_body")
-        ) {
-            p.title?.let {
-                Text(it, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = (14 * fontScale).sp)
-                Spacer(Modifier.height(6.dp))
-            }
-            Text(
-                text = p.body,
-                color = fg,
-                fontSize = (17 * fontScale).sp,
-                lineHeight = (30 * fontScale).sp,
-                textAlign = TextAlign.Justify,
-                modifier = Modifier.testTag("reader_text")
-            )
-            Spacer(Modifier.height(20.dp))
-            Text(
-                "المصدر: ${book.source}\n${book.license}",
-                color = fg.copy(alpha = 0.55f),
-                fontSize = 10.sp,
-                lineHeight = 15.sp
-            )
-            Spacer(Modifier.height(24.dp))
-        }
-    }
-
-    if (showSearch) {
-        InBookSearch(pages = pages, onClose = { showSearch = false }, onPick = { showSearch = false; page = it })
-    }
-    if (showInfo) {
-        AlertDialog(
-            onDismissRequest = { showInfo = false },
-            confirmButton = { TextButton(onClick = { showInfo = false }) { Text("تمام") } },
-            title = { Text(book.name) },
-            text = {
-                Column {
-                    Text("المؤلف: ${book.author}", fontSize = 13.sp)
-                    if (book.edition.isNotBlank()) Text("النسخة: ${book.edition}", fontSize = 13.sp)
-                    Text("المصدر: ${book.source}", fontSize = 12.sp)
-                    Spacer(Modifier.height(6.dp))
-                    Text("أساس الترخيص: ${book.license}", fontSize = 12.sp)
-                }
-            }
+    BookReaderScaffold(
+        title = book.name,
+        slug = book.slug,
+        pages = pages,
+        onBack = onBack,
+        loading = loading,
+        emptyMessage = "النص مش متاح — نزّل الكتاب الأول",
+        footer = "المصدر: ${book.source}\n${book.license}",
+        infoTitle = book.name,
+        infoLines = listOf(
+            "المؤلف: ${book.author}",
+            if (book.edition.isNotBlank()) "النسخة: ${book.edition}" else "",
+            "المصدر: ${book.source}",
+            "أساس الترخيص: ${book.license}"
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun InBookSearch(pages: List<LibPage>, onClose: () -> Unit, onPick: (Int) -> Unit) {
-    var q by remember { mutableStateOf("") }
-    val hits = remember(q) { IslamicReader.search(pages, q) }
-    AlertDialog(
-        onDismissRequest = onClose,
-        confirmButton = { TextButton(onClick = onClose) { Text("إغلاق") } },
-        title = { Text("بحث جوه الكتاب") },
-        text = {
-            Column(Modifier.heightIn(max = 420.dp)) {
-                OutlinedTextField(
-                    value = q,
-                    onValueChange = { q = it },
-                    singleLine = true,
-                    placeholder = { Text("اكتب كلمة") },
-                    modifier = Modifier.fillMaxWidth().testTag("reader_search_field")
-                )
-                Spacer(Modifier.height(8.dp))
-                if (q.length >= 2 && hits.isEmpty()) Text("مفيش نتائج", fontSize = 13.sp)
-                LazyColumn(Modifier.weight(1f, fill = false)) {
-                    items(hits) { h ->
-                        Column(
-                            Modifier.fillMaxWidth().clickable { onPick(h.page) }.padding(vertical = 6.dp)
-                        ) {
-                            Text("صفحة ${h.page + 1}", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
-                            Text(h.snippet, fontSize = 13.sp, maxLines = 2)
-                        }
-                    }
-                }
-            }
-        }
     )
 }

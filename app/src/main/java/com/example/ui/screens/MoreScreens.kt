@@ -70,7 +70,7 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     REWARD("مشاركة الأجر", "نصوص قصيرة تشاركها بأجرها ومصدرها", Icons.Default.Share),
     FIQH("الفقه الميسر", "أبواب عمدة الفقه بشرح مبسّط ومصطلحات", Icons.Default.Gavel),
     HAJJ("دليل الحج والعمرة", "خطوات المناسك ومتابعة إنجازك", Icons.Default.Mosque),
-    QISAS("قصص الأنبياء والصحابة", "قصص الأنبياء وسير الصحابة بمصادرها", Icons.Default.AutoStories),
+    QISAS("قصص الأنبياء والصحابة", "٢٥ نبيًا بفصولها وآياتها وأحاديثها + سير الصحابة", Icons.Default.AutoStories),
     OUR_APPS("تطبيقاتنا", "تطبيقات تانية من نفس المطوّر", Icons.Default.Apps),
     GUIDE("دليل الاستخدام", "شرح مبسّط لكل قسم في التطبيق", Icons.Default.HelpOutline),
     DIAG("تشخيص التنبيهات", "سبب كل تنبيه فايت وأين اتوقف بالظبط", Icons.Default.BugReport)

@@ -19,38 +19,53 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
+import com.example.data.qisas.ProphetStories
+import com.example.data.qisas.ProphetStory
 import com.example.data.qisas.Qissa
 import com.example.data.qisas.QissaGroup
 import com.example.data.qisas.QisasDataProvider
 import com.example.ui.theme.Brand
+import com.example.ui.theme.GoldAccent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val Gold: Color get() = com.example.ui.theme.GoldAccent
 
-/** قصص الأنبياء وسير الصحابة — قائمة + تفاصيل، بمصدر تحت كل قصة. */
+/**
+ * «قصص الأنبياء والصحابة»:
+ * — الأنبياء: الـ٢٥ قصة المعتمدة بفصولها وآياتها وأحاديثها ودروسها (القارئ المشترك).
+ * — الصحابة: نفس القصص المختصرة اللي كانت موجودة، من غير أي تغيير.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QisasScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
-    var selected by remember { mutableStateOf<Qissa?>(null) }
-    val current = selected
-    if (current != null) {
-        androidx.activity.compose.BackHandler { selected = null }
-        QissaDetailScreen(qissa = current, onBack = { selected = null })
-    } else {
-        QisasListScreen(onBack = onBack, onOpen = { selected = it })
-    }
-}
+    var tab by remember { mutableStateOf(QissaGroup.ANBIYA) }
+    var prophet by remember { mutableStateOf<ProphetStory?>(null) }
+    var sahabi by remember { mutableStateOf<Qissa?>(null) }
+    val ctx = LocalContext.current.applicationContext
+    var prophets by remember { mutableStateOf<List<ProphetStory>>(emptyList()) }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun QisasListScreen(onBack: () -> Unit, onOpen: (Qissa) -> Unit) {
-    var filter by remember { mutableStateOf<QissaGroup?>(null) }
-    val items = remember(filter) {
-        if (filter == null) QisasDataProvider.all else QisasDataProvider.byGroup(filter!!)
+    LaunchedEffect(Unit) {
+        prophets = withContext(Dispatchers.IO) { ProphetStories.all(ctx) }
     }
+
+    prophet?.let { p ->
+        androidx.activity.compose.BackHandler { prophet = null }
+        ProphetStoryReader(story = p, onBack = { prophet = null })
+        return
+    }
+    sahabi?.let { s ->
+        androidx.activity.compose.BackHandler { sahabi = null }
+        QissaDetailScreen(qissa = s, onBack = { sahabi = null })
+        return
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -66,70 +81,103 @@ private fun QisasListScreen(onBack: () -> Unit, onOpen: (Qissa) -> Unit) {
         },
         modifier = Modifier.testTag("qisas_screen")
     ) { pad ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(pad),
-            contentPadding = PaddingValues(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = filter == null,
-                        onClick = { filter = null },
-                        label = { Text("الكل") },
-                        modifier = Modifier.testTag("qisas_filter_all")
-                    )
-                    FilterChip(
-                        selected = filter == QissaGroup.ANBIYA,
-                        onClick = { filter = QissaGroup.ANBIYA },
-                        label = { Text("الأنبياء") },
-                        modifier = Modifier.testTag("qisas_filter_anbiya")
-                    )
-                    FilterChip(
-                        selected = filter == QissaGroup.SAHABA,
-                        onClick = { filter = QissaGroup.SAHABA },
-                        label = { Text("الصحابة") },
-                        modifier = Modifier.testTag("qisas_filter_sahaba")
-                    )
-                }
+        Column(Modifier.fillMaxSize().padding(pad)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = tab == QissaGroup.ANBIYA,
+                    onClick = { tab = QissaGroup.ANBIYA },
+                    label = { Text("الأنبياء (${prophets.size})") },
+                    modifier = Modifier.testTag("qisas_filter_anbiya")
+                )
+                FilterChip(
+                    selected = tab == QissaGroup.SAHABA,
+                    onClick = { tab = QissaGroup.SAHABA },
+                    label = { Text("الصحابة") },
+                    modifier = Modifier.testTag("qisas_filter_sahaba")
+                )
             }
-            items(items, key = { it.id }) { q ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().clickable { onOpen(q) }.testTag("qissa_card_${q.id}"),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            if (tab == QissaGroup.ANBIYA) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().testTag("qisas_prophet_list"),
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier.size(44.dp).background(Brand.primary.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (q.group == QissaGroup.ANBIYA) Icons.Default.AutoStories else Icons.Default.Groups,
-                                contentDescription = null,
-                                tint = Brand.primary
-                            )
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(q.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            Spacer(Modifier.height(3.dp))
-                            Text(q.tagline, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    item {
+                        SectionHeaderBanner(
+                            title = "قصص الأنبياء",
+                            subtitle = "٢٥ نبيًا بالترتيب الزمني — آياتها وأحاديثها ودروسها",
+                            image = R.drawable.header_prophets,
+                            testTag = "qisas_header"
+                        )
+                    }
+                    items(prophets, key = { it.id }) { s ->
+                        ProphetCard(story = s, onClick = { prophet = s })
+                    }
+                    item {
+                        Text(
+                            "المصادر: القرآن الكريم، وصحيح البخاري ومسلم، والكتب المسندة. المادة محفوظة جوه التطبيق.",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                                .testTag("qisas_prophet_sources")
+                        )
                     }
                 }
-            }
-            item {
-                Text(
-                    "المصادر: القرآن الكريم، وصحيح البخاري ومسلم، وسير أعلام النبلاء للذهبي (كتب تراثية ملك عام). الصياغة بصياغة التطبيق.",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp).testTag("qisas_sources_note")
-                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().testTag("qisas_sahaba_list"),
+                    contentPadding = PaddingValues(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(QisasDataProvider.byGroup(QissaGroup.SAHABA), key = { it.id }) { q ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable { sahabi = q }.testTag("qissa_card_${q.id}"),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier.size(44.dp)
+                                        .background(Brand.primary.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Default.Groups, contentDescription = null, tint = Brand.primary)
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(q.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(
+                                        q.tagline,
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    Icons.Default.ChevronLeft,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                    item {
+                        Text(
+                            "المصادر: القرآن الكريم، وصحيح البخاري ومسلم، وسير أعلام النبلاء للذهبي (كتب تراثية ملك عام). الصياغة بصياغة التطبيق.",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp).testTag("qisas_sources_note")
+                        )
+                    }
+                }
             }
         }
     }
@@ -141,7 +189,13 @@ private fun QissaDetailScreen(qissa: Qissa, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(qissa.title, fontWeight = FontWeight.Bold, fontSize = com.example.ui.screens.creamTitleSize(16.sp)) },
+                title = {
+                    Text(
+                        qissa.title,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = com.example.ui.screens.creamTitleSize(16.sp)
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "رجوع") }
                 },
