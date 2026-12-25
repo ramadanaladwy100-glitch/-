@@ -3,7 +3,6 @@ package com.example.data.islamiclib
 import android.content.Context
 import org.json.JSONObject
 import java.io.File
-import java.util.zip.GZIPInputStream
 
 /** صفحة في القارئ: عنوان اختياري + نصها. */
 data class LibPage(val index: Int, val title: String?, val body: String)
@@ -20,8 +19,9 @@ object IslamicReader {
     /** نص الكتاب كامل (من الأصول أو من الملف اللي نزّلناه). */
     fun rawText(context: Context, book: IslamicBook): String? = try {
         when {
+            // نصوص الأصول بتتقرا زي ما هي (aapt بيضغطها في الـAPK أصلاً)
             book.kind == "bundledText" ->
-                context.assets.open(book.path).use { GZIPInputStream(it).bufferedReader().readText() }
+                context.assets.open(book.path).bufferedReader().readText()
             book.kind == "download" -> {
                 val f = IslamicLibrary.fileFor(context, book)
                 if (f.exists()) f.readText() else null

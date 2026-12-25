@@ -11,7 +11,7 @@
   "chars": 1123582,
   "status": "متاح",
   "kind": "bundledText",
-  "path": "library/text/riyad.txt.gz",
+  "path": "library/text/riyad.txt",
   "bytes": 1966673,
   "gzBytes": 462283
  },
@@ -27,7 +27,7 @@
   "chars": 28101,
   "status": "متاح",
   "kind": "bundledText",
-  "path": "library/text/nawawi40.txt.gz",
+  "path": "library/text/nawawi40.txt",
   "bytes": 51468,
   "gzBytes": 11849
  },
@@ -43,7 +43,7 @@
   "chars": 99462,
   "status": "متاح",
   "kind": "bundledText",
-  "path": "library/text/hisn.txt.gz",
+  "path": "library/text/hisn.txt",
   "bytes": 171672,
   "gzBytes": 38326
  },
@@ -119,7 +119,7 @@
   "chars": 360603,
   "status": "متاح",
   "kind": "bundledText",
-  "path": "library/text/fadail.txt.gz",
+  "path": "library/text/fadail.txt",
   "bytes": 631856,
   "gzBytes": 160601
  },
@@ -151,7 +151,7 @@
   "chars": 761781,
   "status": "متاح",
   "kind": "bundledText",
-  "path": "library/text/dawa.txt.gz",
+  "path": "library/text/dawa.txt",
   "bytes": 1302651,
   "gzBytes": 375889
  },
@@ -167,7 +167,7 @@
   "chars": 561716,
   "status": "متاح",
   "kind": "bundledText",
-  "path": "library/text/wabil.txt.gz",
+  "path": "library/text/wabil.txt",
   "bytes": 963983,
   "gzBytes": 255337
  },
@@ -183,7 +183,7 @@
   "chars": 622213,
   "status": "متاح",
   "kind": "bundledText",
-  "path": "library/text/mukhtasar.txt.gz",
+  "path": "library/text/mukhtasar.txt",
   "bytes": 1111751,
   "gzBytes": 319623
  },
@@ -215,7 +215,7 @@
   "chars": 707810,
   "status": "متاح",
   "kind": "bundledText",
-  "path": "library/text/sabirin.txt.gz",
+  "path": "library/text/sabirin.txt",
   "bytes": 1220154,
   "gzBytes": 319908
  },

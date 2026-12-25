@@ -53,16 +53,6 @@ object BookLibrary {
             sourceUrl = "https://www.hindawi.org/books/92024806/",
             license = "صادرة ومتاحة مجانًا من مؤسسة هنداوي بشكل قانوني؛ نص الكتاب في نطاق الملكية العامة.",
             sizeMb = null
-        ),
-        LibraryBook(
-            id = "arbaeen_nawawiya",
-            title = "الأربعون النووية وشرحها",
-            author = "يحيى بن شرف النووي",
-            description = "اثنان وأربعون حديثًا تجمع أصول الدين، مع الشرح.",
-            pdfUrl = "https://upload.wikimedia.org/wikisource/ar/7/71/%D8%A7%D9%84%D8%A3%D8%B1%D8%A8%D8%B9%D9%88%D9%86_%D8%A7%D9%84%D9%86%D9%88%D9%88%D9%8A%D8%A9_%D9%88%D8%B4%D8%B1%D8%AD%D9%87%D8%A7.pdf",
-            sourceUrl = "https://ar.wikisource.org/wiki/%D9%85%D9%84%D9%81:%D8%A7%D9%84%D8%A3%D8%B1%D8%A8%D8%B9%D9%88%D9%86_%D8%A7%D9%84%D9%86%D9%88%D9%88%D9%8A%D8%A9_%D9%88%D8%B4%D8%B1%D8%AD%D9%87%D8%A7.pdf",
-            license = "الملكية العامة؛ انتهت مدة حفظ الحقوق (ويكي مصدر).",
-            sizeMb = 2
         )
     )
 
