@@ -175,23 +175,15 @@ fun TvModeScreen(
             )
             // تعتيم خفيف على الخلفية، وأغمق في الشريط الأوسط اللي فيه الآية (بعرض الشاشة)
             // — عشان القوس الفاتح يهدى والنص يبان من غير ما يبقى وراه مستطيل
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Color(0x33000B18))
-            )
+            // الشاشة كلها غامقة (٥٥–٦٠٪): المسجد يفضل باين ومهدّى، والآية والساعة والشرايط تبان
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            0.00f to Color(0x00000B18),
-                            0.22f to Color(0x00000B18),
-                            0.34f to Color(0x73000B18),
-                            0.50f to Color(0x8C000B18),
-                            0.66f to Color(0x73000B18),
-                            0.78f to Color(0x00000B18),
-                            1.00f to Color(0x00000B18)
+                            0.00f to Color(0x99000B18),
+                            0.45f to Color(0x8C000B18),
+                            1.00f to Color(0xA6000B18)
                         )
                     )
             )
