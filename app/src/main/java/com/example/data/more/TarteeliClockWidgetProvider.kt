@@ -237,6 +237,12 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 val count = String.format(Locale.US, "%d:%02d:%02d", secs / 3600, (secs % 3600) / 60, secs % 60)
                 c.drawText(count, 0.527f * wPx, 0.565f * hPx, paint(white, 0.062f * hPx))
 
+                // سطر «صلّ على النبي ﷺ» — بخط عربي مضمون إنه بيرسم رمز ﷺ (U+FDFA)
+                val salPaint = paint(gold, 0.052f * hPx, false).apply {
+                    androidx.core.content.res.ResourcesCompat.getFont(context, R.font.amiri)?.let { typeface = it }
+                }
+                c.drawText("صلّ على النبي ﷺ", 0.527f * wPx, 0.668f * hPx, salPaint)
+
                 // الخمس شرائح: كل وقت في نص شريحته بالظبط (المراكز مقيسة من الخلفية).
                 // الصف في التصميم متقري من اليمين: الفجر في أقصى اليمين، فالترتيب معكوس.
                 val chipCentres = floatArrayOf(0.8582f, 0.6777f, 0.4977f, 0.3155f, 0.1327f)
