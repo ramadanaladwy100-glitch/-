@@ -136,6 +136,12 @@ fun BookReaderScaffold(
         },
         bottomBar = {
             Surface(color = bg) {
+                Column(Modifier.fillMaxWidth()) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = fg.copy(alpha = 0.12f),
+                        modifier = Modifier.testTag("reader_bar_divider")
+                    )
                 Column(Modifier.fillMaxWidth().padding(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = {
@@ -168,6 +174,7 @@ fun BookReaderScaffold(
                             modifier = Modifier.testTag("reader_next")
                         ) { Text("التالي") }
                     }
+                }
                 }
             }
         }
@@ -227,7 +234,8 @@ fun BookReaderScaffold(
                     lineHeight = 15.sp
                 )
             }
-            Spacer(Modifier.height(24.dp))
+            // محجوز تحت بمقدار شريط التحكم عشان آخر إطار ما يتخبّاش وراه
+            Spacer(Modifier.height(56.dp))
         }
     }
 

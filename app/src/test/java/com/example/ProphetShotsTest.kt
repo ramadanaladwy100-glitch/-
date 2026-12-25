@@ -5,6 +5,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.qisas.ProphetStories
 import com.example.ui.screens.ProphetStoriesScreen
@@ -51,6 +53,11 @@ class ProphetShotsTest {
         compose.onNodeWithTag("reader_next").performClick()
         compose.onNodeWithTag("reader_next").performClick()
         compose.onRoot().captureRoboImage(filePath = "build/visual/prophets-reader-chapter.png")
+
+        // آخر الصفحة: لازم آخر إطار يبان كامل فوق شريط التحكم
+        repeat(4) { compose.onNodeWithTag("reader_body").performTouchInput { swipeUp() } }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage(filePath = "build/visual/prophets-reader-bottom.png")
     }
 
     @Test

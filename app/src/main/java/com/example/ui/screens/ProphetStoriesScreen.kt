@@ -231,6 +231,8 @@ private const val VERSE_CLOSE = '\uFD3E'
 private const val QUOTE_OPEN = '\u00AB'
 private const val QUOTE_CLOSE = '\u00BB'
 
+private val LEAD_IN = Regex("""(و?قال)\s+تعالى""")
+
 private val VERSE_REF = Regex("""^\s*\(\s*([^()0-9]{1,25}?)\s*:\s*([0-9]{1,3})\s*\)""")
 private val HADITH_REF = Regex("""^\s*\[\s*([^\[\]:]{2,40})\s*:\s*([0-9]{1,5})\s*(?:[\u2014\-\u2013]\s*([^\[\]]{1,20}))?\s*\]""")
 
@@ -244,7 +246,8 @@ fun inlineBlocks(text: String): List<ReaderBlock> {
     var i = 0
     val n = text.length
     fun prose(raw: String) {
-        val t = raw.trim()
+        // «قال تعالى:» تفضل كلمة واحدة متصلة — مسافة غير قابلة للكسر
+        val t = LEAD_IN.replace(raw.trim(), "$1\u00A0تعالى")
         if (t.isNotEmpty()) out.add(ReaderBlock.Para(t))
     }
     while (i < n) {
