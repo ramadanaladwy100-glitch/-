@@ -231,8 +231,8 @@ private const val VERSE_CLOSE = '\uFD3E'
 private const val QUOTE_OPEN = '\u00AB'
 private const val QUOTE_CLOSE = '\u00BB'
 
-private val VERSE_REF = Regex("""^\(\s*([^()0-9]{1,25}?)\s*:\s*([0-9]{1,3})\s*\)""")
-private val HADITH_REF = Regex("""^\[\s*([^\[\]:]{2,40})\s*:\s*([0-9]{1,5})\s*(?:[\u2014\-\u2013]\s*([^\[\]]{1,20}))?\s*\]""")
+private val VERSE_REF = Regex("""^\s*\(\s*([^()0-9]{1,25}?)\s*:\s*([0-9]{1,3})\s*\)""")
+private val HADITH_REF = Regex("""^\s*\[\s*([^\[\]:]{2,40})\s*:\s*([0-9]{1,5})\s*(?:[\u2014\-\u2013]\s*([^\[\]]{1,20}))?\s*\]""")
 
 /**
  * بيفصل الفقرة لبلوكات: النثر عادي، والآية ﴿…﴾ في إطار باسم السورة ورقمها،
