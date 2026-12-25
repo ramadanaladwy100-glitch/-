@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.example.data.tv.TvBackground
@@ -62,6 +64,10 @@ class TvModeShotsTest {
         }
         composeTestRule.onNodeWithTag("tv_mode_screen", useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithTag("tv_ayah_text", useUnmergedTree = true).assertExists()
+        // الآية لازم تاخد مساحة حقيقية على الشاشة — مش بس تكون موجودة في الشجرة.
+        // ده اللي كان بيعدّي والآية متقصّة لصفر بكسل.
+        composeTestRule.onNodeWithTag("tv_ayah_text", useUnmergedTree = true)
+            .assertHeightIsAtLeast(40.dp)
         composeTestRule.onRoot().captureRoboImage(filePath = "build/visual/tv-1-playing.png")
     }
 
