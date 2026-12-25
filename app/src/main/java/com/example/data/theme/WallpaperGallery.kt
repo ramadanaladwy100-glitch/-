@@ -3,12 +3,14 @@ package com.example.data.theme
 import androidx.annotation.DrawableRes
 import com.example.R
 
-/** معرض الخلفيات المدمج: ٣٠ خلفية في ست ستايلات. */
+/** معرض الخلفيات المدمج: ٤٦ خلفية في ثمانية ستايلات (منها ١٠ رمضان و٦ عثمانية). */
 object WallpaperGallery {
     data class Style(val key: String, val title: String)
     data class Item(val id: String, val style: String, @DrawableRes val res: Int)
 
     val styles = listOf(
+        Style("ramadan", "رمضان — هوية عثمانية"),
+        Style("ottoman", "عثماني — ذهبي وأخضر"),
         Style("ivory", "فاتح وفرشاة مائية"),
         Style("sea", "بحر أزرق"),
         Style("sky", "سما ضبابية"),
@@ -18,6 +20,22 @@ object WallpaperGallery {
     )
 
     val items: List<Item> = listOf(
+        Item("g:wall_ram_01", "ramadan", R.drawable.wall_ram_01),
+        Item("g:wall_ram_02", "ramadan", R.drawable.wall_ram_02),
+        Item("g:wall_ram_03", "ramadan", R.drawable.wall_ram_03),
+        Item("g:wall_ram_04", "ramadan", R.drawable.wall_ram_04),
+        Item("g:wall_ram_05", "ramadan", R.drawable.wall_ram_05),
+        Item("g:wall_ram_06", "ramadan", R.drawable.wall_ram_06),
+        Item("g:wall_ram_07", "ramadan", R.drawable.wall_ram_07),
+        Item("g:wall_ram_08", "ramadan", R.drawable.wall_ram_08),
+        Item("g:wall_ram_09", "ramadan", R.drawable.wall_ram_09),
+        Item("g:wall_ram_10", "ramadan", R.drawable.wall_ram_10),
+        Item("g:wall_ott_01", "ottoman", R.drawable.wall_ott_01),
+        Item("g:wall_ott_02", "ottoman", R.drawable.wall_ott_02),
+        Item("g:wall_ott_03", "ottoman", R.drawable.wall_ott_03),
+        Item("g:wall_ott_04", "ottoman", R.drawable.wall_ott_04),
+        Item("g:wall_ott_05", "ottoman", R.drawable.wall_ott_05),
+        Item("g:wall_ott_06", "ottoman", R.drawable.wall_ott_06),
         Item("g:wall_ivory_01", "ivory", R.drawable.wall_ivory_01),
         Item("g:wall_ivory_02", "ivory", R.drawable.wall_ivory_02),
         Item("g:wall_ivory_03", "ivory", R.drawable.wall_ivory_03),
