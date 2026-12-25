@@ -28,6 +28,8 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         for (id in appWidgetIds) updateOne(context, appWidgetManager, id)
         scheduleRefresh(context)
+        // عقرب الثواني بيتحرك كل ثانية والشاشة مفتوحة
+        scheduleTick(context)
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -42,10 +44,12 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
 
     override fun onEnabled(context: Context) {
         scheduleRefresh(context)
+        scheduleTick(context)
     }
 
     override fun onDisabled(context: Context) {
         cancelRefresh(context)
+        stopTicking(context)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -60,11 +64,81 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_LOCALE_CHANGED -> refreshAll(context)
+            // عقرب الثواني: بنعيد الرسم كل ثانية والشاشة مفتوحة بس، وبنوقف أول ما تقفل
+            ACTION_TICK -> {
+                if (screenOn(context)) {
+                    updateAll(context)
+                    scheduleTick(context, TICK_MS)
+                } else {
+                    stopTicking(context)
+                }
+            }
+            Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> {
+                updateAll(context)
+                scheduleTick(context, TICK_MS)
+            }
+            Intent.ACTION_SCREEN_OFF -> {
+                stopTicking(context)
+                updateAll(context)
+                scheduleRefresh(context)
+            }
         }
     }
 
     companion object {
         const val ACTION_REFRESH = "com.example.action.TARTEELI_CLOCK_REFRESH"
+        const val ACTION_TICK = "com.example.action.TARTEELI_CLOCK_TICK"
+        private const val REQ_TICK = 7602
+        /** دقة عقرب الثواني: ثانية */
+        private const val TICK_MS = 1000L
+
+        private fun screenOn(context: Context): Boolean = try {
+            val pm = context.getSystemService(android.os.PowerManager::class.java)
+            pm?.isInteractive ?: true
+        } catch (_: Throwable) {
+            true
+        }
+
+        private fun tickPi(context: Context): PendingIntent {
+            val i = Intent(context, TarteeliClockWidgetProvider::class.java).setAction(ACTION_TICK)
+            return PendingIntent.getBroadcast(
+                context, REQ_TICK, i,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        /** يعيد رسم الويدجت بس، من غير ما يلمس منبّه الدقيقة */
+        private fun updateAll(context: Context) {
+            try {
+                val mgr = AppWidgetManager.getInstance(context)
+                val ids = mgr.getAppWidgetIds(ComponentName(context, TarteeliClockWidgetProvider::class.java))
+                for (id in ids) updateOne(context, mgr, id)
+            } catch (t: Throwable) {
+                CrashLog.record(context, "widget/tick", t)
+            }
+        }
+
+        /** يجدول التكة الجاية — بتبدأ بس لو الشاشة مفتوحة */
+        fun scheduleTick(context: Context, delayMs: Long = TICK_MS) {
+            if (!screenOn(context)) return
+            try {
+                val am = context.getSystemService(AlarmManager::class.java) ?: return
+                val at = System.currentTimeMillis() + delayMs
+                if (SystemAlarm.exactAllowed(context)) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, tickPi(context))
+                } else {
+                    am.set(AlarmManager.RTC_WAKEUP, at, tickPi(context))
+                }
+            } catch (_: Throwable) {
+            }
+        }
+
+        fun stopTicking(context: Context) {
+            try {
+                context.getSystemService(AlarmManager::class.java)?.cancel(tickPi(context))
+            } catch (_: Throwable) {
+            }
+        }
         private const val REQ_REFRESH = 7601
         /** على الأجهزة اللي فيها الوقت والعدّاد عناصر حيّة، الصورة محتاجة تتحدّث بس لما
          *  تتغيّر الصلاة الجاية أو التاريخ — فمش لازم نصحّي المعالج كل ربع دقيقة. */
@@ -644,11 +718,12 @@ class TarteeliClockWidgetProvider : AppWidgetProvider() {
             }
 
             // الوقت الرقمي: آخره عند 985 وخط أساسه 392 في الرسمة
-            v.setTextViewTextSize(R.id.tw_time, TypedValue.COMPLEX_UNIT_PX, 150f * k)
+            // الوقت بقى بالثواني (h:mm:ss) فمحتاج حجم أصغر شوية عشان يملا الخانة من غير ما يخرج منها
+            v.setTextViewTextSize(R.id.tw_time, TypedValue.COMPLEX_UNIT_PX, 118f * k)
             v.setViewPadding(
                 R.id.tw_time,
                 0,
-                topFor(150f, 392f),
+                topFor(118f, 392f),
                 (wPx - dx(985f)).toInt().coerceAtLeast(0),
                 0
             )

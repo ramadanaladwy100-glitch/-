@@ -110,4 +110,27 @@ class WidgetLiveTest {
         val v = build("widget-live-small", 250, 80)
         assertNotNull(v.findViewById<View>(R.id.tw_image))
     }
+
+    /**
+     * الوقت الرقمي في الويدجت الحيّ: لازم TextClock يعرض الوقت الحقيقي (بالثواني)
+     * ولازم يقع جوه حدود الويدجت — مش بره الكارت زي ما كان بيحصل في RTL.
+     */
+    @Test
+    fun live_clock_shows_real_time_inside_the_widget() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val v = build("widget-live-clock", 250, 130)
+        val clock = v.findViewById<android.widget.TextClock>(com.example.R.id.tw_time)
+        org.junit.Assert.assertNotNull("مفيش TextClock في اللياوت الحيّ", clock)
+        val shown = clock.text?.toString().orEmpty()
+        val now = java.text.SimpleDateFormat("h:mm:ss", java.util.Locale.US).format(java.util.Date())
+        org.junit.Assert.assertEquals("الوقت المعروض مش وقت النظام", now, shown)
+
+        val w = v.width
+        val loc = IntArray(2)
+        clock.getLocationInWindow(loc)
+        org.junit.Assert.assertTrue(
+            "الوقت خارج الويدجت (x=${loc[0]} عرض=$w)",
+            loc[0] >= 0 && loc[0] + clock.width <= w + 2
+        )
+    }
 }

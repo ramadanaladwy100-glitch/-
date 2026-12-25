@@ -22,8 +22,9 @@
         android:id="@+id/tw_time"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="top"
-        android:gravity="top|end"
+        android:layout_gravity="top|right"
+        android:gravity="top|right"
+        android:layoutDirection="ltr"
         android:includeFontPadding="false"
         android:fontFamily="@font/cairo"
         android:textStyle="bold"
@@ -32,16 +33,17 @@
         android:shadowDx="0"
         android:shadowDy="2"
         android:shadowRadius="5"
-        android:format12Hour="h:mm"
-        android:format24Hour="H:mm" />
+        android:format12Hour="h:mm:ss"
+        android:format24Hour="H:mm:ss" />
 
     <!-- ص/م -->
     <TextClock
         android:id="@+id/tw_ampm"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="top|start"
-        android:gravity="top|start"
+        android:layout_gravity="top|left"
+        android:gravity="top|left"
+        android:layoutDirection="ltr"
         android:includeFontPadding="false"
         android:fontFamily="@font/cairo"
         android:textStyle="bold"

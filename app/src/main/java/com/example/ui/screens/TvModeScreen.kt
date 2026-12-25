@@ -223,7 +223,7 @@ fun TvModeScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 28.dp, vertical = 2.dp),
+                    .padding(horizontal = 14.dp, vertical = 2.dp),
                 contentAlignment = Alignment.Center
             ) {
                 TvAyahFrame(palette) {
@@ -346,8 +346,8 @@ private fun TvHeader(state: TvModeState, palette: TvPalette) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 22.dp, end = 22.dp, top = 8.dp, bottom = 2.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(start = 22.dp, end = 22.dp, top = 1.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         // فوق شمال: لوجو ترتيلي — فوق يمين: شارة «وضع التلفزيون».
         // اتجاه الصف مثبّت LTR عشان المكان يفضل واحد على أي لغة جهاز.
@@ -680,7 +680,7 @@ private fun TvAyahFrame(palette: TvPalette, content: @Composable () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 30.dp, vertical = 6.dp),
+                .padding(horizontal = 16.dp, vertical = 2.dp),
             contentAlignment = Alignment.Center
         ) {
             content()
@@ -695,7 +695,7 @@ private fun TvAyahText(state: TvModeState, palette: TvPalette) {
         val density = LocalDensity.current
         val maxWidthPx = with(density) { maxWidth.toPx() }.toInt()
         val maxHeightPx = with(density) { maxHeight.toPx() }.toInt()
-        val base = if (state.settings.mode == TvDisplayMode.SINGLE) 46f else 26f
+        val base = if (state.settings.mode == TvDisplayMode.SINGLE) 56f else 30f
         val top = (base * state.settings.fontScale).coerceIn(18f, 96f)
 
         // ملاءمة تلقائية: بنكبّر الخط على قد ما يقدر من غير ما الآية تتقص
