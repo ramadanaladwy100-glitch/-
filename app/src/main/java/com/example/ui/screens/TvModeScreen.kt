@@ -200,8 +200,8 @@ fun TvModeScreen(
             }
         }
 
-        // المساحة المحجوزة تحت لشريط الأزرار: ٨٤ بدل ٩٢ عشان الآية تاخد أكبر مساحة ممكنة
-        Column(Modifier.fillMaxSize().padding(bottom = 84.dp)) {
+        // المساحة المحجوزة تحت لشريط الأزرار: ١١٠ عشان شريط الأزرار ما يغطيش شريط الشيخ
+        Column(Modifier.fillMaxSize().padding(bottom = 110.dp)) {
             // الشريط العلوي: السورة + الساعة + التاريخ
             TvHeader(state, palette)
 
