@@ -222,8 +222,10 @@ fun MyApplicationTheme(
     when (spec.id) {
         THEME_OTTOMAN -> if (darkTheme) Brand.set(Color(0xFF9B2F3E), Color(0xFFB4455A), Color(0xFF5A1420))
                          else Brand.set(Color(0xFF7A1F2B), Color(0xFF9B2F3E), Color(0xFF4A0F1A))
-        THEME_CRIMSON -> if (darkTheme) Brand.set(Color(0xFFF08A96), Color(0xFFE8C069), Color(0xFF76121F))
-                         else Brand.set(Color(0xFF8E1B2C), Color(0xFFC98A2E), Color(0xFF40060F))
+        // البراند هو اللي بيرسم كارت المواقيت (تدرّج EmeraldDark→Primary→Light)،
+        // فلازم يفضل كله في عائلة النبيتي — الذهبي لمسة في مكانه مش لون كارت
+        THEME_CRIMSON -> if (darkTheme) Brand.set(Color(0xFFB03345), Color(0xFFC74758), Color(0xFF5A0E18))
+                         else Brand.set(Color(0xFF8E1B2C), Color(0xFFA82437), Color(0xFF4A0A12))
         THEME_GREEN -> if (darkTheme) Brand.set(Color(0xFF1B8A3A), Color(0xFF2FA24F), Color(0xFF0F5326))
                        else Brand.set(Color(0xFF1B8A3A), Color(0xFF2FA24F), Color(0xFF0F5326))
         THEME_CREAM -> if (darkTheme) Brand.set(Color(0xFF7FC9C2), Color(0xFF9FD8D1), Color(0xFF235955), Color(0xFF9FD8D1))
