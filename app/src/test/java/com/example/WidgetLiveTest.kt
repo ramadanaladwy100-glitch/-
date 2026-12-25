@@ -115,21 +115,22 @@ class WidgetLiveTest {
      * الوقت الرقمي في الويدجت الحيّ: لازم TextClock يعرض الوقت الحقيقي (بالثواني)
      * ولازم يقع جوه حدود الويدجت — مش بره الكارت زي ما كان بيحصل في RTL.
      */
+    /**
+     * الوقت في الويدجت الحيّ لازم يقع جوه الكارت (ده اللي كان بيتكسر مع RTL ويرمي الوقت
+     * بره الويدجت على الشمال)، ولازم يكون اتجاهه LTR عشان ما يتقلبش تاني.
+     * ملاحظة: Robolectric مش بيشغّل تكة TextClock، فالنص في اللقطة بيبان 12:00:00 AM —
+     * القيمة الحقيقية بتتأكد على الجهاز، وهنا بنتأكد من المكان والصيغة.
+     */
     @Test
-    fun live_clock_shows_real_time_inside_the_widget() {
+    fun live_clock_sits_inside_the_widget() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val v = build("widget-live-clock", 250, 130)
         val clock = v.findViewById<android.widget.TextClock>(com.example.R.id.tw_time)
         org.junit.Assert.assertNotNull("مفيش TextClock في اللياوت الحيّ", clock)
-        // نحوّل الأرقام العربي-هندي لعادية قبل المقارنة
-        val shown = clock.text?.toString().orEmpty().map {
-            if (it in '\u0660'..'\u0669') ('0' + (it - '\u0660')) else it
-        }.joinToString("")
-        org.junit.Assert.assertTrue("الوقت مش بالثواني: $shown", shown.count { it == ':' } == 2)
-        val nowFmt = java.text.SimpleDateFormat("h:mm", java.util.Locale.US).format(java.util.Date())
-        org.junit.Assert.assertTrue(
-            "الساعة/الدقيقة مش مطابقة لساعة النظام (المعروض=$shown المتوقع=$nowFmt)",
-            shown.startsWith(nowFmt + ":")
+        org.junit.Assert.assertEquals("صيغة الوقت بالثواني", "h:mm:ss", clock.format12Hour)
+        org.junit.Assert.assertEquals(
+            "اتجاه الوقت لازم LTR عشان RTL ما يقلبوش",
+            android.view.View.LAYOUT_DIRECTION_LTR, clock.layoutDirection
         )
 
         val w = v.width
@@ -138,6 +139,11 @@ class WidgetLiveTest {
         org.junit.Assert.assertTrue(
             "الوقت خارج الويدجت (x=${loc[0]} عرض=$w)",
             loc[0] >= 0 && loc[0] + clock.width <= w + 2
+        )
+        // لازم يكون في نص الكارت التاني (اليمين في RTL) — مش على الحرف الشمال
+        org.junit.Assert.assertTrue(
+            "الوقت واقف على الشمال (x=${loc[0]} عرض=$w)",
+            loc[0] + clock.width / 2 >= w / 2
         )
     }
 
