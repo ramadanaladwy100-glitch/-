@@ -89,4 +89,26 @@ class IslamicLibraryTest {
             if (b.available) assertTrue("«${b.name}» من غير أساس ترخيص", b.license.isNotBlank())
         }
     }
+
+    @Test
+    fun hadith_books_use_the_new_reader_with_numbers_and_search() {
+        val bukhari = books.first { it.slug == "bukhari" }
+        val pages = IslamicReader.pages(ctx, bukhari)
+        // ترقيم الأحاديث ظاهر في النص
+        assertTrue("أرقام الأحاديث مش ظاهرة", pages.first().body.contains("•"))
+        // البحث جوه الكتاب شغال على النص مش على PDF
+        val hits = IslamicReader.search(pages, "الوحي")
+        assertTrue("البحث في البخاري مالقاش «الوحي»", hits.isNotEmpty())
+        // ومسلم كمان
+        val muslim = books.first { it.slug == "muslim" }
+        assertTrue("مسلم مفيهوش صفحات", IslamicReader.pages(ctx, muslim).size > 200)
+    }
+
+    @Test
+    fun the_old_pdf_list_does_not_duplicate_library_books() {
+        val ids = com.example.data.library.BookLibrary.BOOKS.map { it.id }
+        for (dup in listOf("sahih_bukhari", "sahih_muslim", "riyad_alsalihin", "arbaeen_nawawiya", "sirat_ibn_hisham")) {
+            assertTrue("«$dup» لسه مكرر في قسم الكتب القديم", !ids.contains(dup))
+        }
+    }
 }
