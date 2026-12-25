@@ -200,7 +200,8 @@ fun TvModeScreen(
             }
         }
 
-        Column(Modifier.fillMaxSize().padding(bottom = 92.dp)) {
+        // المساحة المحجوزة تحت لشريط الأزرار: ٨٤ بدل ٩٢ عشان الآية تاخد أكبر مساحة ممكنة
+        Column(Modifier.fillMaxSize().padding(bottom = 84.dp)) {
             // الشريط العلوي: السورة + الساعة + التاريخ
             TvHeader(state, palette)
 
@@ -222,7 +223,7 @@ fun TvModeScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 28.dp, vertical = 6.dp),
+                    .padding(horizontal = 28.dp, vertical = 2.dp),
                 contentAlignment = Alignment.Center
             ) {
                 TvAyahFrame(palette) {
@@ -345,8 +346,8 @@ private fun TvHeader(state: TvModeState, palette: TvPalette) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(start = 22.dp, end = 22.dp, top = 8.dp, bottom = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         // فوق شمال: لوجو ترتيلي — فوق يمين: شارة «وضع التلفزيون».
         // اتجاه الصف مثبّت LTR عشان المكان يفضل واحد على أي لغة جهاز.
@@ -480,7 +481,7 @@ private fun TvLogo(palette: TvPalette) {
         contentDescription = "ترتيلي — مع القرآن حياة أجمل",
         contentScale = ContentScale.Fit,
         modifier = Modifier
-            .height(112.dp)
+            .height(64.dp)
             .testTag("tv_logo")
     )
 }
@@ -679,7 +680,7 @@ private fun TvAyahFrame(palette: TvPalette, content: @Composable () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 30.dp, vertical = 22.dp),
+                .padding(horizontal = 30.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
             content()
