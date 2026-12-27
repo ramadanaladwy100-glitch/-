@@ -74,6 +74,7 @@ class KeepAliveService : Service() {
 
     /** قناة هادية ومضمونة، ولو المستخدم قفلها بنعمل قناة بديلة. */
     private fun channelId(nm: NotificationManager): String {
+        if (Build.VERSION.SDK_INT < 26) return CHANNEL
         for (id in listOf(CHANNEL, CHANNEL + "_b", CHANNEL + "_c")) {
             val existing = nm.getNotificationChannel(id)
             if (existing == null) {

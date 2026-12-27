@@ -5,6 +5,9 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.display.DisplayManager
+import android.view.Display
+import android.view.Surface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -53,8 +56,9 @@ fun distanceToKaabaKm(lat: Double, lng: Double): Double {
     val r = 6371.0
     val dLat = Math.toRadians(KAABA_LAT - lat)
     val dLng = Math.toRadians(KAABA_LNG - lng)
-    val a = sin(dLat / 2) * sin(dLat / 2) +
-        cos(Math.toRadians(lat)) * cos(Math.toRadians(KAABA_LAT)) * sin(dLng / 2) * sin(dLng / 2)
+    val a = (sin(dLat / 2) * sin(dLat / 2) +
+        cos(Math.toRadians(lat)) * cos(Math.toRadians(KAABA_LAT)) * sin(dLng / 2) * sin(dLng / 2))
+        .coerceIn(0.0, 1.0)
     return r * 2 * atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
@@ -72,20 +76,66 @@ fun QiblaCompassScreen(
 
     DisposableEffect(Unit) {
         val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val displayManager = context.getSystemService(DisplayManager::class.java)
         val rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-        if (rotationSensor == null) {
-            sensorsAvailable = false
+        val accelSensor = if (rotationSensor == null) sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) else null
+        val magnetSensor = if (rotationSensor == null) sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD) else null
+        val usingFallback = rotationSensor == null && accelSensor != null && magnetSensor != null
+        sensorsAvailable = rotationSensor != null || usingFallback
+
+        val gravity = FloatArray(3)
+        val geomagnetic = FloatArray(3)
+        var hasGravity = false
+        var hasGeomagnetic = false
+
+        fun updateAzimuthFromMatrix(rawMatrix: FloatArray) {
+            val rotation = displayManager?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
+            val remapped = FloatArray(9)
+            val ok = when (rotation) {
+                Surface.ROTATION_90 -> SensorManager.remapCoordinateSystem(rawMatrix, SensorManager.AXIS_Y, SensorManager.AXIS_MINUS_X, remapped)
+                Surface.ROTATION_180 -> SensorManager.remapCoordinateSystem(rawMatrix, SensorManager.AXIS_MINUS_X, SensorManager.AXIS_MINUS_Y, remapped)
+                Surface.ROTATION_270 -> SensorManager.remapCoordinateSystem(rawMatrix, SensorManager.AXIS_MINUS_Y, SensorManager.AXIS_X, remapped)
+                else -> {
+                    System.arraycopy(rawMatrix, 0, remapped, 0, 9)
+                    true
+                }
+            }
+            if (!ok) return
+            val orientation = FloatArray(3)
+            SensorManager.getOrientation(remapped, orientation)
+            var deg = Math.toDegrees(orientation[0].toDouble()).toFloat()
+            if (deg < 0f) deg += 360f
+            azimuth = deg
         }
+
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
-                if (event.sensor.type == Sensor.TYPE_ROTATION_VECTOR) {
-                    val rotationMatrix = FloatArray(9)
-                    SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
-                    val orientation = FloatArray(3)
-                    SensorManager.getOrientation(rotationMatrix, orientation)
-                    var deg = Math.toDegrees(orientation[0].toDouble()).toFloat()
-                    if (deg < 0) deg += 360f
-                    azimuth = deg
+                when (event.sensor.type) {
+                    Sensor.TYPE_ROTATION_VECTOR -> {
+                        val rotationMatrix = FloatArray(9)
+                        SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+                        updateAzimuthFromMatrix(rotationMatrix)
+                    }
+                    Sensor.TYPE_ACCELEROMETER -> {
+                        System.arraycopy(event.values, 0, gravity, 0, 3)
+                        hasGravity = true
+                        if (hasGeomagnetic) {
+                            val r = FloatArray(9)
+                            if (SensorManager.getRotationMatrix(r, null, gravity, geomagnetic)) {
+                                updateAzimuthFromMatrix(r)
+                            }
+                        }
+                    }
+                    Sensor.TYPE_MAGNETIC_FIELD -> {
+                        System.arraycopy(event.values, 0, geomagnetic, 0, 3)
+                        hasGeomagnetic = true
+                        if (hasGravity) {
+                            val r = FloatArray(9)
+                            if (SensorManager.getRotationMatrix(r, null, gravity, geomagnetic)) {
+                                updateAzimuthFromMatrix(r)
+                            }
+                        }
+                    }
                 }
             }
 
@@ -93,6 +143,9 @@ fun QiblaCompassScreen(
         }
         if (rotationSensor != null) {
             sensorManager.registerListener(listener, rotationSensor, SensorManager.SENSOR_DELAY_UI)
+        } else if (usingFallback) {
+            sensorManager.registerListener(listener, accelSensor, SensorManager.SENSOR_DELAY_UI)
+            sensorManager.registerListener(listener, magnetSensor, SensorManager.SENSOR_DELAY_UI)
         }
         onDispose {
             sensorManager.unregisterListener(listener)

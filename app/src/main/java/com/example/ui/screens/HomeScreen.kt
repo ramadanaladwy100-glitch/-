@@ -145,6 +145,32 @@ fun HomeScreen(
                     )
                 }
             }
+            if (!compactLandscape) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AssistChip(
+                        onClick = { com.example.data.more.DashboardPrefs.setHomeStyle(context, com.example.data.more.DashboardPrefs.HOME_MODERN) },
+                        label = { Text("الواجهة الجديدة", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                        leadingIcon = { Icon(Icons.Default.Dashboard, null, modifier = Modifier.size(16.dp)) },
+                        modifier = Modifier.testTag("switch_to_modern_btn")
+                    )
+                    AssistChip(
+                        onClick = { viewModel.openMore(MoreSub.SEARCH.name) },
+                        label = { Text("بحث شامل", fontSize = 11.sp) },
+                        leadingIcon = { Icon(Icons.Default.Search, null, modifier = Modifier.size(16.dp)) },
+                        modifier = Modifier.testTag("classic_open_search_btn")
+                    )
+                    AssistChip(
+                        onClick = { viewModel.openMore(MoreSub.CUSTOMIZE.name) },
+                        label = { Text("التخصيص", fontSize = 11.sp) },
+                        leadingIcon = { Icon(Icons.Default.Palette, null, modifier = Modifier.size(16.dp)) },
+                        modifier = Modifier.testTag("classic_open_customize_btn")
+                    )
+                }
+            }
         }
         item {
             val themeId by viewModel.appTheme.collectAsState()

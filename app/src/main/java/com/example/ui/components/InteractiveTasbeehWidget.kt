@@ -6,6 +6,7 @@ import android.media.ToneGenerator
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -116,10 +117,29 @@ fun InteractiveTasbeehWidget(
     val rounds = if (target > 0) currentCount / target + 1 else 1
     val presetIndex = presets.indexOfFirst { it.id == preset.id }.let { if (it < 0) 0 else it }
 
+    val toneGenerator = remember {
+        try {
+            ToneGenerator(AudioManager.STREAM_MUSIC, 55)
+        } catch (_: Exception) {
+            null
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            try { toneGenerator?.release() } catch (_: Exception) {}
+        }
+    }
+
     fun tick() {
         if (vibrateOn) {
             try {
-                val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                    vm?.defaultVibrator
+                } else {
+                    @Suppress("DEPRECATION")
+                    context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                }
                 val long = target > 0 && currentCount > 0 && (currentCount + 1) % target == 0
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     vibrator?.vibrate(VibrationEffect.createOneShot(if (long) 150 else 30, VibrationEffect.DEFAULT_AMPLITUDE))
@@ -136,7 +156,7 @@ fun InteractiveTasbeehWidget(
                     2 -> ToneGenerator.TONE_PROP_BEEP2
                     else -> ToneGenerator.TONE_PROP_ACK
                 }
-                ToneGenerator(AudioManager.STREAM_MUSIC, 55).startTone(tone, if (soundStyle == 0) 40 else 90)
+                toneGenerator?.startTone(tone, if (soundStyle == 0) 40 else 90)
             } catch (_: Exception) {}
         }
     }
@@ -168,23 +188,23 @@ fun InteractiveTasbeehWidget(
                     IconButton(onClick = {
                         soundOn = !soundOn
                         prefs.edit().putBoolean("sound_on", soundOn).apply()
-                    }, modifier = Modifier.size(36.dp).testTag("tasbeeh_sound_toggle")) {
+                    }, modifier = Modifier.testTag("tasbeeh_sound_toggle")) {
                         Icon(
                             imageVector = if (soundOn) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
                             contentDescription = "الصوت",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                     IconButton(onClick = {
                         vibrateOn = !vibrateOn
                         prefs.edit().putBoolean("vibrate_on", vibrateOn).apply()
-                    }, modifier = Modifier.size(36.dp).testTag("tasbeeh_vibrate_toggle")) {
+                    }, modifier = Modifier.testTag("tasbeeh_vibrate_toggle")) {
                         Icon(
                             imageVector = Icons.Default.Vibration,
                             contentDescription = "الاهتزاز",
                             tint = if (vibrateOn) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
@@ -209,7 +229,7 @@ fun InteractiveTasbeehWidget(
                     if (onSelectPreset != null && presets.size > 1) {
                         IconButton(
                             onClick = { onSelectPreset(presets[(presetIndex + 1) % presets.size]) },
-                            modifier = Modifier.size(36.dp).testTag("tasbeeh_next_btn")
+                            modifier = Modifier.testTag("tasbeeh_next_btn")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ChevronLeft,
@@ -408,21 +428,21 @@ fun InteractiveTasbeehWidget(
             // تصفير العدّاد: تحت الزرار، بعيد عن شاشة LCD
             TextButton(
                 onClick = onReset,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                modifier = Modifier.height(34.dp).testTag("tasbih_reset_label")
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                modifier = Modifier.heightIn(min = 48.dp).testTag("tasbih_reset_label")
             ) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
                     contentDescription = null,
-                    modifier = Modifier.size(15.dp),
-                    tint = theme.counter
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = "تصفير العدّاد",
-                    fontSize = 12.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = theme.counter
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
@@ -458,23 +478,23 @@ fun InteractiveTasbeehWidget(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = { showTargetDialog = true }, modifier = Modifier.size(40.dp).testTag("tasbeeh_edit_btn")) {
+                IconButton(onClick = { showTargetDialog = true }, modifier = Modifier.testTag("tasbeeh_edit_btn")) {
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = "تعديل الهدف",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
                 IconButton(onClick = {
                     themeIdx = (themeIdx + 1) % TASBEEH_THEMES.size
                     prefs.edit().putInt("theme_idx", themeIdx).apply()
-                }, modifier = Modifier.size(40.dp).testTag("tasbeeh_theme_btn")) {
+                }, modifier = Modifier.testTag("tasbeeh_theme_btn")) {
                     Icon(
                         imageVector = Icons.Default.Palette,
                         contentDescription = "تغيير الشكل",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }

@@ -176,6 +176,8 @@ class AdhanReceiver : BroadcastReceiver() {
                     setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)
                 } else if (!NotificationPrefs.isCustomVoiceId(adhanVoiceId) && adhanVoiceId != "custom") {
                     setSound(NotificationPrefs.soundUri(context, adhanVoiceId))
+                } else if (!foregroundAudio) {
+                    setSound(NotificationPrefs.soundUri(context, "egypt"))
                 }
             }
             .setAutoCancel(true)

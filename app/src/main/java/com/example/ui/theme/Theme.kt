@@ -215,6 +215,8 @@ fun MyApplicationTheme(
     themeId: String = THEME_EMERALD,
     /** الخط اللي المستخدم اختاره من شاشة الخطوط (null = خط النظام) */
     fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
+    /** معامل تكبير/تصغير خط الواجهة من مركز التخصيص */
+    fontScale: Float = 1.0f,
     content: @Composable () -> Unit
 ) {
     val spec = themeSpec(themeId)
@@ -232,7 +234,15 @@ fun MyApplicationTheme(
                        else Brand.set(CreamTeal, Color(0xFF3E8E86), CreamTealDark, Color(0xFF2F7C76))
         else -> Brand.set(EmeraldPrimaryBase, EmeraldLightBase, EmeraldDarkBase)
     }
-    androidx.compose.runtime.CompositionLocalProvider(LocalAppTheme provides spec) {
+    val currentDensity = androidx.compose.ui.platform.LocalDensity.current
+    val scaledDensity = androidx.compose.ui.unit.Density(
+        density = currentDensity.density,
+        fontScale = (currentDensity.fontScale * fontScale).coerceIn(0.75f, 1.75f)
+    )
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalAppTheme provides spec,
+        androidx.compose.ui.platform.LocalDensity provides scaledDensity
+    ) {
         val baseTypography = if (spec.ornate) OttomanTypography else Typography
         MaterialTheme(
             colorScheme = colorScheme,

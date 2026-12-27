@@ -246,6 +246,22 @@ fun TvModeHost(
         val wd = SimpleDateFormat("EEEE", Locale("ar")).format(now)
         "$d\n$wd"
     }
+    val nextPrayerInfo = remember(now, viewModel.prayerTimes.value) {
+        val times = viewModel.prayerTimes.value
+        val cal = Calendar.getInstance().apply { time = now }
+        val nowSeconds = cal.get(Calendar.HOUR_OF_DAY) * 3600 + cal.get(Calendar.MINUTE) * 60 + cal.get(Calendar.SECOND)
+        val prayers = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
+        val next = prayers.firstOrNull { (it.hour24 * 3600 + it.minute * 60) > nowSeconds } ?: prayers.first()
+        var diffSec = (next.hour24 * 3600 + next.minute * 60) - nowSeconds
+        if (diffSec < 0) diffSec += 24 * 3600
+        val h = diffSec / 3600
+        val m = (diffSec % 3600) / 60
+        val s = diffSec % 60
+        val hh = com.example.ui.screens.arabicNumber(h / 10) + com.example.ui.screens.arabicNumber(h % 10)
+        val mm = com.example.ui.screens.arabicNumber(m / 10) + com.example.ui.screens.arabicNumber(m % 10)
+        val ss = com.example.ui.screens.arabicNumber(s / 10) + com.example.ui.screens.arabicNumber(s % 10)
+        next.nameArabic to "$hh:$mm:$ss"
+    }
 
     // الصوت
     val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
@@ -288,7 +304,9 @@ fun TvModeHost(
             maxVolume = maxVolume,
             noSync = !supported,
             controlsVisible = controlsVisible,
-            adhanTitle = bannerTitle
+            adhanTitle = bannerTitle,
+            nextPrayerLabel = nextPrayerInfo.first,
+            nextPrayerCountdown = nextPrayerInfo.second
         ),
         onToggleControls = { controlsVisible = !controlsVisible },
         onPlayPause = { if (supported) player.toggle() },

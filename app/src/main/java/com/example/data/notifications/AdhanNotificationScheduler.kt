@@ -51,7 +51,10 @@ object AdhanNotificationScheduler {
         // القنوات لا تتغير بعد إنشائها؛ أعد إنشاء قنوات الأذان مرة واحدة لكل نسخة
         // حتى تصحّح أي قناة قديمة أُنشئت بصوت مكسور أو صامت
         val sp = context.getSharedPreferences("tarteeli_notifications", Context.MODE_PRIVATE)
-        val vc = try { context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt() } catch (_: Exception) { 0 }
+        val vc = try {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info).toInt()
+        } catch (_: Exception) { 0 }
         if (sp.getInt("channels_refreshed_vc", 0) < vc) {
             nm.deleteNotificationChannel(CHANNEL_ADHAN)
             NotificationPrefs.availableVoices(context).forEach { (id, _) -> nm.deleteNotificationChannel("adhan_${id}_v2") }
@@ -189,6 +192,7 @@ object AdhanNotificationScheduler {
 
     private fun showIntent(context: Context): PendingIntent {
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: Intent(context, com.example.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return PendingIntent.getActivity(
             context, 0, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

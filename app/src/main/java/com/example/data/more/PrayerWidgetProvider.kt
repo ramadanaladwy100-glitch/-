@@ -69,6 +69,18 @@ class PrayerWidgetProvider : AppWidgetProvider() {
 
         private fun build(context: Context, options: Bundle?): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.widget_prayer)
+            val pal = WidgetThemeHelper.current(context)
+            v.setInt(R.id.w_root, "setBackgroundResource", WidgetThemeHelper.bgDrawableRes(pal))
+            v.setTextColor(R.id.w_title, pal.textSecondary)
+            v.setTextColor(R.id.w_hijri, pal.textSecondary)
+            v.setTextColor(R.id.w_next, pal.accentColor)
+            v.setTextColor(R.id.w_time, pal.textPrimary)
+            v.setTextColor(R.id.w_verse, pal.textSecondary)
+            v.setTextColor(R.id.w_khatma, pal.textPrimary)
+            v.setTextColor(R.id.w_azkar, pal.accentColor)
+            v.setTextColor(R.id.w_qibla, pal.textSecondary)
+            v.setInt(R.id.w_tasbih, "setBackgroundColor", pal.surfaceColor)
+            v.setTextColor(R.id.w_tasbih, pal.accentColor)
 
             // Resizable: compact height hides the extra rows
             val minHeight = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 200
@@ -114,15 +126,15 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 val remain = ((next.second * 60 + next.third) - nowMin).let { if (it <= 0) it + 1440 else it }
                 v.setTextViewText(R.id.w_title, "الصلاة القادمة")
                 v.setTextViewText(R.id.w_next, next.first)
-                v.setTextViewText(R.id.w_time, ClockWidgetProvider.fmt12(next.second, next.third) + String.format("  (بعد %d س %d د)", remain / 60, remain % 60))
+                v.setTextViewText(R.id.w_time, ClockWidgetProvider.fmt12(next.second, next.third) + String.format(java.util.Locale.ROOT, "  (بعد %d س %d د)", remain / 60, remain % 60))
 
-                // All five times, next one highlighted in gold
+                // All five times, next one highlighted in accent color
                 val ids = listOf(R.id.w_t1, R.id.w_t2, R.id.w_t3, R.id.w_t4, R.id.w_t5)
                 for (i in ids.indices) {
                     if (i < times.size) {
                         val t = times[i]
                         v.setTextViewText(ids[i], t.first + "\n" + ClockWidgetProvider.fmt12(t.second, t.third))
-                        v.setTextColor(ids[i], if (i == nextIdx) 0xFFE8B93C.toInt() else 0xCCF6EBC8.toInt())
+                        v.setTextColor(ids[i], if (i == nextIdx) pal.accentColor else pal.textSecondary)
                     } else {
                         v.setTextViewText(ids[i], "")
                     }
@@ -131,15 +143,14 @@ class PrayerWidgetProvider : AppWidgetProvider() {
 
             // Root tap: open the app
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            if (launch != null) {
-                val pi = PendingIntent.getActivity(context, 450, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                v.setOnClickPendingIntent(R.id.w_root, pi)
+                ?: Intent(context, com.example.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val pi = PendingIntent.getActivity(context, 450, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            v.setOnClickPendingIntent(R.id.w_root, pi)
 
-                // Tasbih shortcut: open the app straight on the Azkar/Tasbeeh tab
-                val tasbih = Intent(launch).putExtra("open_tab", "AZKAR")
-                val piTasbih = PendingIntent.getActivity(context, 451, tasbih, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                v.setOnClickPendingIntent(R.id.w_tasbih, piTasbih)
-            }
+            // Tasbih shortcut: open the app straight on the Azkar/Tasbeeh tab
+            val tasbih = Intent(launch).putExtra("open_tab", "AZKAR")
+            val piTasbih = PendingIntent.getActivity(context, 451, tasbih, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            v.setOnClickPendingIntent(R.id.w_tasbih, piTasbih)
             return v
         }
     }

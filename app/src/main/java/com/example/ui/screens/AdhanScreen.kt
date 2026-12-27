@@ -101,6 +101,18 @@ fun AdhanScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 90.dp)
         ) {
+            // Architectural prayer sanctuary identity hero
+            item {
+                com.example.ui.components.SectionIdentityHero(
+                    title = "الصلاة القادمة: ${prayerTimes.nextPrayerName}",
+                    subtitle = "${prayerTimes.timeRemainingFormatted} • ${prayerTimes.locationName} • ${prayerTimes.hijriDateFormatted}",
+                    icon = Icons.Default.Mosque,
+                    gradientStart = Color(0xFF0A1D33),
+                    gradientEnd = Color(0xFF072B24),
+                    accent = Color(0xFFE7C878),
+                    badge = "الأذان والإقامة"
+                )
+            }
             // شبكة أيقونات القسم: أول ما يفتح الأذان يشوف الأقسام الثلاثة وينط للي عايزه
             item {
                 Row(
@@ -112,19 +124,19 @@ fun AdhanScreen(
                         icon = Icons.Default.Campaign,
                         tag = "adhan_shortcut_adhan",
                         modifier = Modifier.weight(1f)
-                    ) { adhanScope.launch { adhanListState.animateScrollToItem(3) } }
+                    ) { adhanScope.launch { adhanListState.animateScrollToItem(4) } }
                     AdhanShortcut(
                         title = "تنبيه قبل الأذان",
                         icon = Icons.Default.NotificationsActive,
                         tag = "adhan_shortcut_pre",
                         modifier = Modifier.weight(1f)
-                    ) { adhanScope.launch { adhanListState.animateScrollToItem(7) } }
+                    ) { adhanScope.launch { adhanListState.animateScrollToItem(8) } }
                     AdhanShortcut(
                         title = "الإقامة",
                         icon = Icons.Default.Alarm,
                         tag = "adhan_shortcut_iqama",
                         modifier = Modifier.weight(1f)
-                    ) { adhanScope.launch { adhanListState.animateScrollToItem(7) } }
+                    ) { adhanScope.launch { adhanListState.animateScrollToItem(8) } }
                 }
             }
             item { com.example.ui.components.AlarmAccessCard() }

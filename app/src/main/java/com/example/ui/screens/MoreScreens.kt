@@ -73,18 +73,59 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     QISAS("قصص الأنبياء والصحابة", "٢٥ نبيًا بفصولها وآياتها وأحاديثها + سير الصحابة", Icons.Default.AutoStories),
     OUR_APPS("تطبيقاتنا", "تطبيقات تانية من نفس المطوّر", Icons.Default.Apps),
     GUIDE("دليل الاستخدام", "شرح مبسّط لكل قسم في التطبيق", Icons.Default.HelpOutline),
-    DIAG("تشخيص التنبيهات", "سبب كل تنبيه فايت وأين اتوقف بالظبط", Icons.Default.BugReport)
+    DIAG("تشخيص التنبيهات", "سبب كل تنبيه فايت وأين اتوقف بالظبط", Icons.Default.BugReport),
+    SEARCH("بحث شامل", "ابحث في السور والآيات والأحاديث والأذكار والأقسام", Icons.Default.Search),
+    FAVORITES("المفضلة", "علامات المصحف والتلاوات والأحاديث والتنزيلات", Icons.Default.Bookmarks),
+    NOTIFICATIONS("مركز الإشعارات", "الأذان والأذكار والورد والمنبهات والتشخيص", Icons.Default.Notifications),
+    CUSTOMIZE("التخصيص والإعدادات", "الواجهة العصرية أو الكلاسيكية، الألوان، الويدجت، الخطوط", Icons.Default.Tune)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoreHubScreen(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit, onOpenAssistant: () -> Unit = {}) {
+    val primary = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxSize().testTag("more_hub")) {
         TopAppBar(
             title = { Text("المزيد", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)) },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
         )
-        androidx.compose.foundation.lazy.LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 90.dp)) {
+        androidx.compose.foundation.lazy.LazyColumn(
+            contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 90.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        Triple(MoreSub.SEARCH, "بحث شامل", Icons.Default.Search),
+                        Triple(MoreSub.FAVORITES, "المفضلة", Icons.Default.Bookmarks),
+                        Triple(MoreSub.NOTIFICATIONS, "الإشعارات", Icons.Default.Notifications),
+                        Triple(MoreSub.CUSTOMIZE, "التخصيص", Icons.Default.Tune)
+                    ).forEach { (sub, label, icon) ->
+                        Surface(
+                            onClick = { onOpen(sub) },
+                            shape = RoundedCornerShape(14.dp),
+                            color = primary.copy(alpha = 0.1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 68.dp)
+                                .testTag("more_quick_${sub.name.lowercase()}")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(icon, contentDescription = label, tint = primary, modifier = Modifier.size(22.dp))
+                                Spacer(Modifier.height(4.dp))
+                                Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+            }
             // المساعد اتشال بقرار المستخدم: مفيش أي مدخل ليه
             item { FeatureGrid(viewModel, onOpen, showAssistant = false, onOpenAssistant = onOpenAssistant) }
         }
@@ -300,21 +341,93 @@ fun WirdScreen(viewModel: TarteeliViewModel, onBack: () -> Unit) {
                     dayIdx > todayIdx -> "ورد يوم ${dayIdx + 1}"
                     else -> "ورد يوم ${dayIdx + 1} — لسه مخلصتوش"
                 }
+                val progressFrac = (doneDays.size / k.targetDays.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+                val percent = (progressFrac * 100).toInt()
+                val remaining = (k.targetDays - doneDays.size).coerceAtLeast(0)
+
+                // بطاقة تقدم الختمة الدائرية الهادئة
+                Card(
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0A2F23)),
+                    border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.42f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.size(76.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+                                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+                                    width = 8.dp.toPx(),
+                                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                )
+                                drawArc(
+                                    color = Color.White.copy(alpha = 0.14f),
+                                    startAngle = -90f,
+                                    sweepAngle = 360f,
+                                    useCenter = false,
+                                    style = stroke
+                                )
+                                drawArc(
+                                    color = Color(0xFFE7C878),
+                                    startAngle = -90f,
+                                    sweepAngle = 360f * progressFrac,
+                                    useCenter = false,
+                                    style = stroke
+                                )
+                            }
+                            Text(
+                                text = "$percent%",
+                                color = Color(0xFFFFFDF6),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = k.title,
+                                color = Color(0xFFFFFDF6),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = "أتممت ${doneDays.size} من ${k.targetDays} يوم",
+                                color = Color(0xFFE7C878),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "المتبقي لإتمام الختمة: $remaining يوم",
+                                color = Color(0xFFD6E6DE),
+                                fontSize = 11.5.sp
+                            )
+                        }
+                    }
+                }
+
                 Text(
                     label,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = EmeraldPrimary,
+                    color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().testTag("khatma_day_label")
                 )
                 Card(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.35f)),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(20.dp))
                         .clickable { readerPage = wird?.startPage ?: 1 }
                         .testTag("khatma_today_card")
                 ) {
@@ -526,7 +639,7 @@ fun ReminderRow(label: String, kind: String, state: MutableState<Boolean>) {
                         ReminderScheduler.rescheduleAll(ctx)
                     }, h, m, false).show()
                 }, contentPadding = PaddingValues(0.dp)) {
-                    Text("الوقت: " + String.format("%02d:%02d", h, m), fontSize = 13.sp)
+                    Text("الوقت: " + String.format(java.util.Locale.ROOT, "%02d:%02d", h, m), fontSize = 13.sp)
                 }
             }
             Switch(checked = state.value, onCheckedChange = {
@@ -1001,96 +1114,6 @@ private fun PinButton(ctx: android.content.Context, cls: Class<*>) {
 
 @Composable
 fun WidgetInfoScreen(onBack: () -> Unit) {
-    val ctx = LocalContext.current
-    val entries = listOf(
-        WidgetEntry(
-            "الصلاة على النبي",
-            "ميدالية وعدّاد. كل دوسة تزوّد العداد من غير ما تفتح التطبيق.",
-            com.example.data.more.SalawatWidgetProvider::class.java
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(
-                    painter = painterResource(com.example.R.drawable.medallion),
-                    contentDescription = null,
-                    modifier = Modifier.size(52.dp)
-                )
-                Text("٧", color = Color(0xFFF6EBC8), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            }
-        },
-        WidgetEntry(
-            "آية اليوم",
-            "آية من المصحف بتتغير كل يوم، بدون إنترنت.",
-            com.example.data.more.AyahWidgetProvider::class.java
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("﴿ إِنَّ مَعَ الْعُسْرِ يُسْرًا ﴾", color = Color(0xFFF6EBC8), fontSize = 13.sp, textAlign = TextAlign.Center)
-                Text("الشرح: 6", color = Color(0xFFE8B93C), fontSize = 10.sp)
-            }
-        },
-        WidgetEntry(
-            "الورد والختمة",
-            "وردك النهاردة ونسبة تقدمك في الختمة.",
-            com.example.data.more.KhatmaWidgetProvider::class.java
-        ) {
-            Column(Modifier.fillMaxWidth()) {
-                Text("وردك النهاردة: ٤ صفحات", color = Color(0xFFF6EBC8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(6.dp))
-                LinearProgressIndicator(progress = { 0.35f }, modifier = Modifier.fillMaxWidth())
-                Text("٣٥٪ من الختمة", color = Color(0xFFE8B93C), fontSize = 10.sp)
-            }
-        },
-        WidgetEntry(
-            "مواقيت الصلاة",
-            "الصلاة الجاية ووقتها وعدّاد تنازلي.",
-            com.example.data.more.PrayerWidgetProvider::class.java
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("الصلاة الجاية", color = Color(0xFFF6EBC8), fontSize = 11.sp)
-                Text("العصر ٣:٤٥ م", color = Color(0xFFE8B93C), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
-        },
-        WidgetEntry(
-            "ساعة الصلاة (صغيرة)",
-            "مربع صغير فيه الصلاة الحالية ووقتها — نفس اللي بتلاقيه في التطبيقات المصغرة.",
-            com.example.data.more.ClockSmallWidgetProvider::class.java
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("الصلاة الحالية", color = Color(0xFFF6EBC8), fontSize = 10.sp)
-                Text("العصر ٣:٤٥", color = Color(0xFFE8B93C), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            }
-        },
-        WidgetEntry(
-            "الساعة الإسلامية",
-            "ساعة كبيرة + التاريخ الهجري + الصلاة القادمة.",
-            com.example.data.more.ClockWidgetProvider::class.java
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("٣:١٢", color = Color(0xFFF6EBC8), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("١٤ محرم", color = Color(0xFFE8B93C), fontSize = 11.sp)
-            }
-        }
-    )
-
-    SubScaffold("الويدجت", onBack) {
-        Text(
-            "اختار الويدجت واضغط الزر، أو أضفه من الشاشة الرئيسية: اضغط مطولًا ← الويدجت ← ترتيلي.",
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        entries.forEach { e ->
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(2.dp),
-                modifier = Modifier.fillMaxWidth().testTag("widget_card_" + e.title)
-            ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    WidgetPreviewBox { e.preview() }
-                    Text(e.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text(e.desc, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    PinButton(ctx, e.provider)
-                }
-            }
-        }
-    }
+    WidgetStudioScreen(onBack = onBack)
 }
+

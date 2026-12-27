@@ -91,8 +91,16 @@ fun HijriCalendarScreen(onBack: () -> Unit) {
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("تصحيح عرض تاريخ اليوم: $adjust يوم", Modifier.weight(1f))
-            TextButton(onClick = { adjust = (adjust - 1).coerceAtLeast(-2); pref.edit().putInt("hijri_adjust", adjust).apply() }) { Text("−") }
-            TextButton(onClick = { adjust = (adjust + 1).coerceAtMost(2); pref.edit().putInt("hijri_adjust", adjust).apply() }) { Text("+") }
+            TextButton(onClick = {
+                adjust = (adjust - 1).coerceAtLeast(-2)
+                pref.edit().putInt("hijri_adjust", adjust).apply()
+                com.example.data.more.WidgetConfigStore.refreshAll(ctx)
+            }) { Text("−") }
+            TextButton(onClick = {
+                adjust = (adjust + 1).coerceAtMost(2)
+                pref.edit().putInt("hijri_adjust", adjust).apply()
+                com.example.data.more.WidgetConfigStore.refreshAll(ctx)
+            }) { Text("+") }
         }
         Text("التصحيح للعرض هنا فقط، ولا يغيّر حساب مواقيت الصلاة أو تذكير الصيام.", fontSize = 12.sp)
     }

@@ -18,6 +18,10 @@ open class ClockWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         for (id in appWidgetIds) appWidgetManager.updateAppWidget(id, build(context, small))
+        if (!small) {
+            val smallIds = appWidgetManager.getAppWidgetIds(ComponentName(context, ClockSmallWidgetProvider::class.java))
+            for (id in smallIds) appWidgetManager.updateAppWidget(id, build(context, true))
+        }
         scheduleNext(context)
     }
 
@@ -57,7 +61,7 @@ open class ClockWidgetProvider : AppWidgetProvider() {
         /** 12 ساعة دائمًا: 5:07 م */
         fun fmt12(h: Int, m: Int): String {
             val h12 = ((h + 11) % 12) + 1
-            return String.format("%d:%02d %s", h12, m, if (h < 12) "ص" else "م")
+            return String.format(java.util.Locale.ROOT, "%d:%02d %s", h12, m, if (h < 12) "ص" else "م")
         }
 
         fun build(context: Context, small: Boolean): RemoteViews {
@@ -87,10 +91,9 @@ open class ClockWidgetProvider : AppWidgetProvider() {
                 }
             }
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            if (launch != null) {
-                val pi = PendingIntent.getActivity(context, 461, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                v.setOnClickPendingIntent(R.id.c_root, pi)
-            }
+                ?: Intent(context, com.example.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val pi = PendingIntent.getActivity(context, 461, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            v.setOnClickPendingIntent(R.id.c_root, pi)
             if (!small) {
                 // ميدالية الصلاة على النبي جوه الويدجت: بتفتح قسم «الصلاة على النبي» على طول
                 v.setImageViewResource(R.id.c_medallion, R.drawable.salawat_calligraphy)

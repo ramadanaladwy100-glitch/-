@@ -53,8 +53,12 @@ class TestAdhanDelayService : Service() {
                 } else {
                     startForeground(NOTIF_ID, notification)
                 }
-            } catch (_: Exception) {
-                // حتى لو النظام رفض المقدمة، بنكمل بالثريد
+            } catch (e: Exception) {
+                if (Build.VERSION.SDK_INT >= 26) {
+                    FsDiag.record(this, "test_delay", "تعذر بدء خدمة المقدمة: ${e.javaClass.simpleName}")
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
             }
             FsDiag.record(this, "test_delay", "العد التنازلي بدأ: $seconds ثانية")
             worker = Thread {

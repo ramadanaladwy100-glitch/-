@@ -53,6 +53,10 @@ class BootReceiver : BroadcastReceiver() {
                 }
             }
             AlarmClock.publishMisses(context)
+            runCatching {
+                com.example.data.more.WidgetConfigStore.refreshAll(context)
+                com.example.data.more.WidgetUpdateReceiver.scheduleNextPrayerTransition(context)
+            }
         }
     }
 }

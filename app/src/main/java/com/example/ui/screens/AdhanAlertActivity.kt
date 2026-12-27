@@ -52,8 +52,16 @@ class AdhanAlertActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setShowWhenLocked(true)
-        setTurnScreenOn(true)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            )
+        }
         try {
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             // نسخة قديمة من علم "اتظهر فوق شاشة القفل" للأجهزة القديمة
@@ -65,8 +73,13 @@ class AdhanAlertActivity : ComponentActivity() {
             window.decorView.requestFocus()
         } catch (_: Exception) {}
         try {
-            val km = getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager
-            km.requestDismissKeyguard(this, null)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                val km = getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager
+                km.requestDismissKeyguard(this, null)
+            } else {
+                @Suppress("DEPRECATION")
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD)
+            }
         } catch (_: Exception) {}
 
         // لما الأذان يخلص: نشيل "خلّي الشاشة شغالة" ونقفل الشاشة بعد ثواني
@@ -340,10 +353,11 @@ class AdhanAlertActivity : ComponentActivity() {
     private fun openMain(target: String) {
         stopAdhan()
         try {
-            val launch = packageManager.getLaunchIntentForPackage(packageName)
-            launch?.putExtra("navigate_to", target)
-            launch?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (launch != null) startActivity(launch)
+            val launch = (packageManager.getLaunchIntentForPackage(packageName)
+                ?: android.content.Intent(this, com.example.MainActivity::class.java))
+            launch.putExtra("navigate_to", target)
+            launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            startActivity(launch)
         } catch (_: Exception) {}
         finish()
     }

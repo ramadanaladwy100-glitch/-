@@ -39,6 +39,10 @@ class SalawatWidgetProvider : AppWidgetProvider() {
 
         private fun build(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_salawat)
+            val pal = WidgetThemeHelper.current(context)
+            views.setInt(R.id.w_root, "setBackgroundResource", WidgetThemeHelper.bgDrawableRes(pal))
+            views.setTextColor(R.id.w_count, pal.textPrimary)
+            views.setTextColor(R.id.w_hint, pal.accentColor)
             views.setTextViewText(R.id.w_count, SalawatPrefs.medallionTaps(context).toString())
             val tap = PendingIntent.getBroadcast(
                 context, 610,
@@ -48,10 +52,9 @@ class SalawatWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.w_root, tap)
             views.setOnClickPendingIntent(R.id.w_medallion, tap)
             val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            if (open != null) {
-                val pi = PendingIntent.getActivity(context, 611, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                views.setOnClickPendingIntent(R.id.w_hint, pi)
-            }
+                ?: Intent(context, com.example.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val pi = PendingIntent.getActivity(context, 611, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            views.setOnClickPendingIntent(R.id.w_hint, pi)
             return views
         }
     }

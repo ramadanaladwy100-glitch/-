@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.example.ui.screens.WidgetConfigActivity"
+    android:description="@string/widget_pc_large_desc"
+    android:initialLayout="@layout/widget_prayer_clock_large"
+    android:minWidth="280dp"
+    android:minHeight="185dp"
+    android:minResizeWidth="250dp"
+    android:minResizeHeight="155dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="3"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />

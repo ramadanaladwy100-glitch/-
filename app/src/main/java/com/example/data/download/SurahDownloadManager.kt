@@ -39,7 +39,10 @@ class SurahDownloadManager private constructor(private val context: Context) {
         if (isDownloaded(reciterId, i + 1)) 0L else size
     }.sum()
 
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+        .build()
     private val scope = CoroutineScope(Dispatchers.IO)
 
     private val _statuses = MutableStateFlow<Map<String, SurahDownloadStatus>>(emptyMap())
@@ -152,7 +155,15 @@ class SurahDownloadManager private constructor(private val context: Context) {
                     if (bytes == 0L || (total >= 0 && bytes != total)) throw IOException("incomplete")
                 }
                 if (paused()) throw IOException("paused")
-                if (!tmp.renameTo(target)) throw IOException("rename failed")
+                if (target.exists() && target.length() == 0L) target.delete()
+                if (!tmp.renameTo(target)) {
+                    try {
+                        tmp.copyTo(target, overwrite = true)
+                        tmp.delete()
+                    } catch (copyErr: IOException) {
+                        throw IOException("rename failed", copyErr)
+                    }
+                }
                 _statuses.update { it + (k to SurahDownloadStatus.Downloaded) }
             } catch (e: IOException) {
                 tmp.delete()

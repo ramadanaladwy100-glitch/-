@@ -103,8 +103,20 @@ fun AudioScreen(
             )
         }
 
-        // Active Player Hero Card (if playing/buffering or paused)
-        if (playbackState.state != PlayerState.IDLE) {
+        // Studio Identity Hero when idle so the audio section feels rich and purposeful
+        if (playbackState.state == PlayerState.IDLE) {
+            com.example.ui.components.SectionIdentityHero(
+                title = if (radioOnly) "إذاعات القرآن المباشرة" else "مكتبة القراء والتلاوات",
+                subtitle = if (radioOnly) "بث إذاعي متواصل لنخبة من إذاعات القرآن الكريم"
+                else "اختر القارئ المفضل واستمع بجودة نقية أو افتح وضع التلفزيون الفضائي",
+                icon = if (radioOnly) Icons.Default.Radio else Icons.Default.GraphicEq,
+                gradientStart = Color(0xFF072821),
+                gradientEnd = Color(0xFF0A1D2E),
+                accent = Color(0xFFE7C878),
+                badge = if (radioOnly) "مباشر" else "استماع وتنزيل",
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+            )
+        } else {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -150,10 +162,9 @@ fun AudioScreen(
                             }
 
                             IconButton(
-                                onClick = { viewModel.stopAudio() },
-                                modifier = Modifier.size(28.dp)
+                                onClick = { viewModel.stopAudio() }
                             ) {
-                                Icon(imageVector = Icons.Default.Close, contentDescription = "إيقاف", tint = Color.White.copy(alpha = 0.8f))
+                                Icon(imageVector = Icons.Default.Close, contentDescription = "إيقاف", tint = Color.White.copy(alpha = 0.85f))
                             }
                         }
 
@@ -213,19 +224,18 @@ fun AudioScreen(
                         ) {
                             if (!playbackState.isLiveRadio) {
                                 IconButton(
-                                    onClick = { viewModel.audioManager.rewind10() },
-                                    modifier = Modifier.size(44.dp)
+                                    onClick = { viewModel.audioManager.rewind10() }
                                 ) {
-                                    Icon(imageVector = Icons.Default.Replay10, contentDescription = "تأخير ١٠ ثوان", tint = Color.White)
+                                    Icon(imageVector = Icons.Default.Replay10, contentDescription = "تأخير ١٠ ثوان", tint = Color.White, modifier = Modifier.size(26.dp))
                                 }
-                                Spacer(modifier = Modifier.width(16.dp))
+                                Spacer(modifier = Modifier.width(14.dp))
                             }
 
                             // Play / Pause Circle
                             IconButton(
                                 onClick = { viewModel.togglePlayPause() },
                                 modifier = Modifier
-                                    .size(56.dp)
+                                    .size(58.dp)
                                     .background(GoldAccent, CircleShape)
                                     .testTag("audio_play_pause_btn")
                             ) {
@@ -242,12 +252,11 @@ fun AudioScreen(
                             }
 
                             if (!playbackState.isLiveRadio) {
-                                Spacer(modifier = Modifier.width(16.dp))
+                                Spacer(modifier = Modifier.width(14.dp))
                                 IconButton(
-                                    onClick = { viewModel.audioManager.forward10() },
-                                    modifier = Modifier.size(44.dp)
+                                    onClick = { viewModel.audioManager.forward10() }
                                 ) {
-                                    Icon(imageVector = Icons.Default.Forward10, contentDescription = "تقديم ١٠ ثوان", tint = Color.White)
+                                    Icon(imageVector = Icons.Default.Forward10, contentDescription = "تقديم ١٠ ثوان", tint = Color.White, modifier = Modifier.size(26.dp))
                                 }
                             }
                         }

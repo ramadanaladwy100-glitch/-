@@ -6,12 +6,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Radio
@@ -42,6 +44,9 @@ fun MiniPlayerBar(
     modifier: Modifier = Modifier
 ) {
     val isVisible = playback.state != PlayerState.IDLE
+    val progress = if (!playback.isLiveRadio && playback.durationMs > 0) {
+        (playback.currentPositionMs.toFloat() / playback.durationMs.toFloat()).coerceIn(0f, 1f)
+    } else 0f
 
     AnimatedVisibility(
         visible = isVisible,
@@ -53,14 +58,14 @@ fun MiniPlayerBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 6.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .clickable { onOpenFullPlayer() }
                 .testTag("mini_player_bar"),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(18.dp),
             tonalElevation = 6.dp,
             shadowElevation = 8.dp
         ) {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
@@ -68,33 +73,32 @@ fun MiniPlayerBar(
                             listOf(EmeraldDark, EmeraldPrimary)
                         )
                     )
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .border(0.8.dp, GoldAccent.copy(alpha = 0.4f), RoundedCornerShape(18.dp))
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Icon / Pulse Indicator
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
-                            .background(GoldAccent.copy(alpha = 0.2f)),
+                            .background(GoldAccent.copy(alpha = 0.18f))
+                            .border(0.8.dp, GoldAccent.copy(alpha = 0.45f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Radio,
+                            imageVector = if (playback.isLiveRadio) Icons.Default.Radio else Icons.Default.GraphicEq,
                             contentDescription = "مشغل الصوت",
                             tint = GoldAccent,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
 
-                    // Title & Subtitle
-                    Column(
-                        modifier = Modifier.weight(1f)
-                    ) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = playback.title,
                             style = MaterialTheme.typography.titleSmall.copy(
@@ -106,50 +110,66 @@ fun MiniPlayerBar(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (playback.state == PlayerState.BUFFERING) "جاري التحميل والتوصيل..." else playback.subtitle,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = Color.White.copy(alpha = 0.8f),
+                            text = if (playback.state == PlayerState.BUFFERING) "جارٍ التحميل والاتصال..." else playback.subtitle,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                            color = Color(0xFFE6ECE7).copy(alpha = 0.85f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    // Play / Pause Button
+                    // 48dp accessible touch target wrapping crisp 36dp visual button
                     IconButton(
                         onClick = onTogglePlayPause,
-                        modifier = Modifier
-                            .size(38.dp)
-                            .background(Color.White, CircleShape)
-                            .testTag("mini_player_toggle_btn")
+                        modifier = Modifier.testTag("mini_player_toggle_btn")
                     ) {
-                        if (playback.state == PlayerState.BUFFERING) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                imageVector = if (playback.state == PlayerState.PLAYING) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (playback.state == PlayerState.PLAYING) "إيقاف مؤقت" else "تشغيل",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(GoldAccent),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (playback.state == PlayerState.BUFFERING) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    color = Color(0xFF1F1600),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = if (playback.state == PlayerState.PLAYING) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = if (playback.state == PlayerState.PLAYING) "إيقاف مؤقت" else "تشغيل",
+                                    tint = Color(0xFF1F1600),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
 
-                    // Close Button
                     IconButton(
                         onClick = onStop,
-                        modifier = Modifier.size(32.dp).testTag("mini_player_close_btn")
+                        modifier = Modifier.testTag("mini_player_close_btn")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "إغلاق المشغل",
-                            tint = Color.White.copy(alpha = 0.7f),
+                            tint = Color.White.copy(alpha = 0.82f),
                             modifier = Modifier.size(18.dp)
                         )
                     }
+                }
+
+                // Hairline live playback progress bar for recorded recitations
+                if (!playback.isLiveRadio && playback.durationMs > 0) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(2.5.dp),
+                        color = GoldAccent,
+                        trackColor = Color.White.copy(alpha = 0.16f)
+                    )
                 }
             }
         }

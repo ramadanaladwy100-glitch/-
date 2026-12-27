@@ -710,12 +710,11 @@ open class TarteeliClockWidgetProvider : AppWidgetProvider() {
             }
 
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            if (launch != null) {
-                v.setOnClickPendingIntent(
-                    R.id.tw_root,
-                    PendingIntent.getActivity(context, 461, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                )
-            }
+                ?: Intent(context, com.example.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            v.setOnClickPendingIntent(
+                R.id.tw_root,
+                PendingIntent.getActivity(context, 461, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            )
             return v
         }
 

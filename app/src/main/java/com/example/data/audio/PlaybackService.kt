@@ -169,12 +169,17 @@ class PlaybackService : Service() {
         try {
             when (action) {
                 ACTION_TOGGLE -> {
+                    val hadCallback = onToggle != null
                     try {
                         onToggle?.invoke()
                     } catch (t: Throwable) {
                         CrashLog.record(this, "PlaybackService.toggle", t)
                     }
-                    lastPlaying = !lastPlaying
+                    if (!hadCallback) lastPlaying = !lastPlaying
+                    try {
+                        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                        nm?.notify(NOTIF_ID, buildNotification())
+                    } catch (_: Throwable) {}
                 }
                 ACTION_STOP, ACTION_DISMISS -> {
                     if (action == ACTION_STOP) {
@@ -262,14 +267,13 @@ class PlaybackService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val launch = packageManager.getLaunchIntentForPackage(packageName)
-        val contentPi = if (launch != null) {
-            PendingIntent.getActivity(
-                this, 3, launch,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-        } else null
+            ?: Intent(this, com.example.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val contentPi = PendingIntent.getActivity(
+            this, 3, launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
-        val title = lastTitle.ifBlank { "تطبيق تَراتيل" }
+        val title = lastTitle.ifBlank { "تطبيق ترتيلي" }
         val subtitle = lastSubtitle.ifBlank { "تشغيل الصوت" }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
@@ -304,8 +308,12 @@ class PlaybackService : Service() {
         try {
             if (wifiLock == null) {
                 val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-                @Suppress("DEPRECATION")
-                val mode = WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                val mode = if (Build.VERSION.SDK_INT >= 29) {
+                    WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                } else {
+                    @Suppress("DEPRECATION")
+                    WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                }
                 wifiLock = wm?.createWifiLock(mode, "tarteeli:playback")?.apply {
                     setReferenceCounted(false)
                     acquire()

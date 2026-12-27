@@ -81,7 +81,9 @@ object ReminderScheduler {
 
     fun notify(c: Context, id: Int, title: String, text: String, openTab: String? = null) {
         ensureChannel(c)
-        val launch = c.packageManager.getLaunchIntentForPackage(c.packageName)?.apply { if (openTab != null) putExtra("open_tab", openTab) }
+        val launch = (c.packageManager.getLaunchIntentForPackage(c.packageName)
+            ?: Intent(c, com.example.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            .apply { if (openTab != null) putExtra("open_tab", openTab) }
         val pi = PendingIntent.getActivity(c, id, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val b = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher)

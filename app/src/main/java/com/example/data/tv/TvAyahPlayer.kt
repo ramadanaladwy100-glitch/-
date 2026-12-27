@@ -238,7 +238,7 @@ class TvAyahPlayer(
         if (mp != null) {
             runCatching { mp.start() }
             _state.value = _state.value.copy(playing = true, error = null)
-        } else if (_state.value.index in 0 until ayahCount) {
+        } else if (folder.isNotBlank() && _state.value.index in 0 until ayahCount) {
             playIndex(_state.value.index)
         }
     }
@@ -357,6 +357,7 @@ class TvAyahPlayer(
             }
             mp.setOnErrorListener { _, _, _ ->
                 if (gen == generation) {
+                    releasePlayer()
                     _state.value = _state.value.copy(
                         playing = false,
                         buffering = false,
@@ -368,6 +369,7 @@ class TvAyahPlayer(
             mp.prepareAsync()
         } catch (e: Exception) {
             if (gen == generation) {
+                releasePlayer()
                 _state.value = _state.value.copy(
                     playing = false,
                     buffering = false,

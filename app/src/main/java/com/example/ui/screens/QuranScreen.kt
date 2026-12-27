@@ -57,6 +57,7 @@ fun QuranScreen(
     var showIndexDialog by remember { mutableStateOf(false) }
     var showSearchDialog by remember { mutableStateOf(false) }
     var showJumpPageDialog by remember { mutableStateOf(false) }
+    var showBrightnessDialog by remember { mutableStateOf(false) }
     var selectedIndexTab by remember { mutableStateOf(0) } // 0: Surahs, 1: Juz, 2: Bookmarks
     var pdfMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
     // صفحة الصدقة الجارية: بتظهر ثانيتين أول ما المصحف يفتح
@@ -76,6 +77,22 @@ fun QuranScreen(
     // Text-mode read-aloud (per-ayah) + current-verse highlight
     val context = LocalContext.current
     val mushafPrefs = remember { context.getSharedPreferences("tarteeli_mushaf", android.content.Context.MODE_PRIVATE) }
+    var textBrightness by remember { mutableStateOf(mushafPrefs.getFloat("screen_brightness", -1f)) }
+    val activityWindow = (context as? android.app.Activity)?.window
+    DisposableEffect(textBrightness, pdfMode) {
+        if (!pdfMode && activityWindow != null) {
+            val lp = activityWindow.attributes
+            lp.screenBrightness = if (textBrightness in 0.05f..1f) textBrightness else android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            activityWindow.attributes = lp
+        }
+        onDispose {
+            if (!pdfMode && activityWindow != null) {
+                val lp = activityWindow.attributes
+                lp.screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                activityWindow.attributes = lp
+            }
+        }
+    }
     var highlightedAyah by remember { mutableStateOf<Int?>(null) }
     var isReadingText by remember { mutableStateOf(false) }
     var readingAyahPos by remember { mutableStateOf(0) }
@@ -224,6 +241,43 @@ fun QuranScreen(
                         Icon(imageVector = Icons.Default.Search, contentDescription = "بحث في القرآن", tint = MaterialTheme.colorScheme.primary)
                     }
 
+                    // Quick Bookmark for current page
+                    val currentPageBookmarked = bookmarks.any { it.pageNumber == currentPage }
+                    IconButton(
+                        onClick = {
+                            val existing = bookmarks.firstOrNull { it.pageNumber == currentPage }
+                            if (existing != null) {
+                                viewModel.deleteBookmark(existing.id)
+                                android.widget.Toast.makeText(context, "تم حذف العلامة المرجعية", android.widget.Toast.LENGTH_SHORT).show()
+                            } else {
+                                val firstAyah = viewModel.quranRepo.getPage(currentPage).ayahs.firstOrNull()
+                                if (firstAyah != null) {
+                                    viewModel.addBookmark(firstAyah)
+                                    android.widget.Toast.makeText(context, "تم حفظ العلامة لصفحة $currentPage", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        modifier = Modifier.testTag("quran_quick_bookmark_btn")
+                    ) {
+                        Icon(
+                            imageVector = if (currentPageBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                            contentDescription = if (currentPageBookmarked) "إزالة العلامة المرجعية" else "حفظ علامة مرجعية",
+                            tint = GoldAccent
+                        )
+                    }
+
+                    // Brightness Control (الإضاءة)
+                    IconButton(
+                        onClick = { showBrightnessDialog = true },
+                        modifier = Modifier.testTag("quran_brightness_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Brightness6,
+                            contentDescription = "إضاءة القراءة",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
                     // Reading Mode (ليلي / ورقي / نهاري)
                     IconButton(
                         onClick = {
@@ -260,6 +314,39 @@ fun QuranScreen(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
             )
+            if (showBrightnessDialog) {
+                AlertDialog(
+                    onDismissRequest = { showBrightnessDialog = false },
+                    title = { Text("إضاءة شاشة القراءة", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = if (textBrightness < 0f) "تلقائي (إضاءة النظام)" else "${(textBrightness * 100).toInt()}٪",
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Slider(
+                                value = if (textBrightness < 0f) 0.5f else textBrightness,
+                                onValueChange = { v ->
+                                    textBrightness = v
+                                    mushafPrefs.edit().putFloat("screen_brightness", v).apply()
+                                },
+                                valueRange = 0.05f..1.0f
+                            )
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = {
+                            textBrightness = -1f
+                            mushafPrefs.edit().putFloat("screen_brightness", -1f).apply()
+                            showBrightnessDialog = false
+                        }) { Text("تلقائي") }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showBrightnessDialog = false }) { Text("تم") }
+                    }
+                )
+            }
         },
         modifier = modifier
             .fillMaxSize()

@@ -25,22 +25,24 @@ class MadinahSvgPages(private val context: Context) {
         .build()
 
     fun dir(): File = File(context.filesDir, "madinah_svg").apply { mkdirs() }
-    fun file(page: Int): File = File(dir(), String.format("%03d.svg", page))
+    fun file(page: Int): File = File(dir(), String.format(java.util.Locale.ROOT, "%03d.svg", page))
     fun isCached(page: Int) = file(page).let { it.exists() && it.length() > 1000 }
 
     /** ينزّل الصفحة إن لم تكن محفوظة. يرجع true عند النجاح. */
     fun ensure(page: Int): Boolean {
         if (isCached(page)) return true
-        val tmp = File(dir(), String.format("%03d.svg.part", page))
+        val tmp = File(dir(), String.format(java.util.Locale.ROOT, "%03d.svg.part", page))
         return try {
-            val req = Request.Builder().url(String.format("%s/%03d.svg", BASE, page)).build()
+            val req = Request.Builder().url(String.format(java.util.Locale.ROOT, "%s/%03d.svg", BASE, page)).build()
             client.newCall(req).execute().use { r ->
                 if (!r.isSuccessful) return false
                 val body = r.body ?: return false
                 tmp.outputStream().use { out -> body.byteStream().copyTo(out) }
             }
             if (tmp.length() < 1000) { tmp.delete(); return false }
-            tmp.renameTo(file(page))
+            val dest = file(page)
+            if (dest.exists()) dest.delete()
+            tmp.renameTo(dest)
         } catch (e: Exception) {
             try { tmp.delete() } catch (_: Exception) {}
             false
@@ -54,7 +56,7 @@ class MadinahSvgPages(private val context: Context) {
             val svg = file(page).inputStream().use { SVG.getFromInputStream(it) }
             val vb = svg.documentViewBox
             val ratio = if (vb != null && vb.width() > 0f) vb.height() / vb.width() else 550f / 345f
-            val h = (width * ratio).toInt()
+            val h = (width * ratio).toInt().coerceAtLeast(1)
             val bmp = Bitmap.createBitmap(width, h, Bitmap.Config.ARGB_8888)
             bmp.eraseColor(android.graphics.Color.WHITE)
             svg.renderToCanvas(Canvas(bmp), RectF(0f, 0f, width.toFloat(), h.toFloat()))

@@ -8,8 +8,14 @@ enum class TvDisplayMode { SINGLE, MULTI }
 
 /** خلفيات وضع التلفزيون — كلها مرسومة بالكود، مفيش صور ولا ذوات أرواح */
 enum class TvBackground(val id: String, val label: String) {
-    /** صورة المسجد اللي رمضان بعتها (أزرق وذهبي) — الخلفية الافتراضية */
+    /** صورة المسجد (أزرق وذهبي) — الخلفية الافتراضية */
     MOSQUE("mosque", "مسجد (أزرق وذهبي)"),
+    /** المسجد الحرام — مكة المكرمة */
+    KAABA("kaaba", "الحرم المكي"),
+    /** المسجد النبوي — المدينة المنورة */
+    MADINAH("madinah", "المسجد النبوي"),
+    /** فوانيس رمضانية دافئة */
+    LANTERNS("lanterns", "فوانيس هادئة"),
     NIGHT_GOLD("night_gold", "كحلي وذهبي"),
     EMERALD("emerald", "أخضر زمردي"),
     ROYAL("royal", "بنفسجي ملكي"),
@@ -43,7 +49,7 @@ object TvPrefs {
     fun load(context: Context): TvSettings {
         val p = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         return TvSettings(
-            background = TvBackground.entries.firstOrNull { it.id == p.getString(K_BG, null) } ?: TvBackground.NIGHT_GOLD,
+            background = TvBackground.entries.firstOrNull { it.id == p.getString(K_BG, null) } ?: TvBackground.MOSQUE,
             mode = if (p.getString(K_MODE, null) == TvDisplayMode.MULTI.name) TvDisplayMode.MULTI else TvDisplayMode.SINGLE,
             fontScale = p.getFloat(K_FONT, 1f).coerceIn(0.7f, 1.6f),
             showClock = p.getBoolean(K_CLOCK, true),

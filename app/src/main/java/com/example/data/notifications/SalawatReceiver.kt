@@ -21,9 +21,14 @@ class SalawatReceiver : BroadcastReceiver() {
         if (test || !SalawatScheduler.isQuiet(context, Calendar.getInstance())) {
             SalawatScheduler.ensureChannels(context)
             val mode = SalawatPrefs.soundMode(context)
-            val phrase = SalawatPrefs.selectedPhrases(context).toList().random().let { SalawatPrefs.PHRASES[it] }
+            val phrase = SalawatPrefs.selectedPhrases(context)
+                .filter { it in SalawatPrefs.PHRASES.indices }
+                .ifEmpty { listOf(0) }
+                .random()
+                .let { SalawatPrefs.PHRASES[it] }
             val rich = SalawatPrefs.RICH.random()
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                ?: Intent(context, com.example.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             val contentPi = PendingIntent.getActivity(
                 context, 301, launch,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -33,6 +38,7 @@ class SalawatReceiver : BroadcastReceiver() {
             val selection = SalawatPrefs.clipId(context)
             val customClip = if (selection.startsWith("file:")) {
                 SalawatClipManager.loadClips(context).firstOrNull { it.id == selection }
+                    ?.takeIf { java.io.File(it.path).let { f -> f.isFile && f.length() > 100L } }
             } else null
             // كل التسجيلات المدمجة القابلة للاختيار: القديمة + مقاطع المنشاوي
             val allBundled = SalawatScheduler.CLIP_RES.indices.map { "builtin:$it" } +

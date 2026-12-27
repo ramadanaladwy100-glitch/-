@@ -33,7 +33,7 @@ class KhatmaDownloads(private val context: Context) {
             }
         }
     }
-    fun remaining(id: String) = files.remainingBytes(id, sizes.getValue(id))
+    fun remaining(id: String) = sizes[id]?.let { files.remainingBytes(id, it) } ?: 0L
     fun available() = context.filesDir.usableSpace
     fun jobs(id: String) = work.getWorkInfosForUniqueWorkFlow(key(id))
 
@@ -77,7 +77,7 @@ class KhatmaDownloadWorker(private val ctx: Context, params: WorkerParameters) :
             return Result.failure(workDataOf("noSpace" to true))
         }
 
-        setForeground(notification(name, 114 - pending.size))
+        try { setForeground(notification(name, 114 - pending.size)) } catch (_: Exception) {}
         val failed = mutableListOf<Int>()
         var completed = 114 - pending.size
         for (n in pending) {
@@ -89,7 +89,9 @@ class KhatmaDownloadWorker(private val ctx: Context, params: WorkerParameters) :
             try {
                 files.fetch(reciter, n, paused = { isStopped }, fromBatch = true)
                 completed++
-                if (completed % 4 == 0) setForeground(notification(name, completed))
+                if (completed % 4 == 0) {
+                    try { setForeground(notification(name, completed)) } catch (_: Exception) {}
+                }
             } catch (_: DownloadSpaceException) {
                 return Result.failure(workDataOf("noSpace" to true))
             } catch (e: HttpDownloadException) {

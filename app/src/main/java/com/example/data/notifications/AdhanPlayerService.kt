@@ -30,6 +30,7 @@ class AdhanPlayerService : Service() {
     @Volatile private var boosted = false
     @Volatile private var prayerIndex: Int = -1
     @Volatile private var trial: Boolean = false
+    private var wakeLock: android.os.PowerManager.WakeLock? = null
     private val worker = Executors.newSingleThreadExecutor()
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -127,6 +128,7 @@ class AdhanPlayerService : Service() {
      * مش موجودة أو مقفولة — وده اللي كان بيسيب الأذان من غير صوت.
      */
     internal fun fgsChannel(): String {
+        if (Build.VERSION.SDK_INT < 26) return FGS_CHANNEL
         val nm = getSystemService(android.app.NotificationManager::class.java)
         for (id in listOf(FGS_CHANNEL, FGS_CHANNEL + "_b", FGS_CHANNEL + "_c")) {
             val existing = nm.getNotificationChannel(id)
@@ -214,6 +216,7 @@ class AdhanPlayerService : Service() {
                     try { p.release() } catch (_: Exception) {}
                 } else {
                     try {
+                        acquireWakeLock()
                         LoudPlayback.attach(this@AdhanPlayerService, p)
                         boosted = true
                         p.start()
@@ -272,6 +275,7 @@ class AdhanPlayerService : Service() {
     /** إيقاف فوري: مفيش أي استنى على المين ثريد */
     private fun stopPlayback() {
         stopped = true
+        releaseWakeLock()
         releaseBoost()
         SilentDuringPrayer.release(this)
         MediaFocus.abandon(this)
@@ -311,6 +315,23 @@ class AdhanPlayerService : Service() {
         }
     }
 
+    private fun acquireWakeLock() {
+        try {
+            if (wakeLock == null) {
+                val pm = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+                wakeLock = pm?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "tarteeli:adhan")?.apply {
+                    setReferenceCounted(false)
+                    acquire(5 * 60 * 1000L)
+                }
+            }
+        } catch (_: Throwable) {}
+    }
+
+    private fun releaseWakeLock() {
+        try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Throwable) {}
+        wakeLock = null
+    }
+
     private fun releaseBoost() {
         if (!boosted) return
         boosted = false
@@ -319,6 +340,7 @@ class AdhanPlayerService : Service() {
 
     override fun onDestroy() {
         stopped = true
+        releaseWakeLock()
         releaseBoost()
         MediaFocus.abandon(this)
         val mp = mediaPlayer

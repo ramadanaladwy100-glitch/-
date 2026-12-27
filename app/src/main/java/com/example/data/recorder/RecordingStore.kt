@@ -52,10 +52,14 @@ class RecordingStore(private val context: Context) {
     }
 
     /** Applies the reverb the user chose and stores the result; the raw file stays as it is. */
-    fun save(raw: File, wet: Float, title: String): Recording? {
+    fun save(raw: File, wet: Float, title: String): Recording? =
+        saveWithPreset(raw, wet, AcousticPreset.MOSQUE, title)
+
+    /** Applies the selected recitation acoustic preset and stores the processed recording. */
+    fun saveWithPreset(raw: File, wet: Float, preset: AcousticPreset, title: String): Recording? {
         val samples = WavTools.readPcm(raw)
         if (samples.isEmpty()) return null
-        val processed = ReverbProcessor.process(samples, wet)
+        val processed = ReverbProcessor.processPreset(samples, wet, preset)
         val id = "rec_" + System.currentTimeMillis()
         val out = File(root(), "$id.wav")
         WavTools.writeWav(out, processed)
@@ -78,11 +82,14 @@ class RecordingStore(private val context: Context) {
     fun titleFor(id: String): String? = prefs.getString(id, null)
 
     /** Processes the first [seconds] of the raw file into the cache so the user can hear the reverb. */
-    fun preview(raw: File, wet: Float, seconds: Int = 12): File? {
+    fun preview(raw: File, wet: Float, seconds: Int = 12): File? =
+        previewWithPreset(raw, wet, AcousticPreset.MOSQUE, seconds)
+
+    fun previewWithPreset(raw: File, wet: Float, preset: AcousticPreset, seconds: Int = 12): File? {
         val head = WavTools.head(raw, WavTools.SAMPLE_RATE * seconds)
         if (head.isEmpty()) return null
         val out = File(previewDir(), "preview.wav")
-        WavTools.writeWav(out, ReverbProcessor.process(head, wet))
+        WavTools.writeWav(out, ReverbProcessor.processPreset(head, wet, preset))
         return out
     }
 }

@@ -16,6 +16,7 @@ import com.example.R
 /** يشغّل تسجيل "صلاة X بعد قليل" في خدمة مقدمة حتى لا تقتل النظام العملية قبل انتهاء الصوت. */
 class PreVoiceService : Service() {
     private var mp: MediaPlayer? = null
+    @Volatile private var stopped = false
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -29,6 +30,7 @@ class PreVoiceService : Service() {
     }
 
     private fun handleStart(intent: Intent?): Int {
+        stopped = false
         val res = intent?.getIntExtra(EXTRA_RES, 0) ?: 0
         if (res == 0) { stopSelf(); return START_NOT_STICKY }
         val title = intent?.getStringExtra(EXTRA_TITLE) ?: "الصلاة بعد قليل"
@@ -47,9 +49,9 @@ class PreVoiceService : Service() {
             mp?.release()
             val p = MediaPlayer()
             mp = p
-            val afd = resources.openRawResourceFd(res)
-            p.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-            afd.close()
+            resources.openRawResourceFd(res)?.use { afd ->
+                p.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            } ?: run { stopSelf(); return START_NOT_STICKY }
             MediaFocus.acquire(this, AudioAttributes.CONTENT_TYPE_SPEECH)
             p.setAudioAttributes(
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
@@ -57,14 +59,21 @@ class PreVoiceService : Service() {
             )
             p.setVolume(1f, 1f)
             p.setOnCompletionListener { try { it.release() } catch (_: Exception) {}; mp = null; MediaFocus.abandon(this); stopSelf() }
-            p.setOnErrorListener { m, _, _ -> try { m.release() } catch (_: Exception) {}; mp = null; stopSelf(); true }
-            p.prepare()
-            p.start()
-        } catch (_: Exception) { stopSelf() }
+            p.setOnErrorListener { m, _, _ -> try { m.release() } catch (_: Exception) {}; mp = null; MediaFocus.abandon(this); stopSelf(); true }
+            p.setOnPreparedListener { ready ->
+                if (stopped) {
+                    try { ready.release() } catch (_: Exception) {}
+                } else {
+                    try { ready.start() } catch (_: Exception) { MediaFocus.abandon(this); stopSelf() }
+                }
+            }
+            p.prepareAsync()
+        } catch (_: Exception) { MediaFocus.abandon(this); stopSelf() }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        stopped = true
         try { mp?.release() } catch (_: Exception) {}
         mp = null
         MediaFocus.abandon(this)

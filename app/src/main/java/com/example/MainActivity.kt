@@ -73,10 +73,9 @@ class MainActivity : ComponentActivity() {
         com.example.data.more.FontPrefs.load(this)
         com.example.data.more.CardBackgroundPrefs.load(this)
         com.example.data.more.PageQualityPrefs.load(this)
+        com.example.data.more.DashboardPrefs.load(this)
         try { viewModel.checkForUpdate() } catch (_: Exception) {}
-        try { intent?.getStringExtra("open_tab")?.let { viewModel.setTab(com.example.ui.viewmodel.AppNavTab.valueOf(it)) } } catch (_: Exception) {}
-        // فتح قسم فرعي مباشرة (بيستخدمه الإشعار وفي اختبار الشاشات)
-        try { intent?.getStringExtra("open_more")?.let { viewModel.openMore(it) } } catch (_: Exception) {}
+        handleNavigationIntent(intent)
         enableEdgeToEdge()
         requestNotificationPermissionIfNeeded()
         setContent {
@@ -84,10 +83,13 @@ class MainActivity : ComponentActivity() {
             val appThemeId by viewModel.appTheme.collectAsState()
             val appFontId by com.example.data.more.FontPrefs.appFont.collectAsState()
             val quranFontId by com.example.data.more.FontPrefs.quranFont.collectAsState()
+            val uiFontScale by com.example.data.more.DashboardPrefs.uiFontScale.collectAsState()
+            val showSplashPref by com.example.data.more.DashboardPrefs.showSplash.collectAsState()
             MyApplicationTheme(
                 darkTheme = appDark ?: androidx.compose.foundation.isSystemInDarkTheme(),
                 themeId = appThemeId,
-                fontFamily = com.example.ui.theme.fontById(appFontId).family
+                fontFamily = com.example.ui.theme.fontById(appFontId).family,
+                fontScale = uiFontScale
             ) {
                 // Ensure natural RTL layout direction for Arabic Quran App
                 CompositionLocalProvider(
@@ -95,22 +97,58 @@ class MainActivity : ComponentActivity() {
                     com.example.ui.theme.LocalQuranFont provides (com.example.ui.theme.fontById(quranFontId).family
                         ?: androidx.compose.ui.text.font.FontFamily.Serif)
                 ) {
-                    // التطبيق بيفتح على الشاشة الرئيسية على طول — مفيش أنيميشن افتتاحي
+                    var splashDone by androidx.compose.runtime.saveable.rememberSaveable {
+                        androidx.compose.runtime.mutableStateOf(!showSplashPref)
+                    }
                     var showGuide by androidx.compose.runtime.saveable.rememberSaveable {
                         androidx.compose.runtime.mutableStateOf(!com.example.data.more.GuidePrefs.seen(this@MainActivity))
                     }
                     Box(Modifier.fillMaxSize()) {
                         TarteeliMainApp(viewModel = viewModel)
-                        if (showGuide) {
+                        if (showGuide && splashDone) {
                             com.example.ui.screens.GuideScreen(onDone = {
                                 showGuide = false
                                 com.example.data.more.GuidePrefs.markSeen(this@MainActivity)
                             })
                         }
+                        if (!splashDone) {
+                            com.example.ui.screens.TarteelySplashScreen(
+                                onFinished = { splashDone = true }
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNavigationIntent(intent)
+    }
+
+    private fun handleNavigationIntent(intent: android.content.Intent?) {
+        if (intent == null) return
+        try {
+            intent.getStringExtra("open_tab")?.let {
+                viewModel.setTab(com.example.ui.viewmodel.AppNavTab.valueOf(it))
+            }
+        } catch (_: Exception) {}
+        try {
+            intent.getStringExtra("open_more")?.let { viewModel.openMore(it) }
+        } catch (_: Exception) {}
+        try {
+            val qPage = intent.getIntExtra("open_quran_page", 0)
+            if (qPage in 1..604) viewModel.openMushafAtPage(qPage)
+        } catch (_: Exception) {}
+        try {
+            when (intent.getStringExtra("navigate_to")) {
+                "qibla" -> viewModel.openQibla()
+                "quran" -> viewModel.setTab(com.example.ui.viewmodel.AppNavTab.QURAN)
+                "adhan_settings" -> viewModel.openPrayerSettings()
+            }
+        } catch (_: Exception) {}
     }
 }
 
@@ -135,8 +173,18 @@ fun TarteeliMainApp(
     var showName by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(!profile.contains("name")) }
     var name by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     if (showName) AlertDialog(
-        onDismissRequest = {}, title = { Text("اسمك إيه؟") },
-        text = { OutlinedTextField(value = name, onValueChange = { name = it.take(40) }, label = { Text("اسمك") }, singleLine = true) },
+        onDismissRequest = {
+            profile.edit().putString("name", "").apply()
+            showName = false
+        },
+        title = { Text("اسمك إيه؟") },
+        text = { OutlinedTextField(value = name, onValueChange = { name = it.take(40) }, label = { Text("اسمك (اختياري)") }, singleLine = true) },
+        dismissButton = {
+            TextButton(onClick = {
+                profile.edit().putString("name", "").apply()
+                showName = false
+            }) { Text("تخطي") }
+        },
         confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = {
             profile.edit().putString("name", name.trim()).apply(); showName = false
         }) { Text("ابدأ") } }
@@ -145,9 +193,8 @@ fun TarteeliMainApp(
         try {
             val items = prayerData.allPrayers
             com.example.data.more.MoreStore.savePrayerTimes(appCtx, items.map { it.nameArabic }, items.map { it.hour24 }, items.map { it.minute })
-            com.example.data.more.PrayerWidgetProvider.refresh(appCtx)
-            com.example.data.more.ClockWidgetProvider.refresh(appCtx)
-            com.example.data.more.TarteeliClockWidgetProvider.refreshAll(appCtx)
+            com.example.data.more.WidgetConfigStore.refreshAll(appCtx)
+            com.example.data.more.WidgetUpdateReceiver.scheduleNextPrayerTransition(appCtx)
         } catch (_: Exception) {}
     }
 
@@ -156,20 +203,32 @@ fun TarteeliMainApp(
         try {
             val active = khatmatList.firstOrNull { !it.isCompleted && it.currentPagesRead < it.totalPages }
             val doneDays = active?.let { com.example.data.more.MoreStore.khatmaDoneDays(appCtx, it.id).size } ?: 0
+            val pct = if (active != null && active.targetDays > 0) (doneDays * 100 / active.targetDays).coerceIn(0, 100) else 0
             com.example.data.more.MoreStore.saveKhatmaSummary(
                 appCtx,
                 active?.let { com.example.data.more.KhatmaPlan.daySummary(it, doneDays) } ?: ""
             )
-            com.example.data.more.MoreStore.saveKhatmaPercent(
-                appCtx,
-                if (active != null && active.targetDays > 0) (doneDays * 100 / active.targetDays) else 0
-            )
-            com.example.data.more.KhatmaWidgetProvider.refresh(appCtx)
-            com.example.data.more.AyahWidgetProvider.refresh(appCtx)
-            com.example.data.more.SalawatWidgetProvider.refresh(appCtx)
+            com.example.data.more.MoreStore.saveKhatmaPercent(appCtx, pct)
+            if (active != null) {
+                val info = com.example.data.more.KhatmaPlan.compute(active)
+                val todayIdx = com.example.data.more.KhatmaPlan.todayIndex(active)
+                val range = com.example.data.more.KhatmaPlan.wird(active, todayIdx)
+                com.example.data.more.WidgetConfigStore.saveKhatmaDetails(
+                    context = appCtx,
+                    pagesToday = info.pagesToday,
+                    pagesRead = active.currentPagesRead,
+                    totalPages = active.totalPages,
+                    daysLeft = info.daysLeft,
+                    percent = pct,
+                    rangeText = range?.let { "(ص ${it.startPage}–${it.endPage})" } ?: ""
+                )
+            }
             com.example.data.more.MoreStore.saveLocation(appCtx, prayerSettings.latitude, prayerSettings.longitude)
             com.example.data.more.MoreStore.saveLocationLabel(appCtx, prayerSettings.cityArabic)
+            com.example.data.more.KhatmaWidgetProvider.refresh(appCtx)
             com.example.data.more.PrayerWidgetProvider.refresh(appCtx)
+            com.example.data.more.PrayerClockMediumWidgetProvider.refresh(appCtx)
+            com.example.data.more.PrayerClockLargeWidgetProvider.refresh(appCtx)
         } catch (_: Exception) {}
     }
 
@@ -233,6 +292,7 @@ fun TarteeliMainApp(
                         tonalElevation = 6.dp,
                         modifier = Modifier.testTag("main_navigation_bar")
                     ) {
+                        val activeNavColor = MaterialTheme.colorScheme.primary
                         listOf(AppNavTab.HOME, AppNavTab.QURAN, AppNavTab.ADHAN, AppNavTab.AZKAR, AppNavTab.MORE).forEach { tab ->
                             val isSelected = currentTab == tab || (tab == AppNavTab.MORE && currentTab in listOf(AppNavTab.HADITH, AppNavTab.AUDIO, AppNavTab.STATS))
                             NavigationBarItem(
@@ -241,17 +301,17 @@ fun TarteeliMainApp(
                                 icon = {
                                     Icon(
                                         imageVector = when (tab) {
-                                            AppNavTab.HOME -> if (isSelected) Icons.Default.Home else Icons.Default.Home
+                                            AppNavTab.HOME -> Icons.Default.Home
                                             AppNavTab.QURAN -> if (isSelected) Icons.Default.MenuBook else Icons.Default.Book
                                             AppNavTab.HADITH -> if (isSelected) Icons.Default.AutoStories else Icons.Default.HistoryEdu
                                             AppNavTab.AUDIO -> if (isSelected) Icons.Default.Radio else Icons.Default.Headphones
-                                            AppNavTab.ADHAN -> if (isSelected) Icons.Default.Campaign else Icons.Default.Campaign
+                                            AppNavTab.ADHAN -> Icons.Default.Campaign
                                             AppNavTab.AZKAR -> if (isSelected) Icons.Default.Favorite else Icons.Default.FavoriteBorder
                                             AppNavTab.STATS -> if (isSelected) Icons.Default.Analytics else Icons.Default.BarChart
                                             AppNavTab.MORE -> Icons.Default.Apps
                                         },
                                         contentDescription = tab.title,
-                                        tint = if (isSelected) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        tint = if (isSelected) activeNavColor else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 },
                                 label = {
@@ -261,12 +321,12 @@ fun TarteeliMainApp(
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                             fontSize = 10.sp
                                         ),
-                                        color = if (isSelected) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (isSelected) activeNavColor else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = GoldAccent.copy(alpha = 0.2f),
-                                    selectedIconColor = EmeraldPrimary,
+                                    indicatorColor = activeNavColor.copy(alpha = 0.14f),
+                                    selectedIconColor = activeNavColor,
                                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 ),
                                 modifier = Modifier.testTag("nav_tab_${tab.name.lowercase()}")
@@ -282,6 +342,7 @@ fun TarteeliMainApp(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
+                val homeStyle by com.example.data.more.DashboardPrefs.homeStyle.collectAsState()
                 AnimatedContent(
                     targetState = currentTab,
                     transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -289,7 +350,25 @@ fun TarteeliMainApp(
                 ) { tab ->
                     val tabContent: @Composable () -> Unit = {
                         when (tab) {
-                            AppNavTab.HOME -> HomeScreen(viewModel = viewModel)
+                            AppNavTab.HOME -> {
+                                if (homeStyle == com.example.data.more.DashboardPrefs.HOME_CLASSIC) {
+                                    HomeScreen(viewModel = viewModel)
+                                } else {
+                                    ModernHomeDashboard(
+                                        viewModel = viewModel,
+                                        onSwitchToClassic = {
+                                            com.example.data.more.DashboardPrefs.setHomeStyle(
+                                                appCtx,
+                                                com.example.data.more.DashboardPrefs.HOME_CLASSIC
+                                            )
+                                        },
+                                        onOpenSearch = { viewModel.openMore(MoreSub.SEARCH.name) },
+                                        onOpenFavorites = { viewModel.openMore(MoreSub.FAVORITES.name) },
+                                        onOpenNotifications = { viewModel.openMore(MoreSub.NOTIFICATIONS.name) },
+                                        onOpenCustomize = { viewModel.openMore(MoreSub.CUSTOMIZE.name) }
+                                    )
+                                }
+                            }
                             AppNavTab.QURAN -> QuranScreen(viewModel = viewModel)
                             AppNavTab.HADITH -> HadithScreen(viewModel = viewModel)
                             AppNavTab.AUDIO -> AudioScreen(viewModel = viewModel)
@@ -363,6 +442,10 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
         MoreSub.QISAS -> QisasScreen(onBack = { viewModel.openMore(null) })
         MoreSub.OUR_APPS -> OurAppsScreen(onBack = { viewModel.openMore(null) })
         MoreSub.DIAG -> com.example.ui.screens.AlarmDiagScreen(onBack = { viewModel.openMore(null) })
+        MoreSub.SEARCH -> GlobalSearchScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
+        MoreSub.FAVORITES -> FavoritesScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
+        MoreSub.NOTIFICATIONS -> NotificationsCenterScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
+        MoreSub.CUSTOMIZE -> CustomizationCenterScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
         MoreSub.GUIDE -> com.example.ui.screens.GuideScreen(
             showBack = true,
             onDone = { viewModel.openMore(null) }

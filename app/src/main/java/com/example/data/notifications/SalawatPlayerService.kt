@@ -22,6 +22,7 @@ class SalawatPlayerService : Service() {
 
     private var mediaPlayer: MediaPlayer? = null
     private var boosted = false
+    @Volatile private var stopped = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -37,9 +38,11 @@ class SalawatPlayerService : Service() {
 
     private fun handleStart(intent: Intent?): Int {
         if (intent?.action == ACTION_STOP) {
+            stopped = true
             stopSelf()
             return START_NOT_STICKY
         }
+        stopped = false
         val path = intent?.getStringExtra(EXTRA_PATH)
         val res = intent?.getIntExtra(EXTRA_RES, 0) ?: 0
         if (path == null && res == 0) { stopSelf(); return START_NOT_STICKY }
@@ -118,15 +121,29 @@ class SalawatPlayerService : Service() {
                     SalawatDiag.record(this@SalawatPlayerService, "player", "خطأ في المشغّل $what/$extra")
                     try { mp.release() } catch (_: Exception) {}
                     mediaPlayer = null
+                    MediaFocus.abandon(this@SalawatPlayerService)
                     releaseBoost()
                     stopSelf()
                     true
                 }
-                prepare()
-                LoudPlayback.attach(this@SalawatPlayerService, this)
-                boosted = true
-                start()
-                SalawatDiag.record(this@SalawatPlayerService, "player", "بدأ التشغيل (${duration / 1000.0} ثانية)")
+                setOnPreparedListener { p ->
+                    if (stopped) {
+                        try { p.release() } catch (_: Exception) {}
+                    } else {
+                        try {
+                            LoudPlayback.attach(this@SalawatPlayerService, p)
+                            boosted = true
+                            p.start()
+                            SalawatDiag.record(this@SalawatPlayerService, "player", "بدأ التشغيل (${p.duration / 1000.0} ثانية)")
+                        } catch (e: Exception) {
+                            SalawatDiag.record(this@SalawatPlayerService, "player", "فشل: ${e.javaClass.simpleName} ${e.message?.take(80)}")
+                            MediaFocus.abandon(this@SalawatPlayerService)
+                            releaseBoost()
+                            stopSelf()
+                        }
+                    }
+                }
+                prepareAsync()
             }
         } catch (e: Exception) {
             SalawatDiag.record(this, "player", "فشل: ${e.javaClass.simpleName} ${e.message?.take(80)}")
@@ -143,6 +160,7 @@ class SalawatPlayerService : Service() {
     }
 
     override fun onDestroy() {
+        stopped = true
         releaseBoost()
         try { mediaPlayer?.release() } catch (_: Exception) {}
         mediaPlayer = null

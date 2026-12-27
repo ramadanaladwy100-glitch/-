@@ -8,7 +8,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,10 +41,21 @@ fun ProphetStoriesScreen(onBack: () -> Unit) {
     var stories by remember { mutableStateOf<List<ProphetStory>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var selected by remember { mutableStateOf<ProphetStory?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         stories = withContext(Dispatchers.IO) { ProphetStories.all(ctx) }
         loading = false
+    }
+
+    val filteredStories = remember(stories, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) stories
+        else stories.filter {
+            it.name.contains(q, ignoreCase = true) ||
+                it.summaryLine.contains(q, ignoreCase = true) ||
+                it.factsLine.contains(q, ignoreCase = true)
+        }
     }
 
     val current = selected
@@ -64,7 +79,7 @@ fun ProphetStoriesScreen(onBack: () -> Unit) {
     ) { pad ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(pad).testTag("prophet_list"),
-            contentPadding = PaddingValues(bottom = 24.dp),
+            contentPadding = PaddingValues(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
@@ -75,14 +90,57 @@ fun ProphetStoriesScreen(onBack: () -> Unit) {
                     testTag = "prophet_header"
                 )
             }
+            item {
+                com.example.ui.components.SectionIdentityHero(
+                    title = "سلسلة الوحي والنبوة",
+                    subtitle = "رحلة إيمانية مرتّبة زمنياً مع قصص الأنبياء ودروسها العملية",
+                    icon = androidx.compose.material.icons.Icons.Default.AutoStories,
+                    gradientStart = androidx.compose.ui.graphics.Color(0xFF4A2E14),
+                    gradientEnd = androidx.compose.ui.graphics.Color(0xFF28190C),
+                    accent = androidx.compose.ui.graphics.Color(0xFFF0C674),
+                    badge = "${stories.size} نبياً",
+                    modifier = Modifier.padding(horizontal = 14.dp)
+                )
+            }
+            item {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("ابحث عن نبي أو قصة أو درس...") },
+                    leadingIcon = {
+                        Icon(androidx.compose.material.icons.Icons.Default.Search, contentDescription = null)
+                    },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(androidx.compose.material.icons.Icons.Default.Close, contentDescription = "مسح البحث")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp)
+                        .testTag("prophet_search_input")
+                )
+            }
             if (loading) {
                 item {
                     Box(Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
                 }
+            } else if (filteredStories.isEmpty()) {
+                item {
+                    com.example.ui.components.SectionEmptyState(
+                        icon = androidx.compose.material.icons.Icons.Default.SearchOff,
+                        title = "لا توجد نتائج مطابقة",
+                        subtitle = "جرّب البحث باسم نبي آخر مثل: يوسف أو موسى أو إبراهيم"
+                    )
+                }
             }
-            items(stories, key = { it.id }) { s ->
+            items(filteredStories, key = { it.id }) { s ->
                 ProphetCard(story = s, onClick = { selected = s })
             }
             if (!loading) {
@@ -102,16 +160,17 @@ fun ProphetStoriesScreen(onBack: () -> Unit) {
 
 @Composable
 internal fun ProphetCard(story: ProphetStory, onClick: () -> Unit) {
+    val warmGold = androidx.compose.ui.graphics.Color(0xFFC59B43)
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp)
             .clickable { onClick() }
             .testTag("prophet_card_${story.id}"),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-        )
+        shape = RoundedCornerShape(18.dp),
+        border = androidx.compose.foundation.BorderStroke(0.8.dp, warmGold.copy(alpha = 0.28f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -119,47 +178,48 @@ internal fun ProphetCard(story: ProphetStory, onClick: () -> Unit) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .background(GoldAccent.copy(alpha = 0.16f), RoundedCornerShape(12.dp)),
+                    .size(46.dp)
+                    .background(warmGold.copy(alpha = 0.14f), RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     "${story.order}",
-                    color = GoldAccent,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
+                    color = warmGold,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 16.sp
                 )
             }
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(story.name, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(story.name, fontWeight = FontWeight.ExtraBold, fontSize = 15.5.sp)
                     if (story.limitedMaterial) {
-                        Spacer(Modifier.width(6.dp))
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = Brand.primary.copy(alpha = 0.14f)
-                        ) {
-                            Text(
-                                "مادة قليلة",
-                                fontSize = 9.sp,
-                                color = Brand.primary,
-                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
-                            )
-                        }
+                        com.example.ui.components.SectionMetaBadge(
+                            text = "مادة مختصرة",
+                            accent = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
-                Spacer(Modifier.height(3.dp))
                 Text(
                     story.summaryLine,
-                    fontSize = 12.sp,
+                    fontSize = 12.5.sp,
+                    lineHeight = 18.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(story.factsLine, fontSize = 10.sp, color = GoldAccent)
+                if (story.factsLine.isNotBlank()) {
+                    Text(
+                        story.factsLine,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = warmGold
+                    )
+                }
             }
-            Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = warmGold)
         }
     }
 }

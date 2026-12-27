@@ -188,8 +188,8 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     /** System Back follows the section's parent; leaving the app is Android's job at Home. */
     fun goBackInApp() {
         when {
-            _isPrayerSettingsOpen.value -> closePrayerSettings()
             _isTvModeOpen.value -> closeTvMode()
+            _isPrayerSettingsOpen.value -> closePrayerSettings()
             _isQiblaOpen.value -> closeQibla()
             _isAsmaOpen.value -> closeAsma()
             _currentTab.value == AppNavTab.MORE && _moreDestination.value != null -> openMore(null)
@@ -478,6 +478,9 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
         val surah = QuranDataProvider.surahList.find { it.name == pageData.surahName }
         if (surah != null) {
             _currentSurahNumber.value = surah.number
+            val appCtx = getApplication<Application>()
+            com.example.data.more.WidgetConfigStore.saveLastReadSnapshot(appCtx, clamped, surah.name)
+            com.example.data.more.KhatmaWidgetProvider.refresh(appCtx)
             viewModelScope.launch {
                 quranRepo.updateLastRead(surah.number, surah.name, 1, clamped)
             }
@@ -491,6 +494,11 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     fun setAppDarkMode(enabled: Boolean) {
         _appDarkMode.value = enabled
         appPrefs.edit().putBoolean("dark_mode", enabled).apply()
+    }
+
+    fun clearAppDarkMode() {
+        _appDarkMode.value = null
+        appPrefs.edit().remove("dark_mode").apply()
     }
 
     fun setQuranViewMode(mode: QuranViewMode) {
@@ -568,21 +576,24 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun playSurahRecitation(reciter: Reciter, surah: Surah) {
-        val formattedNumber = String.format("%03d", surah.number)
+        val formattedNumber = String.format(java.util.Locale.ROOT, "%03d", surah.number)
         val local = downloadManager.localFile(reciter.id, surah.number)
-        val audioUrl = if (local.exists() && local.length() > 0) {
-            local.absolutePath
+        if (local.exists() && local.length() > 0) {
+            audioManager.playFile(
+                path = local.absolutePath,
+                title = "سورة ${surah.name}",
+                subtitle = reciter.name
+            )
         } else {
-            "${reciter.serverUrl}$formattedNumber.mp3"
+            audioManager.playStream(
+                url = "${reciter.serverUrl}$formattedNumber.mp3",
+                title = "سورة ${surah.name}",
+                subtitle = reciter.name,
+                isLiveRadio = false,
+                reciterId = reciter.id,
+                surahNumber = surah.number
+            )
         }
-        audioManager.playStream(
-            url = audioUrl,
-            title = "سورة ${surah.name}",
-            subtitle = reciter.name,
-            isLiveRadio = false,
-            reciterId = reciter.id,
-            surahNumber = surah.number
-        )
     }
 
     fun togglePlayPause() {
@@ -710,7 +721,7 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleFavoriteTrack(reciter: Reciter, surah: Surah) {
-        val formattedNumber = String.format("%03d", surah.number)
+        val formattedNumber = String.format(java.util.Locale.ROOT, "%03d", surah.number)
         val audioUrl = "${reciter.serverUrl}$formattedNumber.mp3"
         viewModelScope.launch {
             audioRepo.toggleFavorite(reciter.id, reciter.name, surah.number, surah.name, audioUrl)

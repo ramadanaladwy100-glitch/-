@@ -211,7 +211,7 @@ class AudioRepository(private val dao: TarteeliDao) {
 
     fun getSurahsForReciter(reciter: Reciter): List<AudioSurahItem> {
         return QuranDataProvider.surahList.filter { reciter.availableSurahs?.contains(it.number) ?: true }.map { surah ->
-            val formattedNumber = String.format("%03d", surah.number)
+            val formattedNumber = String.format(java.util.Locale.ROOT, "%03d", surah.number)
             val audioUrl = "${reciter.serverUrl}$formattedNumber.mp3"
             AudioSurahItem(
                 surahNumber = surah.number,

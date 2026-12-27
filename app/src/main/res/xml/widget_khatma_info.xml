@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.example.ui.screens.WidgetConfigActivity"
     android:description="@string/widget_khatma_desc"
     android:initialLayout="@layout/widget_khatma"
-    android:minWidth="180dp"
-    android:minHeight="90dp"
+    android:minWidth="220dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="160dp"
+    android:minResizeHeight="80dp"
     android:previewLayout="@layout/widget_khatma"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"
-    android:targetCellHeight="1"
-    android:widgetCategory="home_screen" />
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />

@@ -1,8 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -17,18 +16,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.AzkarItem
+import com.example.data.more.MoreStore
 import com.example.ui.components.InteractiveTasbeehWidget
+import com.example.ui.components.ReadingSizeBar
+import com.example.ui.components.SectionIdentityHero
+import com.example.ui.components.SectionMetaBadge
+import com.example.ui.components.rsp
 import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldAccent
-import com.example.ui.components.ReadingSizeBar
-import com.example.ui.components.rsp
 import com.example.ui.viewmodel.TarteeliViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,14 +47,16 @@ fun AzkarScreen(
     val activePreset by viewModel.activeTasbeehPreset.collectAsState()
     val tasbeehCount by viewModel.currentTasbeehCount.collectAsState()
 
-    var showTasbeehDialog by remember { mutableStateOf(false) }
+    val currentCategory = azkarCategories.getOrNull(activeCategoryIndex) ?: azkarCategories.first()
+    val completedItems = currentCategory.items.count { it.currentCount >= it.targetCount }
+    val totalItems = currentCategory.items.size.coerceAtLeast(1)
+    val categoryProgress = completedItems.toFloat() / totalItems.toFloat()
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .testTag("azkar_screen")
     ) {
-        // Top Bar
         TopAppBar(
             title = {
                 Column {
@@ -58,7 +65,7 @@ fun AzkarScreen(
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
                     )
                     Text(
-                        text = "أذكار الصباح والمساء وأذكار اليوم",
+                        text = "أذكار الصباح والمساء وأذكار اليوم والليلة",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -66,129 +73,186 @@ fun AzkarScreen(
             },
             actions = {
                 IconButton(onClick = { viewModel.openAsma() }) {
-                    Icon(imageVector = Icons.Default.AutoAwesome, contentDescription = "أسماء الله الحسنى", tint = GoldAccent)
-                }
-                IconButton(onClick = { showTasbeehDialog = true }) {
-                    Icon(imageVector = Icons.Default.TouchApp, contentDescription = "المسبحة", tint = MaterialTheme.colorScheme.primary)
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = "أسماء الله الحسنى",
+                        tint = GoldAccent
+                    )
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
         )
 
-        // شبكة أيقونات الأقسام بدل الشريط الطويل
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp)
-                .testTag("azkar_icon_grid"),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            azkarCategories.chunked(4).forEach { rowCats ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    rowCats.forEach { category ->
-                        val index = azkarCategories.indexOf(category)
-                        val selected = activeCategoryIndex == index
-                        Surface(
-                            onClick = { viewModel.setActiveAzkarCategoryIndex(index) },
-                            shape = RoundedCornerShape(18.dp),
-                            color = if (selected) EmeraldPrimary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surface,
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                if (selected) EmeraldPrimary else GoldAccent.copy(alpha = 0.3f)
-                            ),
-                            modifier = Modifier.weight(1f).testTag("azkar_cat_$index")
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(vertical = 8.dp),
-                                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
-                            ) {
-                                Text(azkarCategoryEmoji(category.iconName), fontSize = 18.sp)
-                                Text(
-                                    category.title,
-                                    fontSize = 10.sp,
-                                    maxLines = 2,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                    color = if (selected) EmeraldPrimary else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                    repeat(4 - rowCats.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
-
-        ReadingSizeBar(modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp))
-
-        // Active Category Content
-        val currentCategory = azkarCategories.getOrNull(activeCategoryIndex) ?: azkarCategories.first()
-
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 4.dp),
+                .padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 90.dp)
+            contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)
         ) {
+            // Calm teal-emerald dhikr sanctuary hero
             item {
-                val ctxA = androidx.compose.ui.platform.LocalContext.current
-                val mOn = remember { mutableStateOf(com.example.data.more.MoreStore.remEnabled(ctxA, com.example.data.more.MoreStore.K_MORNING)) }
-                val eOn = remember { mutableStateOf(com.example.data.more.MoreStore.remEnabled(ctxA, com.example.data.more.MoreStore.K_EVENING)) }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("azkar_reminders")) {
-                    Text("تنبيهات الأذكار", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                    ReminderRow("🌅 أذكار الصباح", com.example.data.more.MoreStore.K_MORNING, mOn)
-                    ReminderRow("🌇 أذكار المساء", com.example.data.more.MoreStore.K_EVENING, eOn)
+                SectionIdentityHero(
+                    title = "واحة الأذكار اليومية",
+                    subtitle = "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ — أذكار مأثورة بمصادرها وعداد مريح",
+                    icon = Icons.Default.Spa,
+                    gradientStart = Color(0xFF0A3A35),
+                    gradientEnd = Color(0xFF072326),
+                    accent = Color(0xFF7DE0C7),
+                    badge = "$completedItems/$totalItems منجز"
+                )
+            }
+
+            // Category icon grid with crisp Material icons (no raw emojis)
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("azkar_icon_grid"),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    azkarCategories.chunked(4).forEach { rowCats ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowCats.forEach { category ->
+                                val index = azkarCategories.indexOf(category)
+                                val selected = activeCategoryIndex == index
+                                val accent = if (selected) MaterialTheme.colorScheme.primary else GoldAccent
+                                Surface(
+                                    onClick = { viewModel.setActiveAzkarCategoryIndex(index) },
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(
+                                        width = if (selected) 1.5.dp else 0.8.dp,
+                                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 76.dp)
+                                        .testTag("azkar_cat_$index")
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(CircleShape)
+                                                .background(accent.copy(alpha = 0.14f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = azkarCategoryIcon(category.iconName),
+                                                contentDescription = null,
+                                                tint = accent,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = category.title,
+                                            fontSize = 10.5.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = TextAlign.Center,
+                                            lineHeight = 13.sp,
+                                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+                            repeat(4 - rowCats.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
                 }
             }
-            // Category Header Banner
+
+            item { ReadingSizeBar() }
+
+            // Category header with live completion progress bar
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.2f))
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column {
-                            Text(
-                                text = currentCategory.title,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            )
-                            Text(
-                                text = currentCategory.subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        Button(
-                            onClick = { viewModel.resetCategoryAzkar(currentCategory.id) },
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            colors = ButtonDefaults.outlinedButtonColors()
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(imageVector = Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("إعادة ضبط", fontSize = 11.sp)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = currentCategory.title,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                )
+                                Text(
+                                    text = currentCategory.subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { viewModel.resetCategoryAzkar(currentCategory.id) },
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Icon(imageVector = Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("إعادة ضبط", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            LinearProgressIndicator(
+                                progress = { categoryProgress.coerceIn(0f, 1f) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(7.dp)
+                                    .clip(RoundedCornerShape(4.dp)),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                            )
+                            Text(
+                                text = if (completedItems >= totalItems) "أتممت جميع أذكار هذا القسم بحمد الله"
+                                       else "أنجزت $completedItems من $totalItems ذكر",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
                 }
             }
 
+            // Reminders card
+            item {
+                val ctxA = LocalContext.current
+                val mOn = remember { mutableStateOf(MoreStore.remEnabled(ctxA, MoreStore.K_MORNING)) }
+                val eOn = remember { mutableStateOf(MoreStore.remEnabled(ctxA, MoreStore.K_EVENING)) }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("azkar_reminders")) {
+                    Text("تنبيهات الأذكار", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    ReminderRow("أذكار الصباح", MoreStore.K_MORNING, mOn)
+                    ReminderRow("أذكار المساء", MoreStore.K_EVENING, eOn)
+                }
+            }
+
             // Azkar Items
-            items(currentCategory.items) { item ->
+            items(currentCategory.items, key = { "${currentCategory.id}_${it.id}" }) { item ->
                 AzkarCardItem(
                     item = item,
                     onCountClick = {
@@ -199,13 +263,15 @@ fun AzkarScreen(
 
             // Interactive Tasbeeh Inline Card
             item {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "المسبحة الإلكترونية الحرة",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 )
 
-                // Presets Carousel
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -217,7 +283,13 @@ fun AzkarScreen(
                         FilterChip(
                             selected = isSelected,
                             onClick = { viewModel.selectTasbeehPreset(preset) },
-                            label = { Text(preset.text, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) }
+                            label = {
+                                Text(
+                                    preset.text,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
                         )
                     }
                 }
@@ -241,51 +313,78 @@ private fun AzkarCardItem(
     onCountClick: () -> Unit
 ) {
     val isCompleted = item.currentCount >= item.targetCount
+    val progress = if (item.targetCount > 0) (item.currentCount.toFloat() / item.targetCount).coerceIn(0f, 1f) else 0f
 
     Card(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isCompleted) EmeraldPrimary.copy(alpha = 0.06f) else MaterialTheme.colorScheme.surface
+            containerColor = if (isCompleted) EmeraldPrimary.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface
         ),
-        border = androidx.compose.foundation.BorderStroke(
-            width = if (isCompleted) 1.5.dp else 1.dp,
+        border = BorderStroke(
+            width = if (isCompleted) 1.5.dp else 0.8.dp,
             color = if (isCompleted) EmeraldPrimary else MaterialTheme.colorScheme.outlineVariant
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth().testTag("azkar_card_${item.id}")
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isCompleted) 0.dp else 2.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("azkar_card_${item.id}")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Subtle progress hairline along top when in progress
+            if (!isCompleted && item.currentCount > 0) {
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp)),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                )
+            }
+
             // Zikr Text
             Text(
                 text = "« ${item.zikr} »",
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = FontWeight.Bold,
-                    fontSize = rsp(17f),
-                    lineHeight = rsp(30f),
+                    fontSize = rsp(17.5f),
+                    lineHeight = rsp(31f),
                     textAlign = TextAlign.Start,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             )
 
-            // Reward & Reference
+            // Reward & Reference (dark-mode safe!)
             Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(10.dp)) {
+                Column(
+                    modifier = Modifier.padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
                         text = "الفضل: ${item.reward}",
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = rsp(12f), lineHeight = rsp(18f), fontWeight = FontWeight.Medium, color = EmeraldDark)
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = rsp(12.5f),
+                            lineHeight = rsp(19f),
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     )
                     Text(
-                        text = "[${item.reference}]",
-                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                        text = item.reference,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 10.5.sp
+                        )
                     )
                 }
             }
@@ -296,9 +395,9 @@ private fun AzkarCardItem(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = item.description,
-                    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SectionMetaBadge(
+                    text = item.description.ifBlank { "تكرار ${item.targetCount} مرات" },
+                    accent = if (isCompleted) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Button(
@@ -308,17 +407,19 @@ private fun AzkarCardItem(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isCompleted) EmeraldDark else EmeraldPrimary
                     ),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                    modifier = Modifier.testTag("azkar_count_btn_${item.id}")
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("azkar_count_btn_${item.id}")
                 ) {
                     if (isCompleted) {
-                        Icon(imageVector = Icons.Default.Check, contentDescription = "تم", modifier = Modifier.size(18.dp))
+                        Icon(imageVector = Icons.Default.CheckCircle, contentDescription = "تم", modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("تم الإنجاز", fontWeight = FontWeight.Bold)
                     } else {
                         Text(
                             text = "\u2066${item.currentCount} / ${item.targetCount}\u2069",
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             fontSize = 15.sp
                         )
                     }
@@ -328,13 +429,11 @@ private fun AzkarCardItem(
     }
 }
 
-/** أيقونة القسم: إيموجي مفهوم بدل اسم أيقونة ماتيريال الإنجليزي */
-private fun azkarCategoryEmoji(iconName: String): String = when (iconName.trim()) {
-    "wb_sunny" -> "🌅"
-    "nights_stay" -> "🌇"
-    "mosque" -> "🕌"
-    "bedtime" -> "🌙"
-    "imsak" -> "🌙"
-    "midnight" -> "🌙"
-    else -> "📖"
+private fun azkarCategoryIcon(iconName: String): ImageVector = when (iconName.trim()) {
+    "wb_sunny" -> Icons.Default.WbSunny
+    "nights_stay" -> Icons.Default.NightsStay
+    "mosque" -> Icons.Default.Mosque
+    "bedtime" -> Icons.Default.Bedtime
+    "imsak", "midnight" -> Icons.Default.DarkMode
+    else -> Icons.Default.MenuBook
 }

@@ -272,13 +272,24 @@ private fun HadithBooksView(
         contentPadding = PaddingValues(top = 12.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item {
+            com.example.ui.components.SectionIdentityHero(
+                title = "ديوان السنة النبوية الشريفة",
+                subtitle = "صحيح البخاري وصحيح مسلم ومختارات من دواوين السنة الموثقة دون إنترنت",
+                icon = Icons.Default.MenuBook,
+                gradientStart = Color(0xFF0A3224),
+                gradientEnd = Color(0xFF071E17),
+                accent = Color(0xFFE7C878),
+                badge = "${allHadiths.size} حديثاً"
+            )
+        }
         item { ReadingSizeBar() }
         // الصحيحان كاملان (دون إنترنت)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "الصحيحان كاملان 📖",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    text = "الصحيحان كاملان (دون إنترنت)",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),

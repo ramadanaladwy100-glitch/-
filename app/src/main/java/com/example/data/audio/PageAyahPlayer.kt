@@ -42,7 +42,7 @@ object AyahReciters {
     fun nameOf(folder: String) = LIST.firstOrNull { it.first == folder }?.second ?: folder
 
     fun url(folder: String, surah: Int, ayah: Int) =
-        "https://everyayah.com/data/$folder/" + String.format("%03d%03d", surah, ayah) + ".mp3"
+        "https://everyayah.com/data/$folder/" + String.format(java.util.Locale.ROOT, "%03d%03d", surah, ayah) + ".mp3"
 }
 
 /** Plays a list of (surah, ayah) one after another. */
@@ -130,12 +130,12 @@ class PageAyahPlayer(
                 }
             }
             p.setOnErrorListener { _, _, _ ->
-                if (gen == generation) { releasePlayer(); onError() }
+                if (gen == generation) { releasePlayer(); stopForegroundPlayback(); onError() }
                 true
             }
             p.prepareAsync()
         } catch (_: Exception) {
-            releasePlayer(); onError()
+            releasePlayer(); stopForegroundPlayback(); onError()
         }
     }
 

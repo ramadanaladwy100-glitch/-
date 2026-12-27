@@ -115,12 +115,14 @@ class AppAudioManager(private val context: Context) {
                 )
                 setDataSource(url)
                 setOnPreparedListener { mp ->
+                    if (_playbackState.value.state == PlayerState.PAUSED) return@setOnPreparedListener
                     requestFocus()
                     mp.start()
+                    val dur = if (isLiveRadio) 0L else runCatching { mp.duration.toLong() }.getOrDefault(0L)
                     push(
                         _playbackState.value.copy(
                             state = PlayerState.PLAYING,
-                            durationMs = if (isLiveRadio) 0 else mp.duration.toLong()
+                            durationMs = dur
                         )
                     )
                     startProgressTracker()
@@ -133,6 +135,7 @@ class AppAudioManager(private val context: Context) {
                     stopProgressTracker()
                 }
                 setOnErrorListener { _, _, _ ->
+                    abandonFocus()
                     push(_playbackState.value.copy(state = PlayerState.ERROR))
                     stopProgressTracker()
                     true
@@ -172,6 +175,7 @@ class AppAudioManager(private val context: Context) {
                 )
                 setDataSource(path)
                 setOnPreparedListener { mp ->
+                    if (_playbackState.value.state == PlayerState.PAUSED) return@setOnPreparedListener
                     requestFocus()
                     if (startMs > 0) {
                         try {
@@ -180,10 +184,11 @@ class AppAudioManager(private val context: Context) {
                         }
                     }
                     mp.start()
+                    val dur = runCatching { mp.duration.toLong() }.getOrDefault(0L)
                     push(
                         _playbackState.value.copy(
                             state = PlayerState.PLAYING,
-                            durationMs = mp.duration.toLong(),
+                            durationMs = dur,
                             currentPositionMs = if (startMs > 0) startMs else 0
                         )
                     )
@@ -194,6 +199,7 @@ class AppAudioManager(private val context: Context) {
                     stopProgressTracker()
                 }
                 setOnErrorListener { _, _, _ ->
+                    abandonFocus()
                     push(_playbackState.value.copy(state = PlayerState.ERROR))
                     stopProgressTracker()
                     true
@@ -262,7 +268,14 @@ class AppAudioManager(private val context: Context) {
                 startProgressTracker()
             }
         } ?: run {
-            if (current.audioUrl.isNotEmpty() && !current.audioUrl.startsWith("file://")) {
+            if (current.audioUrl.startsWith("file://")) {
+                playFile(
+                    path = current.audioUrl.removePrefix("file://"),
+                    title = current.title,
+                    subtitle = current.subtitle,
+                    startMs = current.currentPositionMs
+                )
+            } else if (current.audioUrl.isNotEmpty() && !current.audioUrl.startsWith("raw://")) {
                 playStream(
                     url = current.audioUrl,
                     title = current.title,
@@ -315,9 +328,11 @@ class AppAudioManager(private val context: Context) {
             override fun run() {
                 mediaPlayer?.let { mp ->
                     if (mp.isPlaying && !_playbackState.value.isLiveRadio) {
+                        val pos = runCatching { mp.currentPosition.toLong() }.getOrDefault(_playbackState.value.currentPositionMs)
+                        val dur = runCatching { mp.duration.toLong() }.getOrDefault(_playbackState.value.durationMs)
                         _playbackState.value = _playbackState.value.copy(
-                            currentPositionMs = mp.currentPosition.toLong(),
-                            durationMs = mp.duration.toLong()
+                            currentPositionMs = pos,
+                            durationMs = dur
                         )
                     }
                 }

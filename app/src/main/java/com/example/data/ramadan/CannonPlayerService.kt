@@ -31,28 +31,39 @@ class CannonPlayerService : Service() {
     @Volatile private var preview: Boolean = false
     private var focusRequest: AudioFocusRequest? = null
 
+    private val legacyFocusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        if (change == AudioManager.AUDIOFOCUS_LOSS ||
+            change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+        ) {
+            FsDiag.record(this, "cannon", "وقف لأن صوت تاني خد التركيز")
+            stopPlayback()
+        }
+    }
+
     /** لو الأذان (أو أي حاجة تانية) خدت تركيز الصوت، المدفع/التهنئة بيقفوا فورًا — مفيش تراكب */
     private fun requestFocus() {
         try {
             val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
-            val attrs = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-            val r = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                .setAudioAttributes(attrs)
-                .setWillPauseWhenDucked(true)
-                .setOnAudioFocusChangeListener { change ->
-                    if (change == AudioManager.AUDIOFOCUS_LOSS ||
-                        change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
-                    ) {
-                        FsDiag.record(this, "cannon", "وقف لأن صوت تاني خد التركيز")
-                        stopPlayback()
-                    }
-                }
-                .build()
-            focusRequest = r
-            am.requestAudioFocus(r)
+            if (Build.VERSION.SDK_INT >= 26) {
+                val attrs = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                val r = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(attrs)
+                    .setWillPauseWhenDucked(true)
+                    .setOnAudioFocusChangeListener(legacyFocusListener)
+                    .build()
+                focusRequest = r
+                am.requestAudioFocus(r)
+            } else {
+                @Suppress("DEPRECATION")
+                am.requestAudioFocus(
+                    legacyFocusListener,
+                    AudioManager.STREAM_MUSIC,
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+                )
+            }
         } catch (_: Throwable) {
         }
     }
@@ -60,7 +71,12 @@ class CannonPlayerService : Service() {
     private fun releaseFocus() {
         try {
             val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
-            focusRequest?.let { am.abandonAudioFocusRequest(it) }
+            if (Build.VERSION.SDK_INT >= 26) {
+                focusRequest?.let { am.abandonAudioFocusRequest(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                am.abandonAudioFocus(legacyFocusListener)
+            }
         } catch (_: Throwable) {
         }
         focusRequest = null
@@ -253,6 +269,9 @@ class CannonPlayerService : Service() {
     }
 
     override fun onDestroy() {
+        previewPlaying.value = false
+        preview = false
+        releaseFocus()
         player?.let {
             try {
                 it.reset()
