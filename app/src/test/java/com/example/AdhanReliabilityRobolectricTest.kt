@@ -34,10 +34,12 @@ class AdhanReliabilityRobolectricTest {
     fun setUp() {
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        AdhanEventLog.clear(app)
         AlarmClock.clearLog(app)
         AdhanNotificationScheduler.cancelAll(app)
         AdhanNotificationScheduler.cancelAdhanTest(app)
+        // الإلغاءات فوق بتسجّل أحداث CANCELLED في نفس السجل، فالمرح لازم يكون آخر سطر
+        // وإلا كل تست بادئ بـ٥ أحداث بدل ٤ ويعدّي/يفشل حسب ترتيب التشغيل.
+        AdhanEventLog.clear(app)
     }
 
     private fun sampleTimes(fajrHour: Int = 5, fajrMin: Int = 10): PrayerTimesData {
