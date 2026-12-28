@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.more.*
+import kotlinx.coroutines.delay
 import java.util.Calendar
 
 /**
@@ -87,44 +89,62 @@ fun WidgetLivePreviewCard(
     val showAnalog = cfg.clockStyle == WidgetConfigStore.CLOCK_ANALOG || cfg.clockStyle == WidgetConfigStore.CLOCK_BOTH
     val showDigital = cfg.clockStyle == WidgetConfigStore.CLOCK_DIGITAL || cfg.clockStyle == WidgetConfigStore.CLOCK_BOTH
 
+    val cardBgModifier = if (cfg.transparentBg) {
+        Modifier.background(
+            Brush.linearGradient(
+                listOf(Color(0xFF1D2C28).copy(alpha = 0.25f), Color(0xFF0E1A18).copy(alpha = 0.12f))
+            )
+        )
+    } else {
+        Modifier.background(Brush.linearGradient(listOf(bgTop, bgBottom)))
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(heightDp)
             .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(bgTop, bgBottom)))
-            .border(if (cfg.designVariant == 0) 2.dp else 1.dp, if (cfg.designVariant == 0) accent.copy(alpha = 0.78f) else borderColor, RoundedCornerShape(22.dp))
+            .then(cardBgModifier)
+            .border(
+                if (cfg.transparentBg) 1.dp else if (cfg.designVariant == 0) 2.dp else 1.dp,
+                if (cfg.transparentBg) accent.copy(alpha = 0.45f)
+                else if (cfg.designVariant == 0) accent.copy(alpha = 0.78f)
+                else borderColor,
+                RoundedCornerShape(22.dp)
+            )
     ) {
-        // Optional mosque / architectural photo backdrop
-        val resId = when (cfg.backgroundId) {
-            WidgetConfigStore.BG_GRADIENT -> null
-            WidgetConfigStore.BG_ARCH_EMERALD -> if (typeKey == WidgetConfigStore.TYPE_PRAYER_LARGE) R.drawable.tarteeli_clock_bg else R.drawable.bg_lanterns
-            WidgetConfigStore.BG_ARCH_CRIMSON -> if (typeKey == WidgetConfigStore.TYPE_PRAYER_LARGE) R.drawable.tarteeli_clock_bg_crimson else R.drawable.bg_kaaba
-            else -> bgSpec.drawableRes
-        }
-        if (resId != null) {
-            Image(
-                painter = painterResource(resId),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                alpha = if (pal.isLight) 0.16f else 0.42f
-            )
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(bgTop.copy(alpha = 0.45f), bgBottom.copy(alpha = 0.78f))))
-            )
-        }
+        if (!cfg.transparentBg) {
+            // Optional mosque / architectural photo backdrop
+            val resId = when (cfg.backgroundId) {
+                WidgetConfigStore.BG_GRADIENT -> null
+                WidgetConfigStore.BG_ARCH_EMERALD -> if (typeKey == WidgetConfigStore.TYPE_PRAYER_LARGE) R.drawable.tarteeli_clock_bg else R.drawable.bg_lanterns
+                WidgetConfigStore.BG_ARCH_CRIMSON -> if (typeKey == WidgetConfigStore.TYPE_PRAYER_LARGE) R.drawable.tarteeli_clock_bg_crimson else R.drawable.bg_kaaba
+                else -> bgSpec.drawableRes
+            }
+            if (resId != null) {
+                Image(
+                    painter = painterResource(resId),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    alpha = if (pal.isLight) 0.16f else 0.42f
+                )
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(listOf(bgTop.copy(alpha = 0.45f), bgBottom.copy(alpha = 0.78f))))
+                )
+            }
 
-        // Inner royal border for variant 0
-        if (cfg.designVariant == 0) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(6.dp)
-                    .border(0.8.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(17.dp))
-            )
+            // Inner royal border for variant 0
+            if (cfg.designVariant == 0) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(6.dp)
+                        .border(0.8.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(17.dp))
+                )
+            }
         }
 
         when (typeKey) {
@@ -134,8 +154,8 @@ fun WidgetLivePreviewCard(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    if (showAnalog) PreviewAnalogBadge(accent, textP, 38.dp)
-                    if (showDigital) Text(if (cfg.use24Hour) "15:12" else "3:12", color = textP, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    if (showAnalog) PreviewAnalogBadge(cfg, 62.dp)
+                    if (showDigital) Text(if (cfg.use24Hour) "15:12" else "3:12", color = textP, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     if (cfg.showDate) Text(hijri.ifBlank { "14 محرم" }, color = textS, fontSize = 10.sp)
                     Spacer(Modifier.height(6.dp))
                     Surface(
@@ -168,7 +188,7 @@ fun WidgetLivePreviewCard(
                             val pName = times.getOrNull(nextIdx)?.first ?: "العصر"
                             Text("القادمة: $pName • 01:24:18", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
-                        if (showAnalog) PreviewAnalogBadge(accent, textP, 48.dp)
+                        if (showAnalog) PreviewAnalogBadge(cfg, 68.dp)
                     }
                     PreviewFivePrayerRow(times, nextIdx, cfg.use24Hour, pal)
                 }
@@ -201,7 +221,7 @@ fun WidgetLivePreviewCard(
                                 )
                             }
                         }
-                        if (showAnalog) PreviewAnalogBadge(accent, textP, 58.dp)
+                        if (showAnalog) PreviewAnalogBadge(cfg, 78.dp)
                     }
                     PreviewFivePrayerRow(times, nextIdx, cfg.use24Hour, pal)
                     if (cfg.showVerse) {
@@ -293,7 +313,7 @@ fun WidgetLivePreviewCard(
                                 Text(greg, color = textS, fontSize = 9.sp, maxLines = 1)
                             }
                         }
-                        if (showAnalog) PreviewAnalogBadge(accent, textP, 50.dp)
+                        if (showAnalog) PreviewAnalogBadge(cfg, 72.dp)
                     }
                     Spacer(Modifier.height(6.dp))
                     Surface(shape = RoundedCornerShape(50), color = Color(pal.cardNextBg), border = BorderStroke(1.dp, accent)) {
@@ -312,19 +332,35 @@ fun WidgetLivePreviewCard(
 }
 
 @Composable
-private fun PreviewAnalogBadge(accent: Color, hand: Color, size: androidx.compose.ui.unit.Dp) {
-    Box(
-        Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.25f))
-            .border(2.dp, accent, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("XII", color = accent, fontSize = 7.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
-        Box(Modifier.size(width = 2.dp, height = size * 0.26f).offset(y = -size * 0.1f).background(hand, RoundedCornerShape(2.dp)))
-        Box(Modifier.size(4.dp).clip(CircleShape).background(accent))
+private fun PreviewAnalogBadge(cfg: WidgetConfig, size: androidx.compose.ui.unit.Dp) {
+    val ctx = LocalContext.current
+    var tick by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(cfg.showSecondHand) {
+        while (true) {
+            tick = System.currentTimeMillis()
+            delay(if (cfg.showSecondHand) 1000L else 15_000L)
+        }
     }
+    val bmp = remember(
+        cfg.colorTheme,
+        cfg.analogDialStyle,
+        cfg.arabicNumerals,
+        cfg.showMinuteTicks,
+        cfg.showSecondHand,
+        cfg.customNumeralColor,
+        cfg.customHandColor,
+        cfg.customBgColor,
+        cfg.transparentBg,
+        tick
+    ) {
+        val cal = Calendar.getInstance().apply { timeInMillis = tick }
+        WidgetCanvasArt.renderAnalogClock(ctx, 260, cfg, cal)
+    }
+    Image(
+        bitmap = bmp.asImageBitmap(),
+        contentDescription = "معاينة ساعة العقارب",
+        modifier = Modifier.size(size)
+    )
 }
 
 @Composable
@@ -457,12 +493,127 @@ fun WidgetCustomizationPanel(
                 Text("إظهار التاريخ الهجري والميلادي", fontSize = 13.sp)
                 Switch(checked = cfg.showDate, onCheckedChange = { onChange(cfg.copy(showDate = it)) })
             }
+
+            if (cfg.clockStyle != WidgetConfigStore.CLOCK_DIGITAL) {
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                Text("تخصيص ساعة العقارب", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+
+                Text("نوع الأرقام (١–١٢ أو 1–12)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = cfg.arabicNumerals,
+                        onClick = { onChange(cfg.copy(arabicNumerals = true)) },
+                        label = { Text("عربية هندية (١٢، ٣، ٦، ٩)", fontSize = 11.sp, maxLines = 1) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    )
+                    FilterChip(
+                        selected = !cfg.arabicNumerals,
+                        onClick = { onChange(cfg.copy(arabicNumerals = false)) },
+                        label = { Text("إنجليزية (12, 3, 6, 9)", fontSize = 11.sp, maxLines = 1) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    )
+                }
+
+                Text("تصميم مينا الساعة", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    WidgetConfigStore.ANALOG_DIAL_STYLES.forEach { (id, title) ->
+                        FilterChip(
+                            selected = cfg.analogDialStyle == id,
+                            onClick = {
+                                onChange(
+                                    cfg.copy(
+                                        analogDialStyle = id,
+                                        transparentBg = if (id == WidgetConfigStore.DIAL_TRANSPARENT) true else cfg.transparentBg
+                                    )
+                                )
+                            },
+                            label = { Text(title, fontSize = 11.sp) },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        )
+                    }
+                }
+
+                AnalogColorSwatchRow("لون الأرقام والإطار", WidgetConfigStore.CUSTOM_NUMERAL_COLORS, cfg.customNumeralColor) {
+                    onChange(cfg.copy(customNumeralColor = it))
+                }
+                AnalogColorSwatchRow("لون العقارب", WidgetConfigStore.CUSTOM_HAND_COLORS, cfg.customHandColor) {
+                    onChange(cfg.copy(customHandColor = it))
+                }
+                AnalogColorSwatchRow("لون خلفية المينا", WidgetConfigStore.CUSTOM_BG_COLORS, cfg.customBgColor) {
+                    onChange(cfg.copy(customBgColor = it))
+                }
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("علامات الدقائق بين الأرقام (٦٠ علامة)", fontSize = 13.sp)
+                    Switch(checked = cfg.showMinuteTicks, onCheckedChange = { onChange(cfg.copy(showMinuteTicks = it)) })
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("إظهار عقرب الثواني", fontSize = 13.sp)
+                    Switch(checked = cfg.showSecondHand, onCheckedChange = { onChange(cfg.copy(showSecondHand = it)) })
+                }
+            }
+
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("تصميم شفاف لخلفية الشاشة", fontSize = 13.sp)
+                    Text("يندمج مع خلفية الهاتف الرئيسية", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = cfg.transparentBg, onCheckedChange = { onChange(cfg.copy(transparentBg = it)) })
+            }
         }
 
         if (hasVerseToggle) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("إظهار الآية القرآنية", fontSize = 13.sp)
                 Switch(checked = cfg.showVerse, onCheckedChange = { onChange(cfg.copy(showVerse = it)) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnalogColorSwatchRow(
+    title: String,
+    options: List<Pair<Int, String>>,
+    selectedColor: Int,
+    onSelect: (Int) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            options.forEach { (col, label) ->
+                val sel = selectedColor == col
+                Surface(
+                    onClick = { onSelect(col) },
+                    shape = RoundedCornerShape(50),
+                    color = if (col == 0) MaterialTheme.colorScheme.surfaceVariant else Color(col),
+                    border = BorderStroke(
+                        if (sel) 2.5.dp else 1.dp,
+                        if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                    ),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        val isLightBg = col == 0 || Color(col).red + Color(col).green + Color(col).blue > 1.8f
+                        Text(
+                            label,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (col == 0) MaterialTheme.colorScheme.onSurfaceVariant
+                            else if (isLightBg) Color(0xFF1A2624)
+                            else Color.White
+                        )
+                    }
+                }
             }
         }
     }

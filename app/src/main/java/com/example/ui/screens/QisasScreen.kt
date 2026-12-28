@@ -12,8 +12,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -127,12 +129,37 @@ fun QisasScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     }
                 }
             } else {
+                var sahabaQuery by remember { mutableStateOf("") }
+                val sahabaFiltered = remember(sahabaQuery) {
+                    val q = sahabaQuery.trim()
+                    QisasDataProvider.byGroup(QissaGroup.SAHABA).filter {
+                        q.isEmpty() || it.title.contains(q) || it.tagline.contains(q)
+                    }
+                }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().testTag("qisas_sahaba_list"),
                     contentPadding = PaddingValues(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(QisasDataProvider.byGroup(QissaGroup.SAHABA), key = { it.id }) { q ->
+                    item {
+                        OutlinedTextField(
+                            value = sahabaQuery,
+                            onValueChange = { sahabaQuery = it },
+                            singleLine = true,
+                            placeholder = { Text("ابحث في قصص الصحابة...") },
+                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                            trailingIcon = {
+                                if (sahabaQuery.isNotEmpty()) {
+                                    IconButton(onClick = { sahabaQuery = "" }) {
+                                        Icon(Icons.Default.Close, contentDescription = "مسح")
+                                    }
+                                }
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    items(sahabaFiltered, key = { it.id }) { q ->
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable { sahabi = q }.testTag("qissa_card_${q.id}"),
                             shape = RoundedCornerShape(16.dp),
@@ -224,9 +251,15 @@ private fun QissaDetailScreen(qissa: Qissa, onBack: () -> Unit) {
             Text(qissa.title, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             Text(qissa.tagline, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
+            com.example.ui.components.ReadingSizeBar(label = "حجم الخط")
+            Spacer(Modifier.height(12.dp))
             qissa.body.forEach { para ->
-                Text(para, fontSize = 15.sp, lineHeight = 26.sp)
+                Text(
+                    para,
+                    fontSize = com.example.ui.components.rsp(15f),
+                    lineHeight = com.example.ui.components.rsp(26f)
+                )
                 Spacer(Modifier.height(12.dp))
             }
             Surface(

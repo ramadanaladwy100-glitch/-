@@ -14,6 +14,7 @@ import com.example.data.local.TarteeliDatabase
 import com.example.data.local.UserStatsEntity
 import com.example.data.model.*
 import com.example.data.mushaf.MushafPdfManager
+import com.example.data.notifications.AdhanEventLog
 import com.example.data.notifications.AdhanNotificationScheduler
 import com.example.data.notifications.NotificationPrefs
 import com.example.data.quran.QuranDataProvider
@@ -316,7 +317,7 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private fun fetchPrayerTimes(settings: PrayerSettings, silent: Boolean = false) {
+    private fun fetchPrayerTimes(settings: PrayerSettings, silent: Boolean = false, forceReplace: Boolean = false) {
         viewModelScope.launch {
             if (!silent) _isPrayerLoading.value = true
             try {
@@ -328,7 +329,8 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
                         getApplication(),
                         data,
                         settings.notificationsEnabled,
-                        NotificationPrefs.isAzkarRemindersEnabled(getApplication())
+                        NotificationPrefs.isAzkarRemindersEnabled(getApplication()),
+                        forceReplace = forceReplace
                     )
                 }
             } catch (e: Exception) {
@@ -342,14 +344,14 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     fun refreshPrayerTimes() {
         viewModelScope.launch {
             val settings = prayerRepo.getSettingsOnce()
-            fetchPrayerTimes(settings, silent = false)
+            fetchPrayerTimes(settings, silent = false, forceReplace = true)
         }
     }
 
     fun savePrayerSettings(settings: PrayerSettings) {
         viewModelScope.launch {
             prayerRepo.savePrayerSettings(settings)
-            fetchPrayerTimes(settings)
+            fetchPrayerTimes(settings, forceReplace = true)
         }
     }
 
@@ -367,7 +369,13 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
                 calculationMethodId = country.defaultMethodId
             )
             prayerRepo.savePrayerSettings(updated)
-            fetchPrayerTimes(updated)
+            AdhanEventLog.record(
+                getApplication(),
+                AdhanEventLog.STAGE_SYSTEM,
+                "",
+                "تغيير المدينة إلى ${city.nameArabic} — إعادة جدولة جميع الصلوات"
+            )
+            fetchPrayerTimes(updated, forceReplace = true)
         }
     }
 
@@ -376,7 +384,7 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
             val current = prayerRepo.getSettingsOnce()
             val updated = current.copy(calculationMethodId = methodId)
             prayerRepo.savePrayerSettings(updated)
-            fetchPrayerTimes(updated)
+            fetchPrayerTimes(updated, forceReplace = true)
         }
     }
 
@@ -385,7 +393,7 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
             val current = prayerRepo.getSettingsOnce()
             val updated = current.copy(juristicMethodId = schoolId)
             prayerRepo.savePrayerSettings(updated)
-            fetchPrayerTimes(updated)
+            fetchPrayerTimes(updated, forceReplace = true)
         }
     }
 
@@ -401,7 +409,7 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
                 else -> current
             }
             prayerRepo.savePrayerSettings(updated)
-            fetchPrayerTimes(updated)
+            fetchPrayerTimes(updated, forceReplace = true)
         }
     }
 
@@ -414,7 +422,8 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
                 getApplication(),
                 _prayerTimes.value,
                 enabled,
-                NotificationPrefs.isAzkarRemindersEnabled(getApplication())
+                NotificationPrefs.isAzkarRemindersEnabled(getApplication()),
+                forceReplace = true
             )
         }
     }
@@ -428,7 +437,8 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
                 getApplication(),
                 _prayerTimes.value,
                 settings.notificationsEnabled,
-                enabled
+                enabled,
+                forceReplace = true
             )
         }
     }
@@ -448,7 +458,13 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
                     countryArabic = names.second
                 )
                 prayerRepo.savePrayerSettings(updated)
-                fetchPrayerTimes(updated)
+                AdhanEventLog.record(
+                    getApplication(),
+                    AdhanEventLog.STAGE_SYSTEM,
+                    "",
+                    "تحديث الموقع إلى ${names.first} — إعادة جدولة جميع الصلوات"
+                )
+                fetchPrayerTimes(updated, forceReplace = true)
                 _prayerStatusMessage.value = "تم تحديد موقعك بنجاح (${names.first})"
             } else {
                 _prayerStatusMessage.value = "تعذر الحصول على إحداثيات الموقع الحالي، يرجى تفعيل الـ GPS والتأكد من إذن الموقع"

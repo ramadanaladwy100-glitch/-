@@ -30,6 +30,9 @@ class AdhanPlayerService : Service() {
     @Volatile private var boosted = false
     @Volatile private var prayerIndex: Int = -1
     @Volatile private var trial: Boolean = false
+    @Volatile private var currentKey: String = "adhan"
+    @Volatile private var activePlaybackKey: String? = null
+    @Volatile private var activeStartedAtMs: Long = 0L
     private var wakeLock: android.os.PowerManager.WakeLock? = null
     private val worker = Executors.newSingleThreadExecutor()
 
@@ -53,7 +56,32 @@ class AdhanPlayerService : Service() {
             stopPlayback()
             return START_NOT_STICKY
         }
+        val iqama = intent?.getBooleanExtra(EXTRA_IQAMA, false) == true
+        val newTrial = intent?.getBooleanExtra(EXTRA_TRIAL, false) == true
+        val newIdx = intent?.getIntExtra(EXTRA_PRAYER_INDEX, -1) ?: -1
+        val eventKey = when {
+            iqama -> "iqama"
+            newTrial -> AdhanNotificationScheduler.KEY_TEST
+            newIdx in 0..4 -> AlarmClock.adhanKey(newIdx)
+            else -> "adhan_0"
+        }
+
+        // منع تشغيل نفس الأذان مرتين خلال 15 ثانية إذا وصل طلب مكرر أثناء التشغيل
+        val now = System.currentTimeMillis()
+        if (!stopped && mediaPlayer != null && activePlaybackKey == eventKey && now - activeStartedAtMs < 15_000L) {
+            AdhanEventLog.record(this, AdhanEventLog.STAGE_DEDUP_SKIPPED, eventKey, "تم تجاهل طلب تشغيل مكرر لنفس الأذان")
+            return START_NOT_STICKY
+        }
+
+        // نأخذ WakeLock فورًا هنا قبل تحضير الصوت أو الإقلاع على الثريد الخلفي حتى لا ينام المعالج في Doze
+        acquireWakeLock()
+
         stopped = false
+        trial = newTrial
+        prayerIndex = newIdx
+        currentKey = eventKey
+        activePlaybackKey = eventKey
+        activeStartedAtMs = now
 
         val stopIntent = PendingIntent.getService(
             this, 0,
@@ -70,15 +98,9 @@ class AdhanPlayerService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val iqama = intent?.getBooleanExtra(EXTRA_IQAMA, false) == true
-        trial = intent?.getBooleanExtra(EXTRA_TRIAL, false) == true
-        prayerIndex = intent?.getIntExtra(EXTRA_PRAYER_INDEX, -1) ?: -1
-
-        // الإشعار على قناة الخدمة المضمونة، والصوت كله من المشغل مش من القناة،
-        // فالخدمة مش مربوطة بقناة الأذان (اللي ممكن تكون اتشالت أو المستخدم قفلها).
         val notification: Notification = NotificationCompat.Builder(this, fgsChannel())
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(if (iqama) "الإقامة" else "الأذان")
+            .setContentTitle(if (iqama) "الإقامة" else if (trial) "اختبار الأذان" else "الأذان")
             .setContentText(if (iqama) "حيّ على الصلاة، حيّ على الفلاح" else "حان الآن وقت الصلاة")
             .setContentIntent(contentPi)
             .addAction(0, "إيقاف الأذان", stopIntent)
@@ -99,13 +121,14 @@ class AdhanPlayerService : Service() {
             FsDiag.record(this, "service", "اشتغلت (${if (iqama) "إقامة" else "أذان"})")
             if (iqama) IqamaDiag.record(this, "fg", "ok")
         } catch (e: Exception) {
-            // الخدمة اتأخرت/اترفضت: لازم الصوت يطلع بأي طريقة، مش نسكت
             val msg = "${e.javaClass.simpleName}: ${(e.message ?: "").take(120)}"
             if (iqama) IqamaDiag.record(this, "fg", "فشل startForeground: $msg")
             FsDiag.record(this, "service", "فشلت: $msg")
             FsDiag.record(this, "service_err", msg)
+            AdhanEventLog.record(this, AdhanEventLog.STAGE_FAILED, eventKey, "فشل startForeground: $msg")
             broadcastFailed(msg)
             playFallbackSound(iqama)
+            releaseWakeLock()
             stopSelf()
             return START_NOT_STICKY
         }
@@ -115,6 +138,7 @@ class AdhanPlayerService : Service() {
             worker.execute { prepareAndPlay(iqama) }
         } catch (e: Exception) {
             if (iqama) IqamaDiag.record(this, "player", "فشل الطابور: ${e.javaClass.simpleName}")
+            AdhanEventLog.record(this, AdhanEventLog.STAGE_FAILED, eventKey, "فشل جدولة تشغيل الصوت: ${e.javaClass.simpleName}")
             stopPlayback()
         }
 
@@ -171,32 +195,42 @@ class AdhanPlayerService : Service() {
         try {
             if (stopped) return
             releasePlayer()
-            // صوت الأذان على ستريم الميديا بمستوى كامل (كان USAGE_ALARM فكان بيطلع واطي)
-            MediaFocus.acquire(this, AudioAttributes.CONTENT_TYPE_MUSIC)
+            val useAlarmStream = NotificationPrefs.useAlarmStream(this)
+            val usage = if (useAlarmStream) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_MEDIA
+            val am = getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+            val stream = if (useAlarmStream) android.media.AudioManager.STREAM_ALARM else android.media.AudioManager.STREAM_MUSIC
+            val streamVol = am?.getStreamVolume(stream) ?: 1
+            val streamMax = am?.getStreamMaxVolume(stream)?.coerceAtLeast(1) ?: 1
+            val streamPct = (streamVol * 100 / streamMax).coerceIn(0, 100)
+
+            MediaFocus.acquire(this, if (useAlarmStream) AudioAttributes.CONTENT_TYPE_SONIFICATION else AudioAttributes.CONTENT_TYPE_MUSIC)
             val mp = MediaPlayer()
             mp.setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .setUsage(usage)
+                    .setContentType(if (useAlarmStream) AudioAttributes.CONTENT_TYPE_SONIFICATION else AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
             )
             val volume = NotificationPrefs.adhanVolume(this)
             mp.setVolume(volume, volume)
+            val clipLabel: String
             if (iqama) {
                 val source = IqamaAudio.selected(this)
                 if (source == null) {
                     mp.release()
                     IqamaDiag.record(this, "clip", "مفيش تسجيل إقامة مختار")
+                    AdhanEventLog.record(this, AdhanEventLog.STAGE_FAILED, currentKey, "لا يوجد تسجيل إقامة مختار")
                     stopPlayback()
                     return
                 }
                 val file = source.file
                 if (file != null) mp.setDataSource(file.absolutePath)
                 else mp.setDataSource(this, requireNotNull(source.uri(this)))
+                clipLabel = source.label
                 IqamaDiag.record(this, "clip", source.label)
             } else {
                 val selectedVoice = NotificationPrefs.voiceFor(this, prayerIndex)
-                // بنسجّل المؤذن ورقم الصلاة، عشان نقدر نقارن التجربة بالأذان العادي بنفس القيم
+                clipLabel = NotificationPrefs.voiceTitle(this, selectedVoice)
                 FsDiag.record(this, "clip", "$selectedVoice idx=$prayerIndex trial=$trial")
                 val custom = NotificationPrefs.customVoice(this, selectedVoice)
                 if (custom != null) {
@@ -209,8 +243,17 @@ class AdhanPlayerService : Service() {
                 }
             }
             mp.isLooping = false
-            mp.setOnCompletionListener { stopPlayback() }
-            mp.setOnErrorListener { _, _, _ -> stopPlayback(); true }
+            mp.setOnCompletionListener {
+                FsDiag.record(this, "completed", "اكتمل التشغيل بنجاح ($clipLabel)")
+                AdhanEventLog.record(this, AdhanEventLog.STAGE_AUDIO_COMPLETED, currentKey, "انتهى تشغيل $clipLabel بنجاح")
+                stopPlayback()
+            }
+            mp.setOnErrorListener { _, what, extra ->
+                FsDiag.record(this, "player", "خطأ مشغل: what=$what extra=$extra")
+                AdhanEventLog.record(this, AdhanEventLog.STAGE_FAILED, currentKey, "خطأ في مشغل الصوت (what=$what, extra=$extra)")
+                stopPlayback()
+                true
+            }
             mp.setOnPreparedListener { p ->
                 if (stopped) {
                     try { p.release() } catch (_: Exception) {}
@@ -220,13 +263,22 @@ class AdhanPlayerService : Service() {
                         LoudPlayback.attach(this@AdhanPlayerService, p)
                         boosted = true
                         p.start()
+                        val streamName = if (useAlarmStream) "قناة المنبه" else "قناة الوسائط"
+                        val volWarn = if (streamPct == 0) " ⚠ صوت النظام مكتوم (0%)" else ""
                         if (iqama) IqamaDiag.record(this, "player", "playing")
-                        FsDiag.record(this, "player", if (iqama) "الإقامة بتشتغل" else "الأذان بيشتغل")
+                        FsDiag.record(this, "player", if (iqama) "الإقامة بتشتغل" else "الأذان بيشتغل ($streamName $streamPct%)$volWarn")
+                        AdhanEventLog.record(
+                            this,
+                            AdhanEventLog.STAGE_AUDIO_STARTED,
+                            currentKey,
+                            "بدأ $clipLabel • $streamName ($streamPct%) • التطبيق ${(volume * 100).toInt()}%$volWarn"
+                        )
                         broadcastPlaying()
                         SilentDuringPrayer.engage(this)
                     } catch (e: Exception) {
                         if (iqama) IqamaDiag.record(this, "player", "فشل التشغيل: ${e.javaClass.simpleName} ${e.message}")
                         FsDiag.record(this, "player", "فشل التشغيل: ${e.javaClass.simpleName}")
+                        AdhanEventLog.record(this, AdhanEventLog.STAGE_FAILED, currentKey, "فشل بدء الصوت: ${e.javaClass.simpleName}")
                         broadcastFailed(e.javaClass.simpleName)
                         stopPlayback()
                     }
@@ -237,6 +289,7 @@ class AdhanPlayerService : Service() {
         } catch (e: Exception) {
             if (iqama) IqamaDiag.record(this, "player", "فشل التشغيل: ${e.javaClass.simpleName} ${e.message}")
             FsDiag.record(this, "player", "فشل تحضير الصوت: ${e.javaClass.simpleName}")
+            AdhanEventLog.record(this, AdhanEventLog.STAGE_FAILED, currentKey, "فشل تحضير الصوت: ${e.javaClass.simpleName}")
             broadcastFailed(e.javaClass.simpleName)
             stopPlayback()
         }
@@ -275,7 +328,7 @@ class AdhanPlayerService : Service() {
     /** إيقاف فوري: مفيش أي استنى على المين ثريد */
     private fun stopPlayback() {
         stopped = true
-        releaseWakeLock()
+        activePlaybackKey = null
         releaseBoost()
         SilentDuringPrayer.release(this)
         MediaFocus.abandon(this)
@@ -297,6 +350,8 @@ class AdhanPlayerService : Service() {
                         if (mp.isPlaying) mp.stop()
                         mp.release()
                     } catch (_: Exception) {
+                    } finally {
+                        releaseWakeLock()
                     }
                 }
             } catch (_: Exception) {
@@ -305,9 +360,13 @@ class AdhanPlayerService : Service() {
                         if (mp.isPlaying) mp.stop()
                         mp.release()
                     } catch (_: Exception) {
+                    } finally {
+                        releaseWakeLock()
                     }
                 }.start()
             }
+        } else {
+            releaseWakeLock()
         }
         try {
             stopSelf()

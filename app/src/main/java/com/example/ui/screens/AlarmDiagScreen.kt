@@ -92,10 +92,16 @@ fun AlarmDiagScreen(onBack: () -> Unit) {
             kaRunning -> "شغالة من ${stamp(kaStart)}"
             else -> "متوقفة ⚠" + if (kaKill > 0) " (آخر مرة وقفت ${stamp(kaKill)})" else ""
         })
-        sb.appendLine("• إذن المنبهات الدقيقة: " +
-            if (com.example.data.notifications.SystemAlarm.exactAllowed(context)) "مسموح" else "مقفول ⚠")
-        sb.appendLine("• إذن الإشعارات: " +
-            if (androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) "مسموح" else "مقفول ⚠")
+        val r = com.example.data.notifications.OemPowerHelper.inspect(context)
+        sb.appendLine("• الشركة المصنعة: ${r.oemLabel}")
+        sb.appendLine("• قناة الصوت: " + if (r.useAlarmStream) "قناة المنبه (STREAM_ALARM ${r.alarmVolumePct}%)" else "قناة الوسائط (STREAM_MUSIC ${r.mediaVolumePct}%)")
+        sb.appendLine("• إذن المنبهات الدقيقة: " + if (r.exactAlarmAllowed) "مسموح ✔" else "مقفول ⚠")
+        sb.appendLine("• إذن الإشعارات: " + if (r.notificationsEnabled) "مسموح ✔" else "مقفول ⚠")
+        sb.appendLine("• إذن الشاشة الكاملة: " + if (r.fullScreenAllowed) "مسموح ✔" else "مقفول ⚠")
+        r.volumeWarning?.let { sb.appendLine("• تحذير الصوت: $it") }
+        sb.appendLine()
+        sb.appendLine("--- سجل دورة حياة الأذان (آخر الأحداث) ---")
+        sb.appendLine(com.example.data.notifications.AdhanEventLog.report(context, 15))
         sb.appendLine()
         sb.appendLine("--- مسار الأذان (آخر محاولة) ---")
         sb.appendLine(FsDiag.summary(context))
@@ -145,6 +151,7 @@ fun AlarmDiagScreen(onBack: () -> Unit) {
                     onClick = {
                         AlarmClock.clearLog(context)
                         FsDiag.clear(context)
+                        com.example.data.notifications.AdhanEventLog.clear(context)
                         report = build()
                     },
                     modifier = Modifier.testTag("alarm_diag_clear")

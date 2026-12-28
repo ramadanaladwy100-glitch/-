@@ -14,15 +14,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -61,16 +60,23 @@ fun IslamicLibraryScreen(onBack: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<LibCategory?>(null) }
     var favOnly by remember { mutableStateOf(false) }
+    var offlineOnly by remember { mutableStateOf(false) }
     var favorites by remember { mutableStateOf(LibPrefs.favorites(ctx)) }
+    var downloadedTick by remember { mutableIntStateOf(0) }
+    var downloadingSlug by remember { mutableStateOf<String?>(null) }
     var open by remember { mutableStateOf<IslamicBook?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    val shown = books.filter { b ->
-        (category == null || b.category == category) &&
-            (!favOnly || favorites.contains(b.slug)) &&
-            (query.isBlank() || b.name.contains(query.trim(), true) || b.author.contains(query.trim(), true))
+    val shown = remember(books, query, category, favOnly, offlineOnly, favorites, downloadedTick) {
+        books.filter { b ->
+            val isLocal = b.bundled || LibPrefs.downloaded(ctx, b)
+            (category == null || b.category == category) &&
+                (!favOnly || favorites.contains(b.slug)) &&
+                (!offlineOnly || isLocal) &&
+                (query.isBlank() || b.name.contains(query.trim(), true) || b.author.contains(query.trim(), true))
+        }
     }
 
     val current = open
@@ -83,7 +89,7 @@ fun IslamicLibraryScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = { Text("المكتبة الإسلامية", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "رجوع") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "رجوع") }
                 }
             )
         }
@@ -91,7 +97,7 @@ fun IslamicLibraryScreen(onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(inner).testTag("islamic_library")) {
             SectionHeaderBanner(
                 title = "المكتبة الإسلامية",
-                subtitle = "كتب بقراءة جوه التطبيق، بمصدرها وترخيصها — أوفلاين",
+                subtitle = "كتب مصنفة بمصدرها وترخيصها — مع علامة واضحة لما يعمل بدون إنترنت",
                 image = R.drawable.header_library,
                 testTag = "lib_header"
             )
@@ -113,41 +119,78 @@ fun IslamicLibraryScreen(onBack: () -> Unit) {
                 LibChip("الكل", category == null) { category = null }
                 LibCategory.entries.forEach { c -> LibChip(c.title, category == c) { category = c } }
                 LibChip(
+                    if (offlineOnly) "بدون إنترنت ✓" else "بدون إنترنت",
+                    offlineOnly
+                ) { offlineOnly = !offlineOnly }
+                LibChip(
                     if (favOnly) "المفضلة ✓" else "المفضلة",
                     favOnly
                 ) { favOnly = !favOnly }
             }
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                contentPadding = PaddingValues(12.dp, 4.dp, 12.dp, 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.weight(1f).testTag("lib_grid")
-            ) {
-                items(shown, key = { it.slug }) { b ->
-                    BookCard(
-                        book = b,
-                        favorite = favorites.contains(b.slug),
-                        downloaded = LibPrefs.downloaded(ctx, b),
-                        lastPage = LibPrefs.lastPage(ctx, b.slug),
-                        onOpen = {
-                            if (!b.available) {
-                                message = "«${b.name}» غير متاح: حقوقه محفوظة ومفيش نسخة نصية مسموح بإعادة نشرها."
-                                scope.launch { snack.showSnackbar(message!!) }
-                            } else open = b
-                        },
-                        onFavorite = {
-                            LibPrefs.toggleFavorite(ctx, b.slug)
-                            favorites = LibPrefs.favorites(ctx)
-                        },
-                        onDownload = {
-                            scope.launch {
-                                val ok = downloadBook(ctx, b)
-                                message = if (ok) "اتحمّل «${b.name}»" else "فشل تحميل «${b.name}» — اتأكد من الإنترنت"
-                                snack.showSnackbar(message!!)
+            if (shown.isEmpty()) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(
+                            imageVector = if (offlineOnly) Icons.Default.CloudOff else Icons.Default.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(36.dp)
+                        )
+                        Text(
+                            text = when (category) {
+                                LibCategory.FIQH -> "كتب الفقه الكاملة غير مضمنة في هذا الدليل بعد. يمكنك تصفح قسم «الفقه الميسر (عمدة الفقه)» وقسم «زاد المسلم» لأحكام الطهارة والصلاة والجنائز بدون إنترنت."
+                                LibCategory.AQIDAH -> "لا توجد كتب مصنفة تحت العقيدة في الحزمة الحالية بعد. يمكنك البحث عن كتب التزكية والتفسير والحديث المتاحة بدون إنترنت."
+                                else -> "لا توجد كتب مطابقة للبحث أو التصفية الحالية."
+                            },
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 13.sp,
+                            lineHeight = 20.sp
+                        )
+                    }
+                }
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    contentPadding = PaddingValues(12.dp, 4.dp, 12.dp, 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f).testTag("lib_grid")
+                ) {
+                    items(shown, key = { "${it.slug}_$downloadedTick" }) { b ->
+                        val isDownloaded = LibPrefs.downloaded(ctx, b)
+                        BookCard(
+                            book = b,
+                            favorite = favorites.contains(b.slug),
+                            downloaded = isDownloaded,
+                            isDownloading = downloadingSlug == b.slug,
+                            lastPage = LibPrefs.lastPage(ctx, b.slug),
+                            onOpen = {
+                                if (!b.available) {
+                                    message = "«${b.name}» غير متاح: حقوقه محفوظة ولا توجد نسخة نصية مسموح بإعادة نشرها."
+                                    scope.launch { snack.showSnackbar(message!!) }
+                                } else open = b
+                            },
+                            onFavorite = {
+                                LibPrefs.toggleFavorite(ctx, b.slug)
+                                favorites = LibPrefs.favorites(ctx)
+                            },
+                            onDownload = {
+                                if (downloadingSlug != null) return@BookCard
+                                downloadingSlug = b.slug
+                                scope.launch {
+                                    val ok = downloadBook(ctx, b)
+                                    downloadingSlug = null
+                                    if (ok) downloadedTick++
+                                    message = if (ok) "تم تحميل «${b.name}» للعمل بدون إنترنت" else "فشل تحميل «${b.name}» — تأكد من الاتصال بالإنترنت"
+                                    snack.showSnackbar(message!!)
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -174,11 +217,13 @@ private fun BookCard(
     book: IslamicBook,
     favorite: Boolean,
     downloaded: Boolean,
+    isDownloading: Boolean,
     lastPage: Int,
     onOpen: () -> Unit,
     onFavorite: () -> Unit,
     onDownload: () -> Unit
 ) {
+    val isOfflineReady = book.bundled || downloaded
     Card(
         modifier = Modifier.fillMaxWidth().clickable { onOpen() }.testTag("lib_book_${book.slug}"),
         shape = RoundedCornerShape(16.dp)
@@ -204,19 +249,47 @@ private fun BookCard(
                     ) {
                         Text("غير متاح", color = Color(0xFFFFD9A0), fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                     }
+                } else {
+                    Surface(
+                        color = if (isOfflineReady) Color(0xD90E5A3D) else Color(0xD93E2D0F),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isOfflineReady) Icons.Default.OfflinePin else Icons.Default.Wifi,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Text(
+                                text = when {
+                                    book.bundled -> "مدمج أوفلاين"
+                                    downloaded -> "محمّل أوفلاين"
+                                    else -> "يحتاج إنترنت"
+                                },
+                                color = Color.White,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
             Column(Modifier.padding(10.dp)) {
                 Text(book.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, lineHeight = 18.sp)
                 Text(book.author, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(book.category.title, fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.weight(1f))
-                    IconButton(onClick = onFavorite, modifier = Modifier.size(28.dp).testTag("lib_fav_${book.slug}")) {
+                    Text(book.category.title, fontSize = 10.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onFavorite, modifier = Modifier.size(48.dp).testTag("lib_fav_${book.slug}")) {
                         Icon(
                             if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            "مفضلة", tint = Color(0xFFE0574F), modifier = Modifier.size(18.dp)
+                            "إضافة للمفضلة", tint = Color(0xFFE0574F), modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -224,16 +297,27 @@ private fun BookCard(
                     !book.available -> Unit
                     book.needsDownload && !downloaded -> Button(
                         onClick = onDownload,
-                        modifier = Modifier.fillMaxWidth().height(34.dp).testTag("lib_dl_${book.slug}"),
-                        contentPadding = PaddingValues(0.dp)
+                        enabled = !isDownloading,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("lib_dl_${book.slug}"),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                     ) {
-                        Icon(Icons.Default.Download, null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("تحميل (${(book.gzBytes / 1024 / 1024).coerceAtLeast(1)} م.ب)", fontSize = 12.sp)
+                        if (isDownloading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("جارٍ التحميل...", fontSize = 11.sp)
+                        } else {
+                            Icon(Icons.Default.Download, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("تحميل (${(book.gzBytes / 1024 / 1024).coerceAtLeast(1)} م.ب)", fontSize = 11.sp)
+                        }
                     }
                     else -> Text(
-                        if (lastPage > 0) "كمّل من صفحة ${lastPage + 1}" else "اقرأ",
-                        fontSize = 11.sp,
+                        if (lastPage > 0) "استكمال من صفحة ${lastPage + 1}" else "اقرأ الآن",
+                        fontSize = 11.5.sp,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
                     )

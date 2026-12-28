@@ -48,19 +48,9 @@ object AdhanNotificationScheduler {
         nm.deleteNotificationChannel("adhan_alerts")
         nm.deleteNotificationChannel("azkar_reminders")
 
-        // القنوات لا تتغير بعد إنشائها؛ أعد إنشاء قنوات الأذان مرة واحدة لكل نسخة
-        // حتى تصحّح أي قناة قديمة أُنشئت بصوت مكسور أو صامت
-        val sp = context.getSharedPreferences("tarteeli_notifications", Context.MODE_PRIVATE)
-        val vc = try {
-            val info = context.packageManager.getPackageInfo(context.packageName, 0)
-            androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info).toInt()
-        } catch (_: Exception) { 0 }
-        if (sp.getInt("channels_refreshed_vc", 0) < vc) {
-            nm.deleteNotificationChannel(CHANNEL_ADHAN)
-            NotificationPrefs.availableVoices(context).forEach { (id, _) -> nm.deleteNotificationChannel("adhan_${id}_v2") }
-            nm.deleteNotificationChannel(CHANNEL_ADHAN_CUSTOM)
-            sp.edit().putInt("channels_refreshed_vc", vc).apply()
-        }
+        // لا نحذف قنوات الأذان عند كل تحديث حتى لا تضيع تخصيصات المستخدم (الصوت والأهمية)؛
+        // ننشئ فقط القنوات غير الموجودة، ويمكن تغيير الصوت بإنشاء قناة جديدة عند الحاجة.
+        // القنوات القديمة "adhan_alerts" و"azkar_reminders" حُذفت أعلاه.
 
         if (nm.getNotificationChannel(CHANNEL_ADHAN) == null) {
             val adhanSound = NotificationPrefs.soundUri(context, "egypt")
@@ -167,7 +157,9 @@ object AdhanNotificationScheduler {
         clock: String = "",
         prayer: String = "",
         testIqama: Boolean = false,
-        piRequestCode: Int = -1
+        piRequestCode: Int = -1,
+        trial: Boolean = false,
+        prayerIndex: Int = -1
     ): PendingIntent {
         val intent = Intent(context, AdhanReceiver::class.java).apply {
             action = ACTION_ALARM
@@ -178,6 +170,8 @@ object AdhanNotificationScheduler {
             putExtra(EXTRA_CLOCK, clock)
             putExtra(EXTRA_PRAYER, prayer)
             putExtra("iqama_test", testIqama)
+            if (trial) putExtra(EXTRA_TRIAL, true)
+            if (prayerIndex in 0..4) putExtra(EXTRA_PRAYER_INDEX, prayerIndex)
         }
         val requestCode = when {
             testIqama -> 299
@@ -219,15 +213,41 @@ object AdhanNotificationScheduler {
     /** مهلة منبه الأمان: لو المنبه الأول ضاع، التاني يشغّل نفس النية. */
     private const val SAFETY_DELAY_MS = 90_000L
 
-    private fun scheduleExact(context: Context, triggerAt: Long, pi: PendingIntent, req: Int = 199, safety: PendingIntent? = null) {
+    const val REQ_TEST = 199
+    const val KEY_TEST = "adhan_test"
+    private const val TEST_PREFS = "tarteeli_adhan_test_state"
+    private const val K_TEST_TRIGGER_AT = "trigger_at"
+    private const val K_TEST_DELAY_SEC = "delay_sec"
+    private const val K_TEST_MODE = "mode"
+    private const val K_TEST_ERROR = "error"
+    private const val K_TEST_VOICE = "voice"
+    private const val K_TEST_STATUS = "status"
+
+    data class TestScheduleResult(
+        val ok: Boolean,
+        val triggerAtMs: Long,
+        val mode: String,
+        val warningOrError: String? = null
+    )
+
+    data class ActiveTestInfo(
+        val triggerAtMs: Long,
+        val delaySeconds: Int,
+        val mode: String,
+        val voiceTitle: String,
+        val warningOrError: String?,
+        val remainingMs: Long
+    )
+
+    private fun scheduleExact(context: Context, triggerAt: Long, pi: PendingIntent, req: Int = REQ_TEST, safety: PendingIntent? = null): SystemAlarm.ArmResult {
         val real = req in 100..116
-        val key = if (req == 199) "adhan_test" else AlarmClock.prayerKey(req)
-        val ok = SystemAlarm.arm(context, key, triggerAt, pi, showIntent(context), tracked = req != 199)
-        // منبه أمان: نفس المفتاح ونفس الإضافات، ورقم طلب مختلف، وغير مسجّل في السجل.
-        // المستقبل بيرفضه لو المنبه الأول اشتغل (acceptFire بيتأكد إنه ما اشتغلش قبل كده).
-        if (ok && real && safety != null) {
-            SystemAlarm.arm(context, key, triggerAt + SAFETY_DELAY_MS, safety, showIntent(context), tracked = false)
+        val key = if (req == REQ_TEST) KEY_TEST else AlarmClock.prayerKey(req)
+        val result = SystemAlarm.armDetailed(context, key, triggerAt, pi, showIntent(context), tracked = true, logEvent = true)
+        // منبه أمان للصلوات الحقيقية فقط: يشتغل لو المنبه الأساسي ضاع، والمستقبل يلغيه فور نجاح الأساسي.
+        if (result.ok && real && safety != null) {
+            SystemAlarm.armDetailed(context, key, triggerAt + SAFETY_DELAY_MS, safety, showIntent(context), tracked = false, logEvent = false)
         }
+        return result
     }
 
     private val prayerNames = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
@@ -287,28 +307,100 @@ object AdhanNotificationScheduler {
             tracked = false)
     }
 
-    /** تجربة الأذان بعد [secondsFromNow] ثانية بنفس مسار المنبه الحقيقي، عشان تقدر تقفل الشاشة قبلها. */
-    fun testAdhanDelayed(context: Context, secondsFromNow: Int = 20) {
+    /**
+     * جدولة اختبار أذان حقيقي عبر AlarmManager + AdhanReceiver + AdhanPlayerService
+     * بنفس المسار المستخدم للصلوات الفعلية تمامًا، وبمفتاح مستقل (adhan_test / req 199)
+     * حتى لا يتعارض مع جدول الصلوات الحقيقي.
+     */
+    fun scheduleAdhanTest(context: Context, delayMinutes: Int): TestScheduleResult =
+        scheduleAdhanTestSeconds(context, (delayMinutes.coerceIn(1, 60)) * 60)
+
+    fun scheduleAdhanTestSeconds(context: Context, secondsFromNow: Int): TestScheduleResult {
         ensureChannels(context)
-        FsDiag.clear(context)
-        // التجربة لازم تشتغل في معادها بالظبط مهما كانت حالة إذن المنبهات الدقيقة.
-        // الاعتماد على AlarmManager هنا كان بيخليها تتأخر دقايق لما الإذن مقفول فتبان مش شغالة،
-        // فبقينا نستنى المدة جوه خدمة في المقدمة ونشغّل نفس مسار الأذان الحقيقي.
-        // جدولة الأذان العادي في معاده زي ما هي، ما اتلمستش.
-        if (TestAdhanDelayService.start(context, secondsFromNow)) {
-            FsDiag.record(context, "test_delay", "إذن المنبهات الدقيقة مقفول — التجربة هتشتغل من الخدمة")
-            return
-        }
-        scheduleExact(
-            context,
-            System.currentTimeMillis() + secondsFromNow * 1000L,
-            alarmPendingIntent(
-                context, 199, "adhan", trialPrayerName(),
-                "حيّ على الصلاة، حيّ على الفلاح",
-                clock = testClockText(System.currentTimeMillis() + secondsFromNow * 1000L),
-                prayer = trialPrayerName()
-            )
+        val safeSeconds = secondsFromNow.coerceIn(10, 3600)
+        val triggerAt = System.currentTimeMillis() + safeSeconds * 1000L
+        val idx = trialPrayerIndex()
+        val voiceTitle = NotificationPrefs.voiceTitleFor(context, idx)
+        val pi = alarmPendingIntent(
+            context = context,
+            reqCode = REQ_TEST,
+            kind = "adhan",
+            title = "اختبار الأذان — ${prayerNames[idx]}",
+            body = "اختبار حقيقي عبر AlarmManager • المؤذن: $voiceTitle",
+            clock = testClockText(triggerAt),
+            prayer = prayerNames[idx],
+            trial = true,
+            prayerIndex = idx
         )
+        val readiness = OemPowerHelper.inspect(context)
+        val result = scheduleExact(context, triggerAt, pi, req = REQ_TEST, safety = null)
+        val warnings = buildList {
+            result.error?.let { add(it) }
+            if (!readiness.notificationsEnabled) add("إشعارات التطبيق مقفولة — لن يظهر إشعار الاختبار.")
+            if (!readiness.batteryExempt) add("تحسين البطارية مفعّل — قد يتأخر الاختبار أو يُمنع عند قفل الشاشة.")
+            readiness.volumeWarning?.let { add(it) }
+        }
+        val warningText = warnings.joinToString(" • ").ifBlank { null }
+        context.getSharedPreferences(TEST_PREFS, Context.MODE_PRIVATE).edit()
+            .putLong(K_TEST_TRIGGER_AT, if (result.ok) triggerAt else 0L)
+            .putInt(K_TEST_DELAY_SEC, safeSeconds)
+            .putString(K_TEST_MODE, result.mode)
+            .putString(K_TEST_ERROR, warningText)
+            .putString(K_TEST_VOICE, voiceTitle)
+            .putString(K_TEST_STATUS, if (result.ok) "scheduled" else "failed")
+            .apply()
+        return TestScheduleResult(result.ok, triggerAt, result.mode, warningText)
+    }
+
+    fun cancelAdhanTest(context: Context) {
+        val identity = Intent(context, AdhanReceiver::class.java).setAction(ACTION_ALARM)
+        val pending = PendingIntent.getBroadcast(
+            context,
+            REQ_TEST,
+            identity,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        SystemAlarm.cancel(context, KEY_TEST, pending, logEvent = true)
+        context.getSharedPreferences(TEST_PREFS, Context.MODE_PRIVATE).edit()
+            .remove(K_TEST_TRIGGER_AT)
+            .remove(K_TEST_DELAY_SEC)
+            .remove(K_TEST_MODE)
+            .remove(K_TEST_ERROR)
+            .putString(K_TEST_STATUS, "cancelled")
+            .apply()
+    }
+
+    fun markAdhanTestFired(context: Context) {
+        context.getSharedPreferences(TEST_PREFS, Context.MODE_PRIVATE).edit()
+            .putLong(K_TEST_TRIGGER_AT, 0L)
+            .putString(K_TEST_STATUS, "fired")
+            .apply()
+    }
+
+    fun getActiveAdhanTest(context: Context, now: Long = System.currentTimeMillis()): ActiveTestInfo? {
+        val sp = context.getSharedPreferences(TEST_PREFS, Context.MODE_PRIVATE)
+        val triggerAt = sp.getLong(K_TEST_TRIGGER_AT, 0L)
+        if (triggerAt <= 0L) return null
+        val remaining = (triggerAt - now).coerceAtLeast(0L)
+        val status = sp.getString(K_TEST_STATUS, null)
+        if (status != "scheduled") return null
+        return ActiveTestInfo(
+            triggerAtMs = triggerAt,
+            delaySeconds = sp.getInt(K_TEST_DELAY_SEC, 60),
+            mode = sp.getString(K_TEST_MODE, "unknown") ?: "unknown",
+            voiceTitle = sp.getString(K_TEST_VOICE, "") ?: "",
+            warningOrError = sp.getString(K_TEST_ERROR, null),
+            remainingMs = remaining
+        )
+    }
+
+    fun lastTestError(context: Context): String? =
+        context.getSharedPreferences(TEST_PREFS, Context.MODE_PRIVATE).getString(K_TEST_ERROR, null)
+
+    /** تجربة الأذان بعد [secondsFromNow] ثانية عبر AlarmManager الحقيقي (بدون خدمة انتظار مؤقتة). */
+    fun testAdhanDelayed(context: Context, secondsFromNow: Int = 20): TestScheduleResult {
+        FsDiag.clear(context)
+        return scheduleAdhanTestSeconds(context, secondsFromNow)
     }
 
     /**
@@ -346,34 +438,33 @@ object AdhanNotificationScheduler {
             clock = testClockText(at),
             prayer = prayerNames[idx]
         )
-        scheduleExact(context, at, pi)
+        scheduleExact(context, at, pi, req = 100 + idx)
         return pi
     }
 
-    fun scheduleTestAlarm(context: Context, secondsFromNow: Int = 15) {
-        ensureChannels(context)
-        val triggerAt = System.currentTimeMillis() + secondsFromNow * 1000L
-        scheduleExact(
+    fun scheduleTestAlarm(context: Context, secondsFromNow: Int = 15): TestScheduleResult =
+        scheduleAdhanTestSeconds(context, secondsFromNow)
+
+    /** إلغاء منبه الأمان فقط بعد نجاح المنبه الأساسي لمنع التكرار والاستيقاظ الزائد. */
+    fun cancelSafety(context: Context, req: Int) {
+        if (req !in 100..116) return
+        val identity = Intent(context, AdhanReceiver::class.java).setAction(ACTION_ALARM)
+        val safety = PendingIntent.getBroadcast(
             context,
-            triggerAt,
-            alarmPendingIntent(
-                context, 199, "adhan", trialPrayerName(),
-                "حيّ على الصلاة، حيّ على الفلاح",
-                clock = testClockText(triggerAt),
-                prayer = trialPrayerName()
-            )
+            req + 1000,
+            identity,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
         )
+        if (safety != null) {
+            runCatching { context.getSystemService(AlarmManager::class.java).cancel(safety) }
+        }
     }
 
     private fun cancel(context: Context, req: Int) {
         val identity = Intent(context, AdhanReceiver::class.java).setAction(ACTION_ALARM)
         val pending = PendingIntent.getBroadcast(context, req, identity, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
         SystemAlarm.cancel(context, AlarmClock.prayerKey(req), pending)
-        // منبه الأمان بتاع نفس الموعد لازم يتشال معاه
-        val safety = PendingIntent.getBroadcast(context, req + 1000, identity, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
-        if (safety != null) {
-            runCatching { context.getSystemService(AlarmManager::class.java).cancel(safety) }
-        }
+        cancelSafety(context, req)
     }
 
     fun cancelAll(context: Context) {
@@ -402,16 +493,15 @@ object AdhanNotificationScheduler {
         title: String,
         body: String,
         clock: String = "",
-        prayer: String = ""
+        prayer: String = "",
+        forceReplace: Boolean = false
     ) {
-        // السبب الجذري للتنبيهات اللي بتضيع: حارس المنبهات بيعيد الجدولة كل ١٥ دقيقة،
-        // ولما بيلاقي وقت الصلاة عدّى بيعيد حجزها لبكرة — وده بيستبدل منبه لسه في المهلة
-        // وما اشتغلش بعد (النظام بيأخره دقايق في Doze)، فيضيع خالص ويتسجل «فايت».
-        // فلو الموعد الحالي لسه جوه مهلته وما اشتغلش، بنسيبه زي ما هو ومش بنستبدله.
+        // لو حارس المنبهات الدوري بيعيد الجدولة ووجد صلاة لسه داخل مهلتها وما اشتغلتش، نسيبها.
+        // أما عند تغيير المدينة أو المواقيت أو التوقيت (forceReplace = true)، نستبدل المنبه فورًا.
         val key = AlarmClock.prayerKey(req)
         val existing = AlarmClock.get(context, key)
         val now = System.currentTimeMillis()
-        if (existing != null && existing <= now &&
+        if (!forceReplace && existing != null && existing <= now &&
             now < existing + AlarmClock.graceFor(key) &&
             !AlarmClock.alreadyFired(context, key)
         ) return
@@ -421,7 +511,13 @@ object AdhanNotificationScheduler {
         scheduleExact(context, at, main, req, safety)
     }
 
-    fun scheduleAll(context: Context, times: PrayerTimesData, adhanEnabled: Boolean, azkarEnabled: Boolean) {
+    fun scheduleAll(
+        context: Context,
+        times: PrayerTimesData,
+        adhanEnabled: Boolean,
+        azkarEnabled: Boolean,
+        forceReplace: Boolean = false
+    ) {
         ensureChannels(context)
         val armed = mutableSetOf<Int>()
 
@@ -436,7 +532,8 @@ object AdhanNotificationScheduler {
                     "حان الآن وقت صلاة ${p.nameArabic}",
                     "حيّ على الصلاة، حيّ على الفلاح",
                     clock = clockOf(p.hour24, p.minute),
-                    prayer = p.nameArabic
+                    prayer = p.nameArabic,
+                    forceReplace = forceReplace
                 )
             }
         }
@@ -450,7 +547,8 @@ object AdhanNotificationScheduler {
                 armWithSafety(
                     context, nextOccurrence(p.hour24, p.minute, -preMin), REQ_PRE_BASE + idx, "pre",
                     "صلاة ${p.nameArabic} بعد قليل",
-                    "باقي $preMin دقيقة على أذان ${p.nameArabic}. استعد للصلاة."
+                    "باقي $preMin دقيقة على أذان ${p.nameArabic}. استعد للصلاة.",
+                    forceReplace = forceReplace
                 )
             }
         }
@@ -463,7 +561,8 @@ object AdhanNotificationScheduler {
                 armed += REQ_IQAMA_BASE + idx
                 armWithSafety(
                     context, nextOccurrence(p.hour24, p.minute, NotificationPrefs.iqamaDelay(context)), REQ_IQAMA_BASE + idx, "iqama",
-                    "إقامة صلاة ${p.nameArabic}", "حيّ على الصلاة، حيّ على الفلاح"
+                    "إقامة صلاة ${p.nameArabic}", "حيّ على الصلاة، حيّ على الفلاح",
+                    forceReplace = forceReplace
                 )
             }
         }
@@ -473,11 +572,13 @@ object AdhanNotificationScheduler {
             // أذكار الصباح بعد الفجر بقليل، وأذكار المساء بعد العصر بقليل
             armWithSafety(
                 context, nextOccurrence(times.fajr.hour24, times.fajr.minute, 25), 105, "azkar",
-                "أذكار الصباح", MORNING_TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % MORNING_TEXTS.size]
+                "أذكار الصباح", MORNING_TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % MORNING_TEXTS.size],
+                forceReplace = forceReplace
             )
             armWithSafety(
                 context, nextOccurrence(times.asr.hour24, times.asr.minute, 25), 106, "azkar",
-                "أذكار المساء", EVENING_TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % EVENING_TEXTS.size]
+                "أذكار المساء", EVENING_TEXTS[java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % EVENING_TEXTS.size],
+                forceReplace = forceReplace
             )
         }
         // Replace active alarms in place; cancel only reminders that were disabled.

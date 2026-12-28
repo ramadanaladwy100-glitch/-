@@ -105,6 +105,12 @@ fun AlarmAccessCard(modifier: Modifier = Modifier) {
                 Text("٤. الإعدادات ← البطارية ← Power Marathon (أو Ultra Power Saving) ← استثني ترتيلي.")
                 Text("٥. لو فيه App Freezer أو Phone Master: شيل ترتيلي من قايمة التجميد.")
                 OutlinedButton(
+                    onClick = {
+                        settingsError = !com.example.data.notifications.OemPowerHelper.openAutoStartSettings(c)
+                    },
+                    modifier = Modifier.testTag("alarm_card_oem_autostart")
+                ) { Text("فتح إعدادات التشغيل التلقائي") }
+                OutlinedButton(
                     onClick = { settingsError = !launch(details) },
                     modifier = Modifier.testTag("alarm_card_oem_settings")
                 ) { Text("افتح إعدادات تطبيق ترتيلي") }

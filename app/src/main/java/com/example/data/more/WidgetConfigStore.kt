@@ -24,7 +24,15 @@ data class WidgetConfig(
     val use24Hour: Boolean = false,
     val showDate: Boolean = true,
     val showVerse: Boolean = true,
-    val designVariant: Int = 0
+    val designVariant: Int = 0,
+    val arabicNumerals: Boolean = true,
+    val showMinuteTicks: Boolean = true,
+    val showSecondHand: Boolean = true,
+    val analogDialStyle: String = WidgetConfigStore.DIAL_ROYAL,
+    val customNumeralColor: Int = 0,
+    val customHandColor: Int = 0,
+    val customBgColor: Int = 0,
+    val transparentBg: Boolean = false
 )
 
 data class WidgetColorSpec(
@@ -93,6 +101,49 @@ object WidgetConfigStore {
 
     // Design variants
     val DESIGN_TITLES = listOf("ملكي مذهّب", "عصري هادئ", "معماري إسلامي")
+
+    // Analog clock dial styles
+    const val DIAL_ROYAL = "royal"
+    const val DIAL_IVORY = "ivory"
+    const val DIAL_SAPPHIRE = "sapphire"
+    const val DIAL_GOLD_NOIR = "gold_noir"
+    const val DIAL_TRANSPARENT = "transparent"
+
+    val ANALOG_DIAL_STYLES = listOf(
+        DIAL_ROYAL to "ملكي زمردي",
+        DIAL_IVORY to "عاجي كلاسيكي",
+        DIAL_SAPPHIRE to "ياقوت ليلي",
+        DIAL_GOLD_NOIR to "أسود مذهّب",
+        DIAL_TRANSPARENT to "شفاف للخلفية"
+    )
+
+    /** لوحة ألوان سريعة لتخصيص أرقام وعقارب وخلفية ساعة العقارب (0 = افتراضي حسب السمة). */
+    val CUSTOM_NUMERAL_COLORS = listOf(
+        0 to "تلقائي",
+        Color.parseColor("#F0C85C") to "ذهبي",
+        Color.parseColor("#FFFFFF") to "أبيض",
+        Color.parseColor("#0B5D4B") to "زمردي",
+        Color.parseColor("#1A2624") to "داكن",
+        Color.parseColor("#7DD3FC") to "سماوي"
+    )
+
+    val CUSTOM_HAND_COLORS = listOf(
+        0 to "تلقائي",
+        Color.parseColor("#F0C85C") to "ذهبي",
+        Color.parseColor("#FFFDF5") to "عاجي",
+        Color.parseColor("#10B981") to "زمردي",
+        Color.parseColor("#E11D48") to "قرمزي",
+        Color.parseColor("#38BDF8") to "أزرق"
+    )
+
+    val CUSTOM_BG_COLORS = listOf(
+        0 to "تلقائي",
+        Color.parseColor("#06382C") to "زمردي",
+        Color.parseColor("#0D1B2A") to "ليلي",
+        Color.parseColor("#141210") to "فحمي",
+        Color.parseColor("#F7F1E3") to "عاجي",
+        Color.parseColor("#3E0B16") to "قرمزي"
+    )
 
     // Widget type template keys
     const val TYPE_PRAYER_SMALL = "prayer_small"
@@ -224,7 +275,15 @@ object WidgetConfigStore {
             use24Hour = pr.getBoolean("${prefix}24h", false),
             showDate = pr.getBoolean("${prefix}date", true),
             showVerse = pr.getBoolean("${prefix}verse", true),
-            designVariant = pr.getInt("${prefix}variant", 0).coerceIn(0, 2)
+            designVariant = pr.getInt("${prefix}variant", 0).coerceIn(0, 2),
+            arabicNumerals = pr.getBoolean("${prefix}ar_num", true),
+            showMinuteTicks = pr.getBoolean("${prefix}min_ticks", true),
+            showSecondHand = pr.getBoolean("${prefix}sec_hand", true),
+            analogDialStyle = pr.getString("${prefix}dial", DIAL_ROYAL) ?: DIAL_ROYAL,
+            customNumeralColor = pr.getInt("${prefix}num_color", 0),
+            customHandColor = pr.getInt("${prefix}hand_color", 0),
+            customBgColor = pr.getInt("${prefix}bg_color", 0),
+            transparentBg = pr.getBoolean("${prefix}trans_bg", false)
         )
     }
 
@@ -251,6 +310,14 @@ object WidgetConfigStore {
             .remove("${prefix}date")
             .remove("${prefix}verse")
             .remove("${prefix}variant")
+            .remove("${prefix}ar_num")
+            .remove("${prefix}min_ticks")
+            .remove("${prefix}sec_hand")
+            .remove("${prefix}dial")
+            .remove("${prefix}num_color")
+            .remove("${prefix}hand_color")
+            .remove("${prefix}bg_color")
+            .remove("${prefix}trans_bg")
             .remove("az_idx_$appWidgetId")
             .remove("az_cnt_$appWidgetId")
             .remove("ay_idx_$appWidgetId")
@@ -265,6 +332,14 @@ object WidgetConfigStore {
         ed.putBoolean("${prefix}date", cfg.showDate)
         ed.putBoolean("${prefix}verse", cfg.showVerse)
         ed.putInt("${prefix}variant", cfg.designVariant)
+        ed.putBoolean("${prefix}ar_num", cfg.arabicNumerals)
+        ed.putBoolean("${prefix}min_ticks", cfg.showMinuteTicks)
+        ed.putBoolean("${prefix}sec_hand", cfg.showSecondHand)
+        ed.putString("${prefix}dial", cfg.analogDialStyle)
+        ed.putInt("${prefix}num_color", cfg.customNumeralColor)
+        ed.putInt("${prefix}hand_color", cfg.customHandColor)
+        ed.putInt("${prefix}bg_color", cfg.customBgColor)
+        ed.putBoolean("${prefix}trans_bg", cfg.transparentBg)
     }
 
     // ---- Per-widget interactive states (Azkar counter & Ayah index) ----

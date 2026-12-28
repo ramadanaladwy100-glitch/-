@@ -79,6 +79,17 @@ object WidgetCanvasArt {
         val radius = cornerRadiusDp * (context.resources.displayMetrics.density.coerceIn(1.5f, 3f)) * (width / 640f).coerceIn(0.6f, 1.3f)
 
         val clipPath = Path().apply { addRoundRect(rect, radius, radius, Path.Direction.CW) }
+        if (cfg.transparentBg) {
+            // خلفية شفافة تناسب خلفية الشاشة الرئيسية مع إطار رفيع خفيف
+            val subtleRim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = maxOf(1.5f, width * 0.003f)
+                color = Color.argb(95, Color.red(pal.accent), Color.green(pal.accent), Color.blue(pal.accent))
+            }
+            val hStroke = subtleRim.strokeWidth / 2f
+            c.drawRoundRect(RectF(hStroke, hStroke, width - hStroke, height - hStroke), radius, radius, subtleRim)
+            return bmp
+        }
         c.save()
         c.clipPath(clipPath)
 
@@ -182,85 +193,300 @@ object WidgetCanvasArt {
         return bmp
     }
 
-    /** يرسم ساعة عقارب فاخرة (للويدجت المتوسط والكبير والساعة الرقمية المزدوجة). */
+    private val ARABIC_NUMERALS = arrayOf("١٢", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "١٠", "١١")
+    private val ENGLISH_NUMERALS = arrayOf("12", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11")
+
+    /**
+     * يرسم ساعة عقارب فاخرة عالية الدقة:
+     * - أرقام ١–١٢ (عربية هندية أو إنجليزية) حول المحيط في مواقعها الهندسية الصحيحة.
+     * - 60 علامة دقيقة بين الأرقام (مميّزة كل 5 دقائق).
+     * - عقارب ساعات ودقائق مدبّبة مع ذيل موازنة + عقرب ثوانٍ رشيق.
+     * - أنماط متعددة للمينا منها الشفاف المناسب لخلفية الشاشة الرئيسية.
+     */
     fun renderAnalogClock(context: Context, sizePx: Int, cfg: WidgetConfig, now: Calendar = Calendar.getInstance()): Bitmap {
-        val s = sizePx.coerceIn(96, 360)
+        val s = sizePx.coerceIn(96, 480)
         val pal = WidgetConfigStore.resolveColor(context, cfg.colorTheme)
         val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val cx = s / 2f
         val cy = s / 2f
-        val r = s * 0.45f
+        val r = s * 0.455f
 
-        // Dial fill
-        val dialPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(cx, cy * 0.85f, r, pal.cardNextBg, pal.bgBottom, Shader.TileMode.CLAMP)
+        val isTransparentDial = cfg.transparentBg || cfg.analogDialStyle == WidgetConfigStore.DIAL_TRANSPARENT
+        val styleBaseTop: Int
+        val styleBaseBottom: Int
+        val defaultRing: Int
+        val defaultNumeral: Int
+        val defaultHand: Int
+        val defaultMinHand: Int
+        val isLightDial: Boolean
+        when (cfg.analogDialStyle) {
+            WidgetConfigStore.DIAL_IVORY -> {
+                styleBaseTop = Color.parseColor("#FCF8EE")
+                styleBaseBottom = Color.parseColor("#E5DAC2")
+                defaultRing = Color.parseColor("#B88E34")
+                defaultNumeral = Color.parseColor("#18302B")
+                defaultHand = Color.parseColor("#122622")
+                defaultMinHand = Color.parseColor("#0B5D4B")
+                isLightDial = true
+            }
+            WidgetConfigStore.DIAL_SAPPHIRE -> {
+                styleBaseTop = Color.parseColor("#1B3B62")
+                styleBaseBottom = Color.parseColor("#081526")
+                defaultRing = Color.parseColor("#E8C468")
+                defaultNumeral = Color.parseColor("#F5F9FF")
+                defaultHand = Color.parseColor("#FFFFFF")
+                defaultMinHand = Color.parseColor("#E8C468")
+                isLightDial = false
+            }
+            WidgetConfigStore.DIAL_GOLD_NOIR -> {
+                styleBaseTop = Color.parseColor("#242019")
+                styleBaseBottom = Color.parseColor("#0B0A08")
+                defaultRing = Color.parseColor("#F2CD6E")
+                defaultNumeral = Color.parseColor("#F7E9C4")
+                defaultHand = Color.parseColor("#FFF8E8")
+                defaultMinHand = Color.parseColor("#F2CD6E")
+                isLightDial = false
+            }
+            WidgetConfigStore.DIAL_TRANSPARENT -> {
+                styleBaseTop = Color.TRANSPARENT
+                styleBaseBottom = Color.TRANSPARENT
+                defaultRing = pal.accent
+                defaultNumeral = Color.WHITE
+                defaultHand = Color.WHITE
+                defaultMinHand = pal.accent
+                isLightDial = false
+            }
+            else -> {
+                styleBaseTop = pal.cardNextBg
+                styleBaseBottom = pal.bgBottom
+                defaultRing = pal.accent
+                defaultNumeral = pal.textPrimary
+                defaultHand = pal.textPrimary
+                defaultMinHand = pal.accent
+                isLightDial = pal.isLight
+            }
         }
-        c.drawCircle(cx, cy, r, dialPaint)
 
-        // Outer gold ring
+        val numeralColor = if (cfg.customNumeralColor != 0) cfg.customNumeralColor else defaultNumeral
+        val handColor = if (cfg.customHandColor != 0) cfg.customHandColor else defaultHand
+        val minuteHandColor = if (cfg.customHandColor != 0) cfg.customHandColor else defaultMinHand
+        val ringColor = if (cfg.customNumeralColor != 0) cfg.customNumeralColor else defaultRing
+        val customBg = cfg.customBgColor
+
+        // Dial background fill
+        if (!isTransparentDial) {
+            val topCol = if (customBg != 0) blendLight(customBg, 0.20f) else styleBaseTop
+            val botCol = if (customBg != 0) blendDark(customBg, 0.30f) else styleBaseBottom
+            val dialPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(cx, cy * 0.78f, r * 1.1f, topCol, botCol, Shader.TileMode.CLAMP)
+            }
+            c.drawCircle(cx, cy, r, dialPaint)
+
+            // Subtle luxury sunburst center highlight
+            val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    cx, cy, r * 0.65f,
+                    Color.argb(if (isLightDial) 40 else 32, Color.red(ringColor), Color.green(ringColor), Color.blue(ringColor)),
+                    Color.TRANSPARENT, Shader.TileMode.CLAMP
+                )
+            }
+            c.drawCircle(cx, cy, r * 0.65f, glow)
+        } else if (customBg != 0) {
+            // Subtle translucent tint on transparent mode if user explicitly picked a color
+            c.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb(72, Color.red(customBg), Color.green(customBg), Color.blue(customBg))
+            })
+        }
+
+        // Outer metallic ring (double bezel for royal luxury)
         val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = s * 0.036f
-            color = pal.accent
+            strokeWidth = maxOf(2f, s * 0.032f)
+            color = if (isTransparentDial) Color.argb(215, Color.red(ringColor), Color.green(ringColor), Color.blue(ringColor)) else ringColor
         }
         c.drawCircle(cx, cy, r, ringPaint)
 
-        // Inner hairline ring
-        val innerRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val innerTrack = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = s * 0.01f
-            color = Color.argb(120, Color.red(pal.textPrimary), Color.green(pal.textPrimary), Color.blue(pal.textPrimary))
+            strokeWidth = maxOf(1f, s * 0.006f)
+            color = Color.argb(if (isLightDial) 75 else 90, Color.red(numeralColor), Color.green(numeralColor), Color.blue(numeralColor))
         }
-        c.drawCircle(cx, cy, r * 0.86f, innerRing)
+        c.drawCircle(cx, cy, r * 0.90f, innerTrack)
 
-        // 12 Hour ticks
+        // 60 Minute ticks (optional) + 12 Hour markers
         val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = pal.accent
             strokeCap = Paint.Cap.ROUND
         }
+        if (cfg.showMinuteTicks) {
+            for (i in 0 until 60) {
+                val angle = Math.toRadians((i * 6 - 90).toDouble())
+                val isHour = i % 5 == 0
+                val isQuarter = i % 15 == 0
+                val rOuter = r * 0.90f
+                val rInner = when {
+                    isQuarter -> r * 0.80f
+                    isHour -> r * 0.825f
+                    else -> r * 0.855f
+                }
+                tickPaint.color = when {
+                    isHour -> ringColor
+                    else -> Color.argb(if (isLightDial) 115 else 135, Color.red(numeralColor), Color.green(numeralColor), Color.blue(numeralColor))
+                }
+                tickPaint.strokeWidth = maxOf(
+                    1f,
+                    s * when {
+                        isQuarter -> 0.019f
+                        isHour -> 0.013f
+                        else -> 0.006f
+                    }
+                )
+                c.drawLine(
+                    cx + (rInner * cos(angle)).toFloat(),
+                    cy + (rInner * sin(angle)).toFloat(),
+                    cx + (rOuter * cos(angle)).toFloat(),
+                    cy + (rOuter * sin(angle)).toFloat(),
+                    tickPaint
+                )
+            }
+        } else {
+            for (i in 0 until 12) {
+                val angle = Math.toRadians((i * 30 - 90).toDouble())
+                val major = i % 3 == 0
+                val r1 = r * (if (major) 0.80f else 0.83f)
+                val r2 = r * 0.90f
+                tickPaint.color = ringColor
+                tickPaint.strokeWidth = maxOf(1.2f, s * (if (major) 0.019f else 0.012f))
+                c.drawLine(
+                    cx + (r1 * cos(angle)).toFloat(),
+                    cy + (r1 * sin(angle)).toFloat(),
+                    cx + (r2 * cos(angle)).toFloat(),
+                    cy + (r2 * sin(angle)).toFloat(),
+                    tickPaint
+                )
+            }
+        }
+
+        // Numerals 1..12 precisely placed around the dial
+        val labels = if (cfg.arabicNumerals) ARABIC_NUMERALS else ENGLISH_NUMERALS
+        val numPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = cairoFont(context, true)
+            textAlign = Paint.Align.CENTER
+            color = numeralColor
+            if (isTransparentDial) {
+                setShadowLayer(maxOf(2f, s * 0.02f), 0f, 1f, Color.argb(190, 0, 0, 0))
+            }
+        }
+        val numRadius = r * 0.675f
         for (i in 0 until 12) {
+            val isQuarter = i % 3 == 0
+            numPaint.textSize = s * (if (isQuarter) 0.118f else 0.098f)
+            numPaint.color = if (isQuarter && cfg.customNumeralColor == 0) ringColor else numeralColor
             val angle = Math.toRadians((i * 30 - 90).toDouble())
-            val major = i % 3 == 0
-            val r1 = r * (if (major) 0.72f else 0.78f)
-            val r2 = r * 0.86f
-            tickPaint.strokeWidth = s * (if (major) 0.030f else 0.016f)
+            val nx = cx + (numRadius * cos(angle)).toFloat()
+            val ny = cy + (numRadius * sin(angle)).toFloat()
+            val fm = numPaint.fontMetrics
+            val baseline = ny - (fm.ascent + fm.descent) / 2f
+            c.drawText(labels[i], nx, baseline, numPaint)
+        }
+
+        // Smooth accurate hand angles
+        val sec = now.get(Calendar.SECOND) + now.get(Calendar.MILLISECOND) / 1000.0
+        val min = now.get(Calendar.MINUTE) + sec / 60.0
+        val hr = (now.get(Calendar.HOUR) % 12) + min / 60.0
+        val hAngle = Math.toRadians(hr * 30.0 - 90.0)
+        val mAngle = Math.toRadians(min * 6.0 - 90.0)
+        val sAngle = Math.toRadians(sec * 6.0 - 90.0)
+
+        // Subtle shadow behind hands for depth
+        val shadowColor = Color.argb(if (isLightDial) 60 else 125, 0, 0, 0)
+
+        // Hour hand (tapered luxury blade + counterweight tail)
+        drawTaperedHand(c, cx, cy, hAngle, r * 0.44f, r * 0.12f, s * 0.036f, s * 0.012f, handColor, shadowColor)
+
+        // Minute hand (longer sleek tapered blade + counterweight tail)
+        drawTaperedHand(c, cx, cy, mAngle, r * 0.62f, r * 0.14f, s * 0.025f, s * 0.008f, minuteHandColor, shadowColor)
+
+        // Second hand (crisp crimson-gold needle + counterweight ring)
+        if (cfg.showSecondHand) {
+            val secColor = Color.parseColor("#E05252")
+            val secPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = secColor
+                strokeWidth = maxOf(1.2f, s * 0.010f)
+                strokeCap = Paint.Cap.ROUND
+            }
             c.drawLine(
-                cx + (r1 * cos(angle)).toFloat(),
-                cy + (r1 * sin(angle)).toFloat(),
-                cx + (r2 * cos(angle)).toFloat(),
-                cy + (r2 * sin(angle)).toFloat(),
-                tickPaint
+                cx - (r * 0.17f * cos(sAngle)).toFloat(),
+                cy - (r * 0.17f * sin(sAngle)).toFloat(),
+                cx + (r * 0.72f * cos(sAngle)).toFloat(),
+                cy + (r * 0.72f * sin(sAngle)).toFloat(),
+                secPaint
+            )
+            c.drawCircle(
+                cx - (r * 0.14f * cos(sAngle)).toFloat(),
+                cy - (r * 0.14f * sin(sAngle)).toFloat(),
+                maxOf(2f, s * 0.016f),
+                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = secColor }
             )
         }
 
-        // Hour & minute hands
-        val h = now.get(Calendar.HOUR)
-        val m = now.get(Calendar.MINUTE)
-        val hAngle = Math.toRadians(((h + m / 60.0) * 30.0 - 90.0))
-        val mAngle = Math.toRadians((m * 6.0 - 90.0))
-
-        val hourHand = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = pal.textPrimary
-            strokeWidth = s * 0.044f
-            strokeCap = Paint.Cap.ROUND
-        }
-        c.drawLine(cx, cy, cx + (r * 0.48f * cos(hAngle)).toFloat(), cy + (r * 0.48f * sin(hAngle)).toFloat(), hourHand)
-
-        val minHand = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = pal.accent
-            strokeWidth = s * 0.028f
-            strokeCap = Paint.Cap.ROUND
-        }
-        c.drawLine(cx, cy, cx + (r * 0.68f * cos(mAngle)).toFloat(), cy + (r * 0.68f * sin(mAngle)).toFloat(), minHand)
-
-        // Center pin
-        val pin = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = pal.accent }
-        c.drawCircle(cx, cy, s * 0.045f, pin)
-        val pinCore = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = pal.bgBottom }
-        c.drawCircle(cx, cy, s * 0.018f, pinCore)
+        // Layered center hub cap
+        c.drawCircle(cx, cy, maxOf(4f, s * 0.040f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ringColor })
+        c.drawCircle(
+            cx, cy, maxOf(2f, s * 0.019f),
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (isTransparentDial) Color.parseColor("#111816") else styleBaseBottom
+            }
+        )
 
         return bmp
+    }
+
+    private fun drawTaperedHand(
+        c: Canvas,
+        cx: Float,
+        cy: Float,
+        angleRad: Double,
+        length: Float,
+        tail: Float,
+        baseWidth: Float,
+        tipWidth: Float,
+        color: Int,
+        shadowColor: Int
+    ) {
+        val cosA = cos(angleRad).toFloat()
+        val sinA = sin(angleRad).toFloat()
+        val px = -sinA
+        val py = cosA
+        val hb = baseWidth / 2f
+        val ht = tipWidth / 2f
+        val path = Path().apply {
+            moveTo(cx - tail * cosA + px * hb * 0.7f, cy - tail * sinA + py * hb * 0.7f)
+            lineTo(cx + length * cosA + px * ht, cy + length * sinA + py * ht)
+            lineTo(cx + length * cosA - px * ht, cy + length * sinA - py * ht)
+            lineTo(cx - tail * cosA - px * hb * 0.7f, cy - tail * sinA - py * hb * 0.7f)
+            close()
+        }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            style = Paint.Style.FILL
+            setShadowLayer(3f, 0f, 1.5f, shadowColor)
+        }
+        c.drawPath(path, paint)
+    }
+
+    private fun blendLight(color: Int, factor: Float): Int {
+        val r = (Color.red(color) + (255 - Color.red(color)) * factor).toInt().coerceIn(0, 255)
+        val g = (Color.green(color) + (255 - Color.green(color)) * factor).toInt().coerceIn(0, 255)
+        val b = (Color.blue(color) + (255 - Color.blue(color)) * factor).toInt().coerceIn(0, 255)
+        return Color.rgb(r, g, b)
+    }
+
+    private fun blendDark(color: Int, factor: Float): Int {
+        val r = (Color.red(color) * (1f - factor)).toInt().coerceIn(0, 255)
+        val g = (Color.green(color) * (1f - factor)).toInt().coerceIn(0, 255)
+        val b = (Color.blue(color) * (1f - factor)).toInt().coerceIn(0, 255)
+        return Color.rgb(r, g, b)
     }
 
     /**

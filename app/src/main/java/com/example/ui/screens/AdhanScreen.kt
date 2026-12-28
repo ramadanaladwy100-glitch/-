@@ -140,6 +140,7 @@ fun AdhanScreen(
                 }
             }
             item { com.example.ui.components.AlarmAccessCard() }
+            item { com.example.ui.components.AdhanTestSection() }
 
             // Today's prayer times with per-prayer on/off
             item {
@@ -444,33 +445,72 @@ fun AdhanScreen(
             item {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "حمّل أذانًا من الإنترنت",
+                    text = "حمّل أذانًا من الإنترنت (${(AdhanProvider.egyptianAdhan + AdhanProvider.worldAdhan).size} تسجيلًا موثّقًا)",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 )
             }
 
-            items(AdhanProvider.egyptianAdhan + AdhanProvider.worldAdhan) { adhan ->
-                val status = downloadStatuses[adhan.id]
-                    ?: if (viewModel.adhanVoiceManager.isDownloaded(adhan.id)) AdhanDownloadStatus.Downloaded else AdhanDownloadStatus.NotDownloaded
-                AdhanDownloadRow(
-                    adhan = adhan,
-                    status = status,
-                    isPlayingThis = playbackState.audioUrl == adhan.audioUrl && playbackState.state == PlayerState.PLAYING,
-                    onPreview = {
-                        if (playbackState.audioUrl == adhan.audioUrl && playbackState.state == PlayerState.PLAYING) {
-                            viewModel.togglePlayPause()
-                        } else {
-                            viewModel.previewAdhanUrl(adhan.audioUrl, adhan.title)
+            item {
+                var filterIdx by remember { mutableStateOf(0) }
+                val allList = remember { AdhanProvider.egyptianAdhan + AdhanProvider.worldAdhan }
+                val filtered = remember(filterIdx, downloadStatuses) {
+                    when (filterIdx) {
+                        1 -> AdhanProvider.egyptianAdhan
+                        2 -> AdhanProvider.worldAdhan
+                        3 -> allList.filter {
+                            downloadStatuses[it.id] is AdhanDownloadStatus.Downloaded ||
+                                viewModel.adhanVoiceManager.isDownloaded(it.id)
                         }
-                    },
-                    onDownload = { viewModel.downloadAdhan(adhan) },
-                    tag = "adhan_dl_${adhan.id}"
-                )
+                        else -> allList
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("الكل", "مصري", "الحرمين والعالم", "محمّل").forEachIndexed { idx, label ->
+                            FilterChip(
+                                selected = filterIdx == idx,
+                                onClick = { filterIdx = idx },
+                                label = { Text(label, fontSize = 11.sp) },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            )
+                        }
+                    }
+                    if (filtered.isEmpty()) {
+                        Text(
+                            "لم تُحمّل أي تسجيلات بعد. اضغط زر التحميل بجانب أي مؤذن للعمل بدون إنترنت.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
+                    } else {
+                        filtered.forEach { adhan ->
+                            val status = downloadStatuses[adhan.id]
+                                ?: if (viewModel.adhanVoiceManager.isDownloaded(adhan.id)) AdhanDownloadStatus.Downloaded else AdhanDownloadStatus.NotDownloaded
+                            AdhanDownloadRow(
+                                adhan = adhan,
+                                status = status,
+                                isPlayingThis = playbackState.audioUrl == adhan.audioUrl && playbackState.state == PlayerState.PLAYING,
+                                onPreview = {
+                                    if (playbackState.audioUrl == adhan.audioUrl && playbackState.state == PlayerState.PLAYING) {
+                                        viewModel.togglePlayPause()
+                                    } else {
+                                        viewModel.previewAdhanUrl(adhan.audioUrl, adhan.title)
+                                    }
+                                },
+                                onDownload = { viewModel.downloadAdhan(adhan) },
+                                tag = "adhan_dl_${adhan.id}"
+                            )
+                        }
+                    }
+                }
             }
 
             item {
                 Text(
-                    text = "تسجيلات الأذان من أرشيف الإنترنت (archive.org) بترخيص مجاني CC BY-NC-ND 4.0. التحميل يحفظ الملف داخل التطبيق ويتيح اختياره كصوت للأذان بدون إنترنت.",
+                    text = "تسجيلات الأذان من أرشيف الإنترنت (archive.org — مجموعات Mp3CollectionAdzan و adhan.notifications المفتوحة). التحميل يحفظ الملف داخل التطبيق ويتيح تعيينه لكل صلاة على حدة بدون إنترنت. لإضافة تسجيلات أخرى (مثل السديس أو المعيقلي أو الحصري أو رفعت أو مصطفى إسماعيل أو عبد الباسط أو علي أحمد الملا) يمكنك استخدام زر «أضف أذان من موبايلك (mp3)» أعلاه.",
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp)
@@ -806,11 +846,16 @@ fun AdhanScreen(
                             onClick = {
                                 com.example.data.notifications.FsDiag.clear(context)
                                 trialTick++
-                                AdhanNotificationScheduler.testAdhanDelayed(context, 20)
-                                fsDiag = "استنى ٢٠ ثانية وإنت قافل الشاشة. التجربة بتشتغل حتى لو إذن المنبهات الدقيقة مقفول، وبعدين افتح هنا واضغط اعرض النتيجة."
+                                val res = AdhanNotificationScheduler.testAdhanDelayed(context, 20)
+                                fsDiag = if (res.ok) {
+                                    "تمت جدولة الاختبار عبر AlarmManager (${res.mode}). اقفل الشاشة وانتظر 20 ثانية ثم افتح هنا." +
+                                        (res.warningOrError?.let { "\nتحذير: $it" } ?: "")
+                                } else {
+                                    "تعذّرت جدولة الاختبار: ${res.warningOrError ?: "سبب غير معروف"}"
+                                }
                             },
                             modifier = Modifier.fillMaxWidth().testTag("adhan_test_locked_btn")
-                        ) { Text("اختبار الأذان بعد ٢٠ ثانية (اقفل الشاشة)") }
+                        ) { Text("اختبار سريع بعد 20 ثانية (عبر AlarmManager)") }
                         TextButton(onClick = {
                             overlayOk = com.example.data.notifications.FsDiag.canDrawOverlays(context)
                             fsDiag = com.example.data.notifications.FsDiag.report(context)
@@ -1045,7 +1090,7 @@ private fun VoicePickerRow(
             }
         }
         if (onDelete != null) {
-            IconButton(onClick = onDelete, modifier = Modifier.size(34.dp).testTag("${tag}_delete")) {
+            IconButton(onClick = onDelete, modifier = Modifier.size(48.dp).testTag("${tag}_delete")) {
                 Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = "حذف",
@@ -1053,17 +1098,30 @@ private fun VoicePickerRow(
                 )
             }
         }
-        IconButton(
+        FilledTonalButton(
             onClick = onPreview,
             modifier = Modifier
-                .size(38.dp)
-                .background(if (isPlayingThis) EmeraldPrimary else GoldAccent.copy(alpha = 0.18f), CircleShape)
-                .testTag("${tag}_play")
+                .heightIn(min = 48.dp)
+                .testTag("${tag}_play"),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = if (isPlayingThis) EmeraldPrimary else GoldAccent.copy(alpha = 0.16f),
+                contentColor = if (isPlayingThis) Color.White else MaterialTheme.colorScheme.onSurface
+            )
         ) {
             Icon(
-                imageVector = if (isPlayingThis) Icons.Default.Pause else Icons.Default.PlayArrow,
-                contentDescription = if (isPlayingThis) "إيقاف المعاينة" else "معاينة",
+                imageVector = if (isPlayingThis) Icons.Default.Stop else Icons.Default.PlayArrow,
+                contentDescription = if (isPlayingThis) "إيقاف المعاينة" else "تجربة الصوت",
+                modifier = Modifier.size(18.dp),
                 tint = if (isPlayingThis) Color.White else GoldAccent
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = if (isPlayingThis) "إيقاف" else "تجربة الصوت",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
             )
         }
     }
@@ -1127,16 +1185,20 @@ private fun AdhanDownloadRow(
 
             IconButton(
                 onClick = onPreview,
-                modifier = Modifier
-                    .size(38.dp)
-                    .background(if (isPlayingThis) EmeraldPrimary else MaterialTheme.colorScheme.surfaceVariant, CircleShape)
-                    .testTag("${tag}_play")
+                modifier = Modifier.size(48.dp).testTag("${tag}_play")
             ) {
-                Icon(
-                    imageVector = if (isPlayingThis) Icons.Default.Pause else Icons.Default.PlayArrow,
-                    contentDescription = "معاينة",
-                    tint = if (isPlayingThis) Color.White else EmeraldPrimary
-                )
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .background(if (isPlayingThis) EmeraldPrimary else MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isPlayingThis) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription = "معاينة",
+                        tint = if (isPlayingThis) Color.White else EmeraldPrimary
+                    )
+                }
             }
 
             when (status) {
@@ -1157,12 +1219,12 @@ private fun AdhanDownloadRow(
                     )
                 }
                 is AdhanDownloadStatus.Failed -> {
-                    IconButton(onClick = onDownload, modifier = Modifier.size(38.dp).testTag("${tag}_download")) {
+                    IconButton(onClick = onDownload, modifier = Modifier.size(48.dp).testTag("${tag}_download")) {
                         Icon(imageVector = Icons.Default.Refresh, contentDescription = "إعادة المحاولة", tint = MaterialTheme.colorScheme.error)
                     }
                 }
                 else -> {
-                    IconButton(onClick = onDownload, modifier = Modifier.size(38.dp).testTag("${tag}_download")) {
+                    IconButton(onClick = onDownload, modifier = Modifier.size(48.dp).testTag("${tag}_download")) {
                         Icon(imageVector = Icons.Default.Download, contentDescription = "تحميل", tint = MaterialTheme.colorScheme.primary)
                     }
                 }

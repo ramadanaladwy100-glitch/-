@@ -24,6 +24,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.widget.Toast
+import com.example.data.audio.AzkarSpeechPlayer
 import com.example.data.model.AzkarItem
 import com.example.data.more.MoreStore
 import com.example.ui.components.InteractiveTasbeehWidget
@@ -51,6 +53,26 @@ fun AzkarScreen(
     val completedItems = currentCategory.items.count { it.currentCount >= it.targetCount }
     val totalItems = currentCategory.items.size.coerceAtLeast(1)
     val categoryProgress = completedItems.toFloat() / totalItems.toFloat()
+
+    val screenCtx = LocalContext.current
+    val speechPlayer = remember { AzkarSpeechPlayer(screenCtx) }
+    val speakingId by speechPlayer.speakingId.collectAsState()
+    val speechMessage by speechPlayer.unavailableMessage.collectAsState()
+
+    LaunchedEffect(speechMessage) {
+        speechMessage?.let { msg ->
+            Toast.makeText(screenCtx, msg, Toast.LENGTH_LONG).show()
+            speechPlayer.clearMessage()
+        }
+    }
+
+    LaunchedEffect(activeCategoryIndex) {
+        speechPlayer.stop()
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { speechPlayer.release() }
+    }
 
     Column(
         modifier = modifier
@@ -253,8 +275,11 @@ fun AzkarScreen(
 
             // Azkar Items
             items(currentCategory.items, key = { "${currentCategory.id}_${it.id}" }) { item ->
+                val itemKey = "${currentCategory.id}_${item.id}"
                 AzkarCardItem(
                     item = item,
+                    isSpeaking = speakingId == itemKey,
+                    onSpeakClick = { speechPlayer.toggle(itemKey, item.zikr) },
                     onCountClick = {
                         viewModel.incrementZikrCount(currentCategory.id, item.id)
                     }
@@ -310,6 +335,8 @@ fun AzkarScreen(
 @Composable
 private fun AzkarCardItem(
     item: AzkarItem,
+    isSpeaking: Boolean,
+    onSpeakClick: () -> Unit,
     onCountClick: () -> Unit
 ) {
     val isCompleted = item.currentCount >= item.targetCount
@@ -389,7 +416,7 @@ private fun AzkarCardItem(
                 }
             }
 
-            // Counter Button Row
+            // Counter & Offline Audio Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -400,28 +427,54 @@ private fun AzkarCardItem(
                     accent = if (isCompleted) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Button(
-                    onClick = onCountClick,
-                    enabled = !isCompleted,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isCompleted) EmeraldDark else EmeraldPrimary
-                    ),
-                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("azkar_count_btn_${item.id}")
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (isCompleted) {
-                        Icon(imageVector = Icons.Default.CheckCircle, contentDescription = "تم", modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("تم الإنجاز", fontWeight = FontWeight.Bold)
-                    } else {
-                        Text(
-                            text = "\u2066${item.currentCount} / ${item.targetCount}\u2069",
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 15.sp
+                    FilledTonalButton(
+                        onClick = onSpeakClick,
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("azkar_listen_btn_${item.id}")
+                    ) {
+                        Icon(
+                            imageVector = if (isSpeaking) Icons.Default.Stop else Icons.Default.VolumeUp,
+                            contentDescription = if (isSpeaking) "إيقاف القراءة" else "استماع للذكر",
+                            modifier = Modifier.size(18.dp)
                         )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = if (isSpeaking) "إيقاف" else "استماع",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Button(
+                        onClick = onCountClick,
+                        enabled = !isCompleted,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isCompleted) EmeraldDark else EmeraldPrimary
+                        ),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("azkar_count_btn_${item.id}")
+                    ) {
+                        if (isCompleted) {
+                            Icon(imageVector = Icons.Default.CheckCircle, contentDescription = "تم", modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("تم", fontWeight = FontWeight.Bold)
+                        } else {
+                            Text(
+                                text = "\u2066${item.currentCount} / ${item.targetCount}\u2069",
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 15.sp
+                            )
+                        }
                     }
                 }
             }
@@ -434,6 +487,8 @@ private fun azkarCategoryIcon(iconName: String): ImageVector = when (iconName.tr
     "nights_stay" -> Icons.Default.NightsStay
     "mosque" -> Icons.Default.Mosque
     "bedtime" -> Icons.Default.Bedtime
+    "home" -> Icons.Default.Home
+    "restaurant" -> Icons.Default.Restaurant
     "imsak", "midnight" -> Icons.Default.DarkMode
     else -> Icons.Default.MenuBook
 }

@@ -14,12 +14,21 @@ import kotlinx.coroutines.runBlocking
 class AdhanReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        // أي استثناء هنا كان بيموت التطبيق كله: بنمسكه ونسجله ونكمل
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        val wake = runCatching {
+            pm?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "tarteeli:adhan_receiver")?.apply {
+                setReferenceCounted(false)
+                acquire(60_000L)
+            }
+        }.getOrNull()
         try {
             handle(context, intent)
         } catch (t: Throwable) {
             FsDiag.record(context, "receiver", "استثناء: ${t.javaClass.simpleName}")
+            AdhanEventLog.record(context, AdhanEventLog.STAGE_FAILED, "adhan_test", "استثناء في المستقبل: ${t.javaClass.simpleName}")
             try { CrashLog.record(context, "AdhanReceiver", t) } catch (_: Exception) {}
+        } finally {
+            runCatching { if (wake?.isHeld == true) wake.release() }
         }
     }
 
@@ -34,37 +43,56 @@ class AdhanReceiver : BroadcastReceiver() {
         val title = intent.getStringExtra(AdhanNotificationScheduler.EXTRA_TITLE) ?: "تنبيه الصلاة"
         val body = intent.getStringExtra(AdhanNotificationScheduler.EXTRA_BODY) ?: ""
         val req = intent.getIntExtra(AdhanNotificationScheduler.EXTRA_REQ, 100)
-        if (kind == "adhan") FsDiag.record(context, "receiver", "وصل")
-        // وقت وصول التنبيه لكل مفتاح — ده اللي بيخلي تقرير الفوات يقول السبب بالدليل
-        runCatching { AlarmClock.markArrived(context, AlarmClock.prayerKey(req)) }
+        val trial = intent.getBooleanExtra(AdhanNotificationScheduler.EXTRA_TRIAL, false) || req == AdhanNotificationScheduler.REQ_TEST
+        val scheduledKey = if (trial) AdhanNotificationScheduler.KEY_TEST else AlarmClock.prayerKey(req)
+        if (kind == "adhan") FsDiag.record(context, "receiver", "وصل (trial=$trial)")
 
-        if (kind == "adhan" && req in 100..104 && !NotificationPrefs.prayerEnabled(context, req - 100)) return
+        if (kind == "adhan" && !trial && req in 100..104 && !NotificationPrefs.prayerEnabled(context, req - 100)) return
 
-        // تجربة ولا أذان حقيقي؟ التجربة نفس الكود بالظبط، بس ما بتلمسش الجدول ولا بتتحسب «متأخرة»
-        val trial = intent.getBooleanExtra(AdhanNotificationScheduler.EXTRA_TRIAL, false) || req == 199
+        val preTest = kind == "pre" && intent.getBooleanExtra("pre_test", false)
+        val preIdx = if (preTest) intent.getIntExtra("pre_idx", 1) else req - AdhanNotificationScheduler.REQ_PRE_BASE
+        if (kind == "pre" && !preTest && (!NotificationPrefs.prayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE) || !NotificationPrefs.prePrayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE))) return
 
-        // أذان وصل متأخر: نسمعه بس نقول إنه متأخر
-        val scheduledKey = AlarmClock.prayerKey(req)
+        // منع التكرار: إذا كان المنبه الأساسي قد عمل بالفعل فنتجاهل منبه الأمان دون تغيير وقت الوصول الأصلي
+        if (!preTest && !intent.getBooleanExtra("iqama_test", false) && req in 100..116 &&
+            AlarmClock.alreadyFired(context, scheduledKey)) {
+            FsDiag.record(context, "safety", "منبه الأمان اتلغى: الأساسي اشتغل")
+            AdhanEventLog.record(context, AdhanEventLog.STAGE_DEDUP_SKIPPED, scheduledKey, "تم تجاهل منبه الأمان لأن المنبه الأساسي اشتغل بالفعل")
+            return
+        }
+
+        // نسجّل وقت الوصول الحقيقي فقط بعد التأكد أنه ليس منبه أمان مكرر
+        runCatching { AlarmClock.markArrived(context, scheduledKey, preserveIfFired = true) }
+
         val lateMs = if (kind == "adhan" && !trial) AlarmClock.latenessMs(context, scheduledKey) else 0L
         val late = lateMs > AlarmClock.GRACE_MS
         val shownTitle = if (late) "$title (متأخر ${lateMs / 60000} دقيقة)" else title
         if (late) FsDiag.record(context, "late", "أذان متأخر ${lateMs / 60000} دقيقة")
 
-        val preTest = kind == "pre" && intent.getBooleanExtra("pre_test", false)
-        val preIdx = if (preTest) intent.getIntExtra("pre_idx", 1) else req - AdhanNotificationScheduler.REQ_PRE_BASE
-        if (kind == "pre" && !preTest && (!NotificationPrefs.prayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE) || !NotificationPrefs.prePrayerEnabled(context, req - AdhanNotificationScheduler.REQ_PRE_BASE))) return
-        if (!preTest && !intent.getBooleanExtra("iqama_test", false) && req in 100..116 &&
-            AlarmClock.alreadyFired(context, AlarmClock.prayerKey(req))) {
-            // ده منبه الأمان وصل بعد ما المنبه الأساسي اشتغل خلاص: ما نعملش صوت تاني ولا نعلّمه فايت
-            FsDiag.record(context, "safety", "منبه الأمان اتلغى: الأساسي اشتغل")
-            return
+        if (kind == "adhan") {
+            val detail = buildString {
+                append(if (trial) "اختبار أذان" else "أذان فعلي")
+                if (late) append(" • تأخير ${lateMs / 60000} د")
+                else append(" • في الموعد")
+            }
+            AdhanEventLog.record(context, AdhanEventLog.STAGE_RECEIVED, scheduledKey, detail)
         }
+
         if (!preTest && !intent.getBooleanExtra("iqama_test", false) && req in 100..116 &&
-            !AlarmClock.acceptFire(context, AlarmClock.prayerKey(req))) {
-            // المنبه اتأخر أكتر من المهلة: ما نسكتش، نقول للمستخدم إنه فات
+            !AlarmClock.acceptFire(context, scheduledKey)) {
+            // المنبه اتأخر أكتر من المهلة أو خارج نافذته: نسجل ونخطر المستخدم
             if (kind == "adhan") postMissedAdhan(context, req, title)
             rescheduleAsync(context)
             return
+        }
+
+        // نجاح المنبه الأساسي: نلغي منبه الأمان فورًا لمنع أي استيقاظ أو صوت مزدوج
+        if (!trial && req in 100..116) {
+            AdhanNotificationScheduler.cancelSafety(context, req)
+        }
+        if (trial && kind == "adhan") {
+            AlarmClock.markFired(context, AdhanNotificationScheduler.KEY_TEST)
+            AdhanNotificationScheduler.markAdhanTestFired(context)
         }
         if (kind == "iqama") {
             val i = req - AdhanNotificationScheduler.REQ_IQAMA_BASE
@@ -124,6 +152,13 @@ class AdhanReceiver : BroadcastReceiver() {
         val serviceStarted = kind == "adhan" && AdhanPlayerService.start(context, prayerIndex = prayerIdx, trial = trial)
         if (kind == "adhan") {
             FsDiag.record(context, "service", if (serviceStarted) "طلبت الخدمة: اتقبلت" else "طلبت الخدمة: النظام رفض التشغيل")
+            AdhanEventLog.record(
+                context,
+                if (serviceStarted) AdhanEventLog.STAGE_SERVICE_STARTED else AdhanEventLog.STAGE_FAILED,
+                scheduledKey,
+                if (serviceStarted) "تم قبول طلب خدمة الصوت (مؤذن: ${NotificationPrefs.voiceTitle(context, adhanVoiceId)})"
+                else "النظام رفض تشغيل خدمة الصوت في الخلفية — سيُستخدم صوت الإشعار الاحتياطي"
+            )
         }
         val foregroundAudio = serviceStarted
         var fullScreenPi: PendingIntent? = null
@@ -243,6 +278,7 @@ class AdhanReceiver : BroadcastReceiver() {
                 .build()
             NotificationManagerCompat.from(context).notify(req + 50, n)
             FsDiag.record(context, "missed", "أذان فات: $title")
+            AdhanEventLog.record(context, AdhanEventLog.STAGE_MISSED, AlarmClock.prayerKey(req), "تجاوز مهلة الأذان: $title")
         } catch (_: Exception) {
         }
     }

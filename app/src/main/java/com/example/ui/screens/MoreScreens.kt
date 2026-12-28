@@ -77,7 +77,13 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     SEARCH("بحث شامل", "ابحث في السور والآيات والأحاديث والأذكار والأقسام", Icons.Default.Search),
     FAVORITES("المفضلة", "علامات المصحف والتلاوات والأحاديث والتنزيلات", Icons.Default.Bookmarks),
     NOTIFICATIONS("مركز الإشعارات", "الأذان والأذكار والورد والمنبهات والتشخيص", Icons.Default.Notifications),
-    CUSTOMIZE("التخصيص والإعدادات", "الواجهة العصرية أو الكلاسيكية، الألوان، الويدجت، الخطوط", Icons.Default.Tune)
+    CUSTOMIZE("التخصيص والإعدادات", "الواجهة العصرية أو الكلاسيكية، الألوان، الويدجت، الخطوط", Icons.Default.Tune),
+    RUQYAH("الرقية الشرعية", "آيات بالتشكيل وأدعية نبوية صحيحة وتلاوات موثقة", Icons.Default.Spa),
+    TADABBUR("فوائد وتدبرات قرآنية", "وقفات إيمانية وتطبيقات عملية مع آيات الكتاب", Icons.Default.Lightbulb),
+    AKHLAQ("الأخلاق والآداب", "آداب التعامل والسمت الإسلامي من الكتاب والسنة", Icons.Default.VolunteerActivism),
+    SCHOLARS("التابعون والعلماء", "سير الأئمة الأعلام ودروس من علمهم وزهدهم", Icons.Default.HistoryEdu),
+    OCCASIONS("المناسبات الإسلامية", "مواسم الطاعات والأيام الفاضلة في التقويم الهجري", Icons.Default.EventAvailable),
+    ZAD_AL_MUSLIM("زاد المسلم", "خطة العبادة اليومية، فتاوى موثقة، الطهارة والصلاة والجنائز — بدون إنترنت", Icons.Default.AutoAwesome)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

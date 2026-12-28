@@ -134,6 +134,9 @@ fun NotificationsCenterScreen(
             }
         }
 
+        // قسم اختبار الأذان الحقيقي داخل الإعدادات
+        com.example.ui.components.AdhanTestSection()
+
         // مواعيد التذكيرات اليومية القابلة للتعديل
         Text("التذكيرات اليومية والأسبوعية", fontWeight = FontWeight.Bold, color = GoldAccent, fontSize = 14.sp)
         ReminderRow("تذكير الورد اليومي والختمة", MoreStore.K_WIRD, wirdOn)

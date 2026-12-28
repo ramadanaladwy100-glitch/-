@@ -28,39 +28,87 @@ object SystemAlarm {
         return PendingIntent.getActivity(c, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
+    data class ArmResult(
+        val ok: Boolean,
+        val mode: String,
+        val error: String? = null
+    )
+
     @Synchronized
-    fun arm(c: Context, key: String, at: Long, operation: PendingIntent, show: PendingIntent? = null, tracked: Boolean = true): Boolean {
+    fun arm(
+        c: Context,
+        key: String,
+        at: Long,
+        operation: PendingIntent,
+        show: PendingIntent? = null,
+        tracked: Boolean = true,
+        logEvent: Boolean = tracked
+    ): Boolean = armDetailed(c, key, at, operation, show, tracked, logEvent).ok
+
+    @Synchronized
+    fun armDetailed(
+        c: Context,
+        key: String,
+        at: Long,
+        operation: PendingIntent,
+        show: PendingIntent? = null,
+        tracked: Boolean = true,
+        logEvent: Boolean = tracked
+    ): ArmResult {
         if (tracked) AlarmClock.noteMiss(c, key, replacing = true)
         val alarm = c.getSystemService(AlarmManager::class.java)
         val exact = exactAllowed(c)
         val showPi = show ?: runCatching { launchShow(c) }.getOrNull()
         try {
-            // الترتيب الصح: أقوى طريقة متاحة الأول. setAlarmClock بيعدّي Doze وبيبان كمنبه في النظام،
-            // وبعده الدقيق-مع-Idle، والدقيق العادي لو مش مسموح، وأخيرًا غير الدقيق كسقوط أخير.
-            // (الترتيب القديم كان بيسقط على غير الدقيق أول ما الإذن يبقى مقفول، حتى للأذان.)
+            // نستخدم setAlarmClock عندما يكون الإذن متاحًا لأنه الأقوى لتخطي Doze وقيود الشركات،
+            // أو setExactAndAllowWhileIdle كبديل دقيق، ثم setAndAllowWhileIdle كملاذ أخير مع تحذير واضح.
             val mode = when {
                 exact && showPi != null -> {
                     alarm.setAlarmClock(AlarmManager.AlarmClockInfo(at, showPi), operation); "alarmclock"
                 }
-                exact -> { alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation); "exact_idle" }
-                else -> { alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation); "inexact" }
+                exact -> {
+                    alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation); "exact_idle"
+                }
+                else -> {
+                    alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation); "inexact"
+                }
             }
             if (tracked) AlarmClock.set(c, key, at)
             ApiDiag.record(c, key, mode)
-            issue(c, key, if (mode == "inexact") "إذن المنبهات الدقيقة مقفول؛ التنبيه ممكن يتأخر" else null)
-            return true
+            val warning = if (mode == "inexact") "إذن المنبهات الدقيقة مقفول؛ التنبيه ممكن يتأخر أثناء السكون" else null
+            issue(c, key, warning)
+            if (logEvent) {
+                AdhanEventLog.record(
+                    c,
+                    AdhanEventLog.STAGE_SCHEDULED,
+                    key,
+                    "الموعد ${AlarmClock.stamp(at)} • الوضع: $mode" + (warning?.let { " • تحذير: $it" } ?: "")
+                )
+            }
+            return ArmResult(ok = true, mode = mode, error = warning)
         } catch (e: RuntimeException) {
             if (tracked) AlarmClock.clear(c, key)
             Log.w("TarteeliAlarm", "AlarmManager rejected $key", e)
-            issue(c, key, if (e is SecurityException && !exactAllowed(c)) "إذن المنبهات الدقيقة مقفول؛ التنبيه ما اتسجلش" else "تعذّرت جدولة التنبيه (${e.javaClass.simpleName})")
-            return false
+            val msg = if (e is SecurityException && !exactAllowed(c)) {
+                "إذن المنبهات الدقيقة مقفول؛ تعذرت جدولة التنبيه"
+            } else {
+                "تعذّرت جدولة التنبيه (${e.javaClass.simpleName})"
+            }
+            issue(c, key, msg)
+            if (logEvent) {
+                AdhanEventLog.record(c, AdhanEventLog.STAGE_FAILED, key, msg)
+            }
+            return ArmResult(ok = false, mode = "failed", error = msg)
         }
     }
 
     @Synchronized
-    fun cancel(c: Context, key: String, operation: PendingIntent?) {
+    fun cancel(c: Context, key: String, operation: PendingIntent?, logEvent: Boolean = false) {
         if (operation != null) c.getSystemService(AlarmManager::class.java).cancel(operation)
         AlarmClock.clear(c, key)
         issue(c, key, null)
+        if (logEvent) {
+            AdhanEventLog.record(c, AdhanEventLog.STAGE_CANCELLED, key, "تم إلغاء المنبه")
+        }
     }
 }

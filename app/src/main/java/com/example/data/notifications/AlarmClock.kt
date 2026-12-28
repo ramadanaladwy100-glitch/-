@@ -250,8 +250,11 @@ object AlarmClock {
      * - لو مفيش أسلوب مسجّل → المنبه مش مسجل في النظام أصلاً.
      */
     /** وقت وصول التنبيه للمستقبل فعلاً (مللي ثانية) — بيسجله AdhanReceiver أول ما يشتغل. */
-    fun markArrived(c: Context, key: String, at: Long = System.currentTimeMillis()) {
-        try { p(c).edit().putLong("a_$key", at).apply() } catch (_: Exception) {}
+    fun markArrived(c: Context, key: String, at: Long = System.currentTimeMillis(), preserveIfFired: Boolean = true) {
+        try {
+            if (preserveIfFired && alreadyFired(c, key)) return
+            p(c).edit().putLong("a_$key", at).apply()
+        } catch (_: Exception) {}
     }
 
     fun arrivedAt(c: Context, key: String): Long? = try {

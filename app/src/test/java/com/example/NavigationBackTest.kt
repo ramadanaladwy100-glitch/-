@@ -3,6 +3,7 @@ package com.example
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -23,6 +24,21 @@ import org.robolectric.annotation.Config
 class NavigationBackTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
+    /**
+     * الرئيسية بقت بتترسم بواحدة من نسختين حسب DashboardPrefs: القديمة (home_screen)
+     * أو الداشبورد العصري (modern_home_dashboard). التأكيد زي ما هو: لازم نرجع لشاشة
+     * رئيسية واحدة بالظبط — مش بنشيل الـassert، بنقبله على النسختين.
+     */
+    private fun assertOnHomeScreen() {
+        val classic = compose.onAllNodesWithTag("home_screen").fetchSemanticsNodes().size
+        val modern = compose.onAllNodesWithTag("modern_home_dashboard").fetchSemanticsNodes().size
+        assertEquals(
+            "لازم نرجع لشاشة رئيسية واحدة بالظبط (classic=$classic, modern=$modern)",
+            1,
+            classic + modern
+        )
+    }
+
     @Test fun system_back_leaves_section_without_finishing_activity() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         app.getSharedPreferences("tarteeli_profile", 0).edit().putString("name", "اختبار").apply()
@@ -40,7 +56,7 @@ class NavigationBackTest {
         compose.onNodeWithTag("nav_tab_quran").performClick()
         compose.onNodeWithTag("quran_screen").assertExists()
         back()
-        compose.onNodeWithTag("home_screen").assertExists()
+        assertOnHomeScreen()
 
         compose.runOnIdle { vm.openMore(MoreSub.FIQH.name) }
         compose.onNodeWithTag("fiqh_screen").assertExists()
@@ -54,7 +70,7 @@ class NavigationBackTest {
         back()
         compose.onNodeWithTag("more_hub").assertExists()
         back()
-        compose.onNodeWithTag("home_screen").assertExists()
+        assertOnHomeScreen()
         compose.runOnIdle { assertFalse(compose.activity.onBackPressedDispatcher.hasEnabledCallbacks()) }
     }
 }

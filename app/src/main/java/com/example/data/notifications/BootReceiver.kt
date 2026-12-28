@@ -24,12 +24,23 @@ class BootReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         Thread {
             try {
-                // مسار واحد لإعادة الجدولة: نفسه اللي بيشتغل من الحارس كل ١٥ دقيقة ومن فتح التطبيق
-                AlarmKeepAlive.fullRearm(context)
-                // بعد إعادة التشغيل: نرجّع الخدمة الدائمة لو مفعّلة
-                if (KeepAliveService.isEnabled(context)) KeepAliveService.start(context)
+                val forceReplace = action == Intent.ACTION_TIME_CHANGED ||
+                    action == Intent.ACTION_TIMEZONE_CHANGED ||
+                    action == Intent.ACTION_MY_PACKAGE_REPLACED ||
+                    action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
+                AdhanEventLog.record(
+                    context,
+                    AdhanEventLog.STAGE_SYSTEM,
+                    "",
+                    "إعادة جدولة التنبيهات بعد: $action"
+                )
+                AlarmKeepAlive.fullRearm(context, forceReplace = forceReplace)
+                if (KeepAliveService.isEnabled(context)) {
+                    runCatching { KeepAliveService.start(context) }
+                }
             } catch (e: Exception) {
                 Log.w("TarteeliAlarm", "Could not refresh prayer alarms after $action", e)
+                AdhanEventLog.record(context, AdhanEventLog.STAGE_FAILED, "", "فشل إعادة الجدولة بعد $action: ${e.javaClass.simpleName}")
             } finally {
                 pendingResult.finish()
             }
@@ -37,7 +48,11 @@ class BootReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        internal const val ACTION_QUICKBOOT = "android.intent.action.QUICKBOOT_POWERON"
+        internal const val ACTION_HTC_QUICKBOOT = "com.htc.intent.action.QUICKBOOT_POWERON"
+
         internal fun handles(action: String?): Boolean = action == Intent.ACTION_BOOT_COMPLETED ||
+            action == ACTION_QUICKBOOT || action == ACTION_HTC_QUICKBOOT ||
             action == Intent.ACTION_MY_PACKAGE_REPLACED || action == Intent.ACTION_TIME_CHANGED ||
             action == Intent.ACTION_TIMEZONE_CHANGED || action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
 

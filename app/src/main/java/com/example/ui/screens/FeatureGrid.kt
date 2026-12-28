@@ -75,6 +75,7 @@ fun FeatureGrid(
                 Feature("التنزيلات", Icons.Default.Download) { onOpen(MoreSub.DOWNLOADS) },
                 Feature("حفظ القرآن", Icons.Default.School) { onOpen(MoreSub.HIFZ) },
                 Feature("الورد والختمة", Icons.Default.Bookmark) { onOpen(MoreSub.WIRD) },
+                Feature("تدبرات قرآنية", Icons.Default.Lightbulb) { onOpen(MoreSub.TADABBUR) },
                 Feature("الإذاعات", Icons.Default.Radio) { onOpen(MoreSub.RADIO) }
             )
         ),
@@ -94,6 +95,7 @@ fun FeatureGrid(
         FeatureSection(
             "الأذكار والدعاء", listOf(
                 Feature("الأذكار", Icons.Default.Favorite) { viewModel.setTab(AppNavTab.AZKAR) },
+                Feature("الرقية الشرعية", Icons.Default.Spa) { onOpen(MoreSub.RUQYAH) },
                 Feature("السبحة", Icons.Default.RadioButtonChecked) { onOpen(MoreSub.TASBEEH) },
                 Feature("الأدعية", Icons.Default.FavoriteBorder) { onOpen(MoreSub.DUAS) },
                 Feature("الصلاة على النبي", Icons.Default.AutoAwesome, glyph = "\uFDFA") { onOpen(MoreSub.SALAWAT) },
@@ -107,6 +109,10 @@ fun FeatureGrid(
             "العلم والمعرفة", listOf(
                 Feature("الحديث والسيرة", Icons.Default.AutoStories) { viewModel.setTab(AppNavTab.HADITH) },
                 Feature("قصص الأنبياء والصحابة", Icons.Default.AutoStories) { onOpen(MoreSub.QISAS) },
+                Feature("التابعون والعلماء", Icons.Default.HistoryEdu) { onOpen(MoreSub.SCHOLARS) },
+                Feature("الأخلاق والآداب", Icons.Default.VolunteerActivism) { onOpen(MoreSub.AKHLAQ) },
+                Feature("المناسبات الإسلامية", Icons.Default.EventAvailable) { onOpen(MoreSub.OCCASIONS) },
+                Feature("زاد المسلم", Icons.Default.AutoAwesome) { onOpen(MoreSub.ZAD_AL_MUSLIM) },
                 Feature("دليل الحج والعمرة", Icons.Default.Mosque) { onOpen(MoreSub.HAJJ) },
                 Feature("الفقه الميسر", Icons.Default.Gavel) { onOpen(MoreSub.FIQH) },
                 Feature("مشاركة الأجر", Icons.Default.Share) { onOpen(MoreSub.REWARD) },

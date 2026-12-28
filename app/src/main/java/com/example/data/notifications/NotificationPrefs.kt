@@ -121,6 +121,18 @@ object NotificationPrefs {
             .putFloat("adhan_volume", v.coerceIn(0f, 1f)).apply()
     }
 
+    /**
+     * تشغيل الأذان على قناة المنبه (STREAM_ALARM) بدلاً من الوسائط،
+     * حتى يُسمع بوضوح عند قفل الشاشة أو كتم صوت الوسائط.
+     */
+    fun useAlarmStream(c: Context): Boolean =
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("adhan_use_alarm_stream", true)
+
+    fun setUseAlarmStream(c: Context, enabled: Boolean) {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean("adhan_use_alarm_stream", enabled).apply()
+    }
+
     fun isFullScreenAdhanEnabled(c: Context) =
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("fullscreen_adhan", true)
     fun setFullScreenAdhanEnabled(c: Context, enabled: Boolean) =

@@ -446,6 +446,12 @@ fun MoreScreenHost(viewModel: TarteeliViewModel) {
         MoreSub.FAVORITES -> FavoritesScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
         MoreSub.NOTIFICATIONS -> NotificationsCenterScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
         MoreSub.CUSTOMIZE -> CustomizationCenterScreen(viewModel = viewModel, onBack = { viewModel.openMore(null) })
+        MoreSub.RUQYAH -> RuqyahScreen(onBack = { viewModel.openMore(null) })
+        MoreSub.TADABBUR -> IslamicKnowledgeScreen(kind = com.example.data.knowledge.KnowledgeKind.TADABBUR, onBack = { viewModel.openMore(null) })
+        MoreSub.AKHLAQ -> IslamicKnowledgeScreen(kind = com.example.data.knowledge.KnowledgeKind.AKHLAQ, onBack = { viewModel.openMore(null) })
+        MoreSub.SCHOLARS -> IslamicKnowledgeScreen(kind = com.example.data.knowledge.KnowledgeKind.SCHOLARS, onBack = { viewModel.openMore(null) })
+        MoreSub.OCCASIONS -> IslamicKnowledgeScreen(kind = com.example.data.knowledge.KnowledgeKind.OCCASIONS, onBack = { viewModel.openMore(null) })
+        MoreSub.ZAD_AL_MUSLIM -> ZadAlMuslimScreen(onBack = { viewModel.openMore(null) })
         MoreSub.GUIDE -> com.example.ui.screens.GuideScreen(
             showBack = true,
             onDone = { viewModel.openMore(null) }

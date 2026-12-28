@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.Ayah
+import com.example.data.quran.QuranAyahInsights
 import com.example.ui.theme.GoldAccent
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,7 +50,11 @@ fun TafsirBottomSheet(
     if (ayah == null) return
     val context = LocalContext.current
     val hasSecond = ayah.tafsir2.isNotBlank()
-    var activeTab by remember(ayah.globalNumber) { mutableIntStateOf(0) } // 0: الميسّر, 1: المختصر, 2: كلاهما
+    val insight = remember(ayah.surahNumber, ayah.numberInSurah) {
+        QuranAyahInsights.forAyah(ayah.surahNumber, ayah.numberInSurah)
+    }
+    // 0: التفسير، 1: أسباب النزول، 2: الإعراب، 3: معاني المفردات
+    var activeTab by remember(ayah.globalNumber) { mutableIntStateOf(0) }
 
     val isDark = isSystemInDarkTheme()
     val verseCardBg = if (isDark) {
@@ -168,50 +174,141 @@ fun TafsirBottomSheet(
                     }
                 }
 
-                // Clean scholarly switcher when both Tafsirs are available
-                if (hasSecond) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf("التفسير الميسّر", "المختصر", "عرض الاثنين").forEachIndexed { idx, label ->
-                            val selected = activeTab == idx
-                            FilterChip(
-                                selected = selected,
-                                onClick = { activeTab = idx },
-                                label = {
-                                    Text(
-                                        label,
-                                        fontSize = 11.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                        maxLines = 1
-                                    )
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                            )
-                        }
+                // Scholarly tabs: التفسير | أسباب النزول | الإعراب | معاني المفردات
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        "التفسير",
+                        "أسباب النزول",
+                        "الإعراب",
+                        "معاني المفردات"
+                    ).forEachIndexed { idx, label ->
+                        val selected = activeTab == idx
+                        FilterChip(
+                            selected = selected,
+                            onClick = { activeTab = idx },
+                            label = {
+                                Text(
+                                    label,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("ayah_tab_$idx")
+                        )
                     }
                 }
 
-                // Tafsir Al-Muyassar Card
-                if (activeTab == 0 || activeTab == 2 || !hasSecond) {
-                    TafsirContentBlock(
-                        sourceTitle = "التفسير الميسّر",
-                        body = ayah.tafsir,
-                        accent = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                // Al-Mukhtasar Card
-                if (hasSecond && (activeTab == 1 || activeTab == 2)) {
-                    TafsirContentBlock(
-                        sourceTitle = "المختصر في التفسير",
-                        body = ayah.tafsir2,
-                        accent = gold,
-                        textModifier = Modifier.testTag("tafsir_mokhtasar_text")
-                    )
+                when (activeTab) {
+                    0 -> {
+                        TafsirContentBlock(
+                            sourceTitle = "التفسير الميسّر (مجمع الملك فهد)",
+                            body = ayah.tafsir,
+                            accent = MaterialTheme.colorScheme.primary
+                        )
+                        if (hasSecond) {
+                            TafsirContentBlock(
+                                sourceTitle = "المختصر في التفسير",
+                                body = ayah.tafsir2,
+                                accent = gold,
+                                textModifier = Modifier.testTag("tafsir_mokhtasar_text")
+                            )
+                        }
+                    }
+                    1 -> {
+                        val asbab = insight?.asbabAlNuzul
+                        val src = insight?.asbabSource
+                        if (!asbab.isNullOrBlank()) {
+                            TafsirContentBlock(
+                                sourceTitle = "أسباب النزول",
+                                body = "$asbab\n\nالمرجع: ${src.orEmpty()}",
+                                accent = MaterialTheme.colorScheme.primary,
+                                textModifier = Modifier.testTag("ayah_asbab_text")
+                            )
+                        } else {
+                            TafsirContentBlock(
+                                sourceTitle = "أسباب النزول",
+                                body = "لا تتوفر رواية خاصة موثقة لسبب نزول هذه الآية في القاعدة المدمجة؛ إذ إن كثيرًا من آيات القرآن نزلت ابتداءً للبيان والتشريع دون سبب خاص.",
+                                accent = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    2 -> {
+                        val irab = insight?.irab
+                        if (!irab.isNullOrBlank()) {
+                            TafsirContentBlock(
+                                sourceTitle = "إعراب الآية",
+                                body = "$irab\n\nالمرجع: ${insight.irabSource}",
+                                accent = gold,
+                                textModifier = Modifier.testTag("ayah_irab_text")
+                            )
+                        } else {
+                            TafsirContentBlock(
+                                sourceTitle = "إعراب الآية",
+                                body = "إعراب هذه الآية غير مضاف بعد في النسخة المحلية المدمجة، وتستطيع الاطلاع على التفسير الميسّر والمختصر مباشرةً بدون إنترنت.",
+                                accent = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    3 -> {
+                        val words = insight?.vocab.orEmpty()
+                        if (words.isNotEmpty()) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().testTag("ayah_vocab_card"),
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = "معاني المفردات وغريب القرآن",
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    )
+                                    words.forEach { w ->
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(
+                                                text = "• ${w.word}:",
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = rsp(15f),
+                                                color = gold
+                                            )
+                                            Text(
+                                                text = w.meaning,
+                                                fontSize = rsp(15f),
+                                                lineHeight = rsp(24f),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = "المرجع: ${insight?.vocabSource.orEmpty()}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        } else {
+                            TafsirContentBlock(
+                                sourceTitle = "معاني المفردات",
+                                body = "لا توجد مفردات غريبة مسجلة محليًا لهذه الآية في النسخة الحالية.",
+                                accent = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
 

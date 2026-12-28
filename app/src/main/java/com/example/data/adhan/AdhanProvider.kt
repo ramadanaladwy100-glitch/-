@@ -51,7 +51,9 @@ object AdhanProvider {
         )
     )
 
-    // أذان من أنحاء العالم الإسلامي
+    // أذان من أنحاء العالم الإسلامي (مجموعات archive.org موثّقة ومفتوحة)
+    private const val BASE_NOTIF = "https://archive.org/download/adhan.notifications"
+
     val worldAdhan: List<AdhanItem> = listOf(
         AdhanItem(
             id = "makkah",
@@ -76,10 +78,38 @@ object AdhanProvider {
         ),
         AdhanItem(
             id = "afasy",
-            title = "الأذان",
+            title = "الأذان — مشاري العفاسي",
             muezzin = "الشيخ مشاري بن راشد العفاسي",
             place = "الكويت",
             audioUrl = "$BASE/A%20Very%20Beautiful%20Adzan%20by%20Mishary%20Al%20Afasy.mp3"
+        ),
+        AdhanItem(
+            id = "afasy_fajr",
+            title = "أذان الفجر — مشاري العفاسي",
+            muezzin = "الشيخ مشاري بن راشد العفاسي",
+            place = "الكويت",
+            audioUrl = "$BASE_NOTIF/Mishary_Rashid_al_Afasy_Fajr_Adhan.mp3"
+        ),
+        AdhanItem(
+            id = "afasy_fajr_dua",
+            title = "أذان الفجر مع الدعاء — العفاسي",
+            muezzin = "الشيخ مشاري بن راشد العفاسي",
+            place = "الكويت",
+            audioUrl = "$BASE_NOTIF/Mishary_Rashid_al_Afasy_Fajr_Adhan_with_Dua.mp3"
+        ),
+        AdhanItem(
+            id = "qatami",
+            title = "الأذان — ناصر القطامي",
+            muezzin = "الشيخ ناصر القطامي",
+            place = "السعودية",
+            audioUrl = "$BASE_NOTIF/Nasser_al_Qatami_Adhan.mp3"
+        ),
+        AdhanItem(
+            id = "qatami_dua",
+            title = "الأذان مع الدعاء — ناصر القطامي",
+            muezzin = "الشيخ ناصر القطامي",
+            place = "السعودية",
+            audioUrl = "$BASE_NOTIF/Nasser_al_Qatami_Adhan_with_Dua.mp3"
         )
     )
 }

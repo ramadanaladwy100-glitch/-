@@ -46,7 +46,7 @@ object AlarmKeepAlive {
     }
 
     /** إعادة جدولة كل حاجة مرة واحدة: المنبهات المحلية + منبهات الصلاة من قاعدة البيانات. */
-    fun fullRearm(c: Context) {
+    fun fullRearm(c: Context, forceReplace: Boolean = false) {
         BootReceiver.rearmLocal(c)
         val db = TarteeliDatabase.getDatabase(c)
         val repo = PrayerRepository(db.tarteeliDao())
@@ -58,7 +58,8 @@ object AlarmKeepAlive {
             c,
             pair.second,
             pair.first.notificationsEnabled,
-            NotificationPrefs.isAzkarRemindersEnabled(c)
+            NotificationPrefs.isAzkarRemindersEnabled(c),
+            forceReplace = forceReplace
         )
         TarteeliClockWidgetProvider.refreshAll(c)
     }

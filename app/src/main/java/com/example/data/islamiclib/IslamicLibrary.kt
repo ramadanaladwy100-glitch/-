@@ -7,10 +7,12 @@ import java.io.File
 
 /** تصنيفات المكتبة الإسلامية */
 enum class LibCategory(val id: String, val title: String) {
-    HADITH("hadith", "حديث وسنة"),
+    AQIDAH("aqidah", "العقيدة"),
     TAFSIR("tafsir", "تفسير وعلوم القرآن"),
+    HADITH("hadith", "حديث وسنة"),
     SIRA("sira", "السيرة النبوية"),
-    TAZKIYA("tazkiya", "تزكية النفس");
+    FIQH("fiqh", "الفقه"),
+    TAZKIYA("tazkiya", "الرقائق وتزكية النفس");
 
     companion object {
         fun of(id: String?): LibCategory = entries.firstOrNull { it.id == id } ?: TAZKIYA
