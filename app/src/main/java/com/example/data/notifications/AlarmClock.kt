@@ -24,19 +24,34 @@ object AlarmClock {
     private const val KEY_LOG = "miss_log"
     private const val MAX_LOG = 8
 
-    /** مهلة بعد موعد المنبه قبل ما نعتبره فايت (النظام بيأخر التنبيه دقايق ساعات). */
+    /** مهلة قصيرة لحساب علامة (متأخر X دقيقة) في العنوان. */
     const val GRACE_MS = 3 * 60 * 1000L
 
-    /**
-     * الأذان له مهلة أطول: الفجر بيجي والموبايل نايم في Doze والنظام بيأخر المنبه
-     * دقايق كتير، وكان الأذان بيتشال كأنه «فات» فيسكت خالص. الأفضل يشتغل متأخر
-     * عن إنه ما يشتغلش أبدًا.
-     */
+    /** مهلة الأذان وقيام الليل: الموبايل نايم في Doze والأفضل يشتغل متأخر عن إنه يسكت. */
     const val ADHAN_GRACE_MS = 45 * 60 * 1000L
+
+    /** مهلة الإقامة: لو اتأخرت بسبب تقييد النظام خلال 20 دقيقة تشتغل بدل ما تضيع. */
+    const val IQAMA_GRACE_MS = 20 * 60 * 1000L
+
+    /** مهلة التنبيه قبل الصلاة: تشتغل طالما الأذان نفسه لسه ما جاش (حتى 15 دقيقة). */
+    const val PRE_GRACE_MS = 15 * 60 * 1000L
+
+    /** مهلة الأذكار والتذكيرات اليومية: صالحة حتى ساعة كاملة بعد موعدها. */
+    const val REMINDER_GRACE_MS = 60 * 60 * 1000L
 
     fun graceFor(key: String): Long = when {
         key.startsWith("adhan_") -> ADHAN_GRACE_MS
-        key == "qiyam" -> ADHAN_GRACE_MS // منبه بالليل والموبايل نايم: الأفضل يشتغل متأخر عن إنه ما يشتغلش
+        key == "qiyam" -> ADHAN_GRACE_MS
+        key == "prayer_105" || key == "prayer_106" -> REMINDER_GRACE_MS
+        key.startsWith("prayer_") -> {
+            val req = key.removePrefix("prayer_").toIntOrNull() ?: -1
+            when (req) {
+                in 107..111 -> PRE_GRACE_MS
+                in 112..116 -> IQAMA_GRACE_MS
+                else -> REMINDER_GRACE_MS
+            }
+        }
+        key.startsWith("rem_") || key == K_SALAWAT || key.startsWith("ramadan_") -> REMINDER_GRACE_MS
         else -> GRACE_MS
     }
 
@@ -93,14 +108,14 @@ object AlarmClock {
 
     private fun p(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** منبه اتجدول: نسجّل الموعد ونمسح أي أثر تنفيذ قديم. */
+    /** منبه اتجدول: نسجّل الموعد ونمسح أي أثر تنفيذ أو وصول قديم. */
     fun set(c: Context, key: String, at: Long) {
-        try { p(c).edit().putLong("t_$key", at).remove("f_$key").apply() } catch (_: Exception) {}
+        try { p(c).edit().putLong("t_$key", at).remove("f_$key").remove("a_$key").apply() } catch (_: Exception) {}
     }
 
     /** مفيش منبه مجدول لهذا العنصر. */
     fun clear(c: Context, key: String) {
-        try { p(c).edit().remove("t_$key").remove("f_$key").apply() } catch (_: Exception) {}
+        try { p(c).edit().remove("t_$key").remove("f_$key").remove("a_$key").apply() } catch (_: Exception) {}
     }
 
     fun get(c: Context, key: String): Long? = try {
@@ -155,12 +170,24 @@ object AlarmClock {
 
     fun isMissed(c: Context, key: String, now: Long = System.currentTimeMillis()): Boolean {
         val at = get(c, key) ?: return false
-        // مهلة كل نوع (الأذان ٤٥ دقيقة، التذكيرات ٣ دقايق) — مش مهلة واحدة للكل،
-        // وإلا أذان اتأخر ٥ دقايق في Doze يتسجل «فايت» وهو لسه جوه مهلته.
         if (now < at + graceFor(key)) return false
         val fired = firedAt(c, key) ?: return true
         return fired < at - FIRE_TOLERANCE_MS
     }
+
+    /** المنبهات المستحقة اللي فات موعدها ولم تُسلّم بعد ولسه جوه مهلتها — للإنقاذ الفوري. */
+    fun dueUndeliveredKeys(c: Context, keys: Collection<String>, now: Long = System.currentTimeMillis()): List<String> =
+        keys.filter { key ->
+            val at = get(c, key) ?: return@filter false
+            now >= at && now < at + graceFor(key) && !alreadyFired(c, key)
+        }
+
+    /** أقرب موعد منبه مستقبلي لم يُنفذ بعد. */
+    fun nextPendingAlarmAt(c: Context, keys: Collection<String>, now: Long = System.currentTimeMillis()): Long? =
+        keys.mapNotNull { key ->
+            val at = get(c, key) ?: return@mapNotNull null
+            if (alreadyFired(c, key)) null else at.takeIf { it >= now - 60_000L }
+        }.minOrNull()
 
     /** يسجّل الفوات مرة واحدة لكل موعد، بدون تكرار. */
     @Synchronized

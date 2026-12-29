@@ -21,11 +21,23 @@ object SystemAlarm {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key, value).apply()
     }
 
-    /** شاشة عرض افتراضية: أي منبه من غير شاشة كان بيتحجز بالطريقة الأضعف. بندّي كلهم واحدة. */
-    private fun launchShow(c: Context): PendingIntent {
+    /** هل التنبيه حرج زمنياً ويستحق خانة المنبه الرسمي في النظام (setAlarmClock)؟ */
+    fun isTimeCritical(key: String, tracked: Boolean): Boolean {
+        if (!tracked) return false // منبه الأمان يستخدم setExactAndAllowWhileIdle لتنويع مسار الاستيقاظ على أجهزة Transsion/itel
+        if (key.startsWith("adhan_") || key == "qiyam" || key == "iqama_test" || key.startsWith("ramadan_")) return true
+        if (key.startsWith("prayer_")) {
+            val req = key.removePrefix("prayer_").toIntOrNull() ?: return false
+            return req in 107..116 // التنبيه قبل الصلاة والإقامة
+        }
+        return false
+    }
+
+    /** شاشة عرض فريدة لكل منبه لتجنب تصادم PendingIntent مع requestCode = 0. */
+    private fun launchShow(c: Context, key: String): PendingIntent {
         val intent = c.packageManager.getLaunchIntentForPackage(c.packageName)
             ?: Intent(c, com.example.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return PendingIntent.getActivity(c, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val reqCode = ((key.hashCode() and 0x7FFFFFFF).coerceAtLeast(1))
+        return PendingIntent.getActivity(c, reqCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
     data class ArmResult(
@@ -42,8 +54,9 @@ object SystemAlarm {
         operation: PendingIntent,
         show: PendingIntent? = null,
         tracked: Boolean = true,
-        logEvent: Boolean = tracked
-    ): Boolean = armDetailed(c, key, at, operation, show, tracked, logEvent).ok
+        logEvent: Boolean = tracked,
+        skipIfIdentical: Boolean = true
+    ): Boolean = armDetailed(c, key, at, operation, show, tracked, logEvent, skipIfIdentical).ok
 
     @Synchronized
     fun armDetailed(
@@ -53,17 +66,33 @@ object SystemAlarm {
         operation: PendingIntent,
         show: PendingIntent? = null,
         tracked: Boolean = true,
-        logEvent: Boolean = tracked
+        logEvent: Boolean = tracked,
+        skipIfIdentical: Boolean = false
     ): ArmResult {
+        val exact = exactAllowed(c)
+        val useAlarmClock = isTimeCritical(key, tracked)
+        val expectedMode = when {
+            exact && useAlarmClock -> "alarmclock"
+            exact -> "exact_idle"
+            else -> "inexact"
+        }
+        // عند الفحص الدوري (كل 15 دقيقة): لا نعيد حجز نفس الموعد المطابق حتى لا نُنهك AlarmManager ولا نغرق السجل.
+        if (tracked && skipIfIdentical &&
+            AlarmClock.get(c, key) == at &&
+            ApiDiag.mode(c, key) == expectedMode &&
+            !AlarmClock.isMissed(c, key)
+        ) {
+            return ArmResult(ok = true, mode = expectedMode, error = null)
+        }
+
         if (tracked) AlarmClock.noteMiss(c, key, replacing = true)
         val alarm = c.getSystemService(AlarmManager::class.java)
-        val exact = exactAllowed(c)
-        val showPi = show ?: runCatching { launchShow(c) }.getOrNull()
+        val showPi = if (useAlarmClock) (show ?: runCatching { launchShow(c, key) }.getOrNull()) else null
         try {
-            // نستخدم setAlarmClock عندما يكون الإذن متاحًا لأنه الأقوى لتخطي Doze وقيود الشركات،
-            // أو setExactAndAllowWhileIdle كبديل دقيق، ثم setAndAllowWhileIdle كملاذ أخير مع تحذير واضح.
+            // للمواعيد الحرجة نستخدم setAlarmClock، وللتذكيرات ومنبه الأمان نستخدم setExactAndAllowWhileIdle
+            // لتحقيق ازدواجية حقيقية بين واجهتين مختلفتين في النظام (مهم جدًا على هواتف itel/Transsion).
             val mode = when {
-                exact && showPi != null -> {
+                exact && useAlarmClock && showPi != null -> {
                     alarm.setAlarmClock(AlarmManager.AlarmClockInfo(at, showPi), operation); "alarmclock"
                 }
                 exact -> {
@@ -74,7 +103,7 @@ object SystemAlarm {
                 }
             }
             if (tracked) AlarmClock.set(c, key, at)
-            ApiDiag.record(c, key, mode)
+            if (tracked) ApiDiag.record(c, key, mode)
             val warning = if (mode == "inexact") "إذن المنبهات الدقيقة مقفول؛ التنبيه ممكن يتأخر أثناء السكون" else null
             issue(c, key, warning)
             if (logEvent) {

@@ -152,7 +152,35 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
 
     private val _moreDestination = MutableStateFlow<String?>(null)
     val moreDestination: StateFlow<String?> = _moreDestination.asStateFlow()
-    fun openMore(name: String?) { _moreDestination.value = name; _currentTab.value = AppNavTab.MORE }
+    private val _moreStack = ArrayDeque<String?>()
+
+    /** يفتح شاشة من الجذر (يفرّغ السجل) أو يفتح مركز المزيد عند تمرير null */
+    fun openMore(name: String?) {
+        _moreStack.clear()
+        _moreDestination.value = name
+        _currentTab.value = AppNavTab.MORE
+    }
+
+    /** يفتح قسماً فرعياً فوق الشاشة الحالية حتى يعود زر الرجوع للخطوة السابقة بدقة */
+    fun pushMore(name: String) {
+        if (_currentTab.value == AppNavTab.MORE && _moreDestination.value != name) {
+            _moreStack.addLast(_moreDestination.value)
+        } else if (_currentTab.value != AppNavTab.MORE) {
+            _moreStack.clear()
+        }
+        _moreDestination.value = name
+        _currentTab.value = AppNavTab.MORE
+    }
+
+    /** يرجع خطوة واحدة داخل سلسلة الأقسام الفرعية أو يعود للرئيسية عند الفراغ */
+    fun popMore() {
+        if (_moreStack.isNotEmpty()) {
+            _moreDestination.value = _moreStack.removeLast()
+        } else {
+            _moreDestination.value = null
+            _currentTab.value = AppNavTab.HOME
+        }
+    }
 
     // فتح المصحف على صفحة معينة (من الختمة أو الورد)
     private val _mushafJumpPage = MutableStateFlow<Int?>(null)
@@ -193,7 +221,13 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
             _isPrayerSettingsOpen.value -> closePrayerSettings()
             _isQiblaOpen.value -> closeQibla()
             _isAsmaOpen.value -> closeAsma()
-            _currentTab.value == AppNavTab.MORE && _moreDestination.value != null -> openMore(null)
+            _currentTab.value == AppNavTab.MORE && _moreStack.isNotEmpty() -> {
+                _moreDestination.value = _moreStack.removeLast()
+            }
+            _currentTab.value == AppNavTab.MORE && _moreDestination.value != null -> {
+                _moreDestination.value = null
+                _currentTab.value = AppNavTab.HOME
+            }
             _currentTab.value in secondaryTabs -> _currentTab.value = secondaryTabParent
             _currentTab.value != AppNavTab.HOME -> {
                 if (_currentTab.value == AppNavTab.QURAN) consumeMushafJump()
@@ -241,19 +275,19 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     val appDarkMode: StateFlow<Boolean?> = _appDarkMode.asStateFlow()
 
     private val _appTheme = MutableStateFlow(
-        if (!appPrefs.getBoolean("muslimuna_interior_v293", false)) {
+        if (!appPrefs.getBoolean("tarteely_original_v295", false)) {
             appPrefs.edit()
-                .putBoolean("muslimuna_interior_v293", true)
-                .putString("app_theme", com.example.ui.theme.THEME_MUSLIMUNA)
+                .putBoolean("tarteely_original_v295", true)
+                .putString("app_theme", com.example.ui.theme.THEME_TARTEELY)
                 .apply()
             com.example.data.more.DashboardPrefs.setHomeStyle(
                 application,
-                com.example.data.more.DashboardPrefs.HOME_MUSLIM
+                com.example.data.more.DashboardPrefs.HOME_TARTEELY
             )
-            com.example.ui.theme.THEME_MUSLIMUNA
+            com.example.ui.theme.THEME_TARTEELY
         } else {
-            appPrefs.getString("app_theme", com.example.ui.theme.THEME_MUSLIMUNA)
-                ?: com.example.ui.theme.THEME_MUSLIMUNA
+            appPrefs.getString("app_theme", com.example.ui.theme.THEME_TARTEELY)
+                ?: com.example.ui.theme.THEME_TARTEELY
         }
     )
     val appTheme: StateFlow<String> = _appTheme.asStateFlow()

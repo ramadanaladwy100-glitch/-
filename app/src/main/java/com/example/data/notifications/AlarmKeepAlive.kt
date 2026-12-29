@@ -47,6 +47,8 @@ object AlarmKeepAlive {
 
     /** إعادة جدولة كل حاجة مرة واحدة: المنبهات المحلية + منبهات الصلاة من قاعدة البيانات. */
     fun fullRearm(c: Context, forceReplace: Boolean = false) {
+        // أولًا: إنقاذ أي تنبيه حان موعده وتأخر بسبب Doze أو تقييد النظام قبل إعادة الجدولة
+        runCatching { AdhanNotificationScheduler.rescueDuePrayerAlarms(c) }
         BootReceiver.rearmLocal(c)
         val db = TarteeliDatabase.getDatabase(c)
         val repo = PrayerRepository(db.tarteeliDao())

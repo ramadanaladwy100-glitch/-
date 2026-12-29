@@ -196,11 +196,11 @@ object AdhanNotificationScheduler {
         )
     }
 
-    private fun showIntent(context: Context): PendingIntent {
+    private fun showIntent(context: Context, req: Int = 0): PendingIntent {
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?: Intent(context, com.example.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return PendingIntent.getActivity(
-            context, 0, intent,
+            context, 3000 + req, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
@@ -222,8 +222,8 @@ object AdhanNotificationScheduler {
     /** هل النظام سامح للمنبهات الدقيقة؟ (مهم لوقت الأذان بالظبط) */
     fun exactAlarmsAllowed(context: Context): Boolean = SystemAlarm.exactAllowed(context)
 
-    /** مهلة منبه الأمان: لو المنبه الأول ضاع، التاني يشغّل نفس النية. */
-    private const val SAFETY_DELAY_MS = 90_000L
+    /** مهلة منبه الأمان (يعمل عبر setExactAndAllowWhileIdle كبديل مستقل لـ setAlarmClock). */
+    private const val SAFETY_DELAY_MS = 45_000L
 
     const val REQ_TEST = 199
     const val KEY_TEST = "adhan_test"
@@ -251,13 +251,26 @@ object AdhanNotificationScheduler {
         val remainingMs: Long
     )
 
-    private fun scheduleExact(context: Context, triggerAt: Long, pi: PendingIntent, req: Int = REQ_TEST, safety: PendingIntent? = null): SystemAlarm.ArmResult {
+    private fun scheduleExact(
+        context: Context,
+        triggerAt: Long,
+        pi: PendingIntent,
+        req: Int = REQ_TEST,
+        safety: PendingIntent? = null,
+        skipIfIdentical: Boolean = false
+    ): SystemAlarm.ArmResult {
         val real = req in 100..116
         val key = if (req == REQ_TEST) KEY_TEST else AlarmClock.prayerKey(req)
-        val result = SystemAlarm.armDetailed(context, key, triggerAt, pi, showIntent(context), tracked = true, logEvent = true)
-        // منبه أمان للصلوات الحقيقية فقط: يشتغل لو المنبه الأساسي ضاع، والمستقبل يلغيه فور نجاح الأساسي.
-        if (result.ok && real && safety != null) {
-            SystemAlarm.armDetailed(context, key, triggerAt + SAFETY_DELAY_MS, safety, showIntent(context), tracked = false, logEvent = false)
+        val result = SystemAlarm.armDetailed(
+            context, key, triggerAt, pi, showIntent(context, req),
+            tracked = true, logEvent = true, skipIfIdentical = skipIfIdentical
+        )
+        // منبه أمان للصلوات الحقيقية فقط عبر setExactAndAllowWhileIdle لتحقيق ازدواجية بين واجهتين مختلفتين.
+        if (result.ok && real && safety != null && !skipIfIdentical) {
+            SystemAlarm.armDetailed(
+                context, key, triggerAt + SAFETY_DELAY_MS, safety, show = null,
+                tracked = false, logEvent = false, skipIfIdentical = false
+            )
         }
         return result
     }
@@ -497,7 +510,7 @@ object AdhanNotificationScheduler {
         "من قال: سبحان الله وبحمده، مائة مرة، حُطَّت خطاياه وإن كانت مثل زبد البحر. (رواه البخاري ومسلم)"
     )
 
-    /** بيحجز المنبه الأساسي + منبه أمان بعده ٩٠ ثانية بنفس المحتوى ورقم طلب مختلف. */
+    /** بيحجز المنبه الأساسي + منبه أمان بعده ٤٥ ثانية عبر واجهة بديلة، ويتجنب التكرار إذا كان نفس الموعد محجوزاً بالفعل. */
     private fun armWithSafety(
         context: Context,
         at: Long,
@@ -509,22 +522,95 @@ object AdhanNotificationScheduler {
         prayer: String = "",
         forceReplace: Boolean = false
     ) {
-        // لو حارس المنبهات الدوري بيعيد الجدولة ووجد صلاة لسه داخل مهلتها وما اشتغلتش، نسيبها.
-        // أما عند تغيير المدينة أو المواقيت أو التوقيت (forceReplace = true)، نستبدل المنبه فورًا.
         val key = AlarmClock.prayerKey(req)
         val existing = AlarmClock.get(context, key)
         val now = System.currentTimeMillis()
+        // إذا كان الموعد قد حلّ وما زال ضمن مهلة الإنقاذ ولم يُسلّم بعد، نتركه ليتم إنقاذه بدلاً من نقله للغد.
         if (!forceReplace && existing != null && existing <= now &&
             now < existing + AlarmClock.graceFor(key) &&
             !AlarmClock.alreadyFired(context, key)
         ) return
+
+        // إذا كان نفس الموعد محجوزاً بالفعل وما زال PendingIntent موجوداً في النظام، لا نُنهك AlarmManager ولا السجل.
+        val mainIdentity = Intent(context, AdhanReceiver::class.java).setAction(ACTION_ALARM)
+        val existingPi = PendingIntent.getBroadcast(
+            context, req, mainIdentity, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        val safetyExistingPi = PendingIntent.getBroadcast(
+            context, req + 1000, mainIdentity, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        val identicalArmed = !forceReplace && existing == at && existingPi != null && !AlarmClock.isMissed(context, key, now)
+        if (identicalArmed && safetyExistingPi != null) return
 
         if (forceReplace) {
             cancelSafety(context, req)
         }
         val main = alarmPendingIntent(context, req, kind, title, body, clock, prayer)
         val safety = alarmPendingIntent(context, req, kind, title, body, clock, prayer, piRequestCode = req + 1000)
-        scheduleExact(context, at, main, req, safety)
+        scheduleExact(context, at, main, req, safety, skipIfIdentical = false)
+    }
+
+    /**
+     * إنقاذ فوري لأي تنبيه حان موعده وتأخر تسليمه من AlarmManager (مهم جدًا لهواتف itel/Transsion).
+     * يمر عبر نفس AdhanReceiver مع حماية منع التكرار الكاملة.
+     */
+    fun rescueDuePrayerAlarms(context: Context): Int {
+        val now = System.currentTimeMillis()
+        val keys = (100..116).map { AlarmClock.prayerKey(it) }
+        val due = AlarmClock.dueUndeliveredKeys(context, keys, now)
+        if (due.isEmpty()) return 0
+        var rescued = 0
+        for (key in due) {
+            val req = when {
+                key.startsWith("adhan_") -> 100 + (key.removePrefix("adhan_").toIntOrNull() ?: continue)
+                key.startsWith("prayer_") -> key.removePrefix("prayer_").toIntOrNull() ?: continue
+                else -> continue
+            }
+            val kind = when (req) {
+                in 100..104 -> "adhan"
+                105, 106 -> "azkar"
+                in 107..111 -> "pre"
+                in 112..116 -> "iqama"
+                else -> continue
+            }
+            val idx = when (req) {
+                in 100..104 -> req - 100
+                in 107..111 -> req - 107
+                in 112..116 -> req - 112
+                else -> -1
+            }
+            val prayerName = if (idx in 0..4) prayerNames[idx] else ""
+            val title = when (kind) {
+                "adhan" -> "حان الآن وقت صلاة $prayerName"
+                "pre" -> "صلاة $prayerName بعد قليل"
+                "iqama" -> "إقامة صلاة $prayerName"
+                else -> if (req == 105) "أذكار الصباح" else "أذكار المساء"
+            }
+            val body = when (kind) {
+                "adhan" -> "حيّ على الصلاة، حيّ على الفلاح"
+                "pre" -> "استعد للصلاة، باقي قليل على أذان $prayerName."
+                "iqama" -> "حيّ على الصلاة، حيّ على الفلاح"
+                else -> "تذكير بذكر الله"
+            }
+            val at = AlarmClock.get(context, key) ?: continue
+            val lateMin = ((now - at) / 60_000L).coerceAtLeast(0L)
+            AdhanEventLog.record(context, AdhanEventLog.STAGE_SYSTEM, key, "إنقاذ تنبيه متأخر من الحارس (${lateMin} د)")
+            val intent = Intent(context, AdhanReceiver::class.java).apply {
+                action = ACTION_ALARM
+                putExtra(EXTRA_KIND, kind)
+                putExtra(EXTRA_TITLE, title)
+                putExtra(EXTRA_BODY, body)
+                putExtra(EXTRA_REQ, req)
+                putExtra(EXTRA_CLOCK, testClockText(at))
+                putExtra(EXTRA_PRAYER, prayerName)
+                putExtra("rescued", true)
+            }
+            runCatching {
+                context.sendBroadcast(intent)
+                rescued++
+            }
+        }
+        return rescued
     }
 
     fun scheduleAll(

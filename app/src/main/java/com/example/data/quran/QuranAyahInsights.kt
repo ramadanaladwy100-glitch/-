@@ -327,5 +327,8 @@ object QuranAyahInsights {
 
     fun forAyah(surah: Int, ayah: Int): AyahInsight? = entries[surah to ayah]
 
+    fun allEntries(): List<AyahInsight> =
+        entries.values.sortedWith(compareBy({ it.surah }, { it.ayah }))
+
     fun count(): Int = entries.size
 }

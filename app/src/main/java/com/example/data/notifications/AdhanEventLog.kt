@@ -14,7 +14,7 @@ import java.util.Locale
 object AdhanEventLog {
     private const val PREFS = "tarteeli_adhan_event_log"
     private const val KEY_EVENTS = "events_json"
-    private const val MAX_EVENTS = 30
+    private const val MAX_EVENTS = 50
 
     const val STAGE_SCHEDULED = "SCHEDULED"
     const val STAGE_CANCELLED = "CANCELLED"

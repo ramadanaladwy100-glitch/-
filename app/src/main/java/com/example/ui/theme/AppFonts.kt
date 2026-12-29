@@ -42,3 +42,8 @@ val LocalQuranFont = compositionLocalOf<FontFamily> { FontFamily.Serif }
 
 /** خط مصحف مجمع الملك فهد (حفص عثماني) — بيستخدمه وضع التلفزيون لعرض الآيات */
 val KfgqpcHafsFont = FontFamily(Font(R.font.kfgqpc_hafs))
+
+/** خطوط هوية ترتيلي الأصلية (محمّلة محلياً بالكامل بدون إنترنت) */
+val TarteelyUiFont = FontFamily(Font(R.font.cairo))
+val TarteelySerifFont = FontFamily(Font(R.font.amiri))
+val TarteelyDisplayFont = FontFamily(Font(R.font.reem_kufi))

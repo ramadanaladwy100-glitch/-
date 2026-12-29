@@ -5,11 +5,15 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -24,6 +28,22 @@ import com.example.R
  */
 class KeepAliveService : Service() {
 
+    private val handler = Handler(Looper.getMainLooper())
+    private var receiverRegistered = false
+    @Volatile private var lastRescueCheckMs = 0L
+
+    private val watchdogRunnable = Runnable {
+        checkDueAlarmsAsync()
+        scheduleNextWatchdogTick()
+    }
+
+    private val screenTickReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            checkDueAlarmsAsync()
+            scheduleNextWatchdogTick()
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -34,11 +54,14 @@ class KeepAliveService : Service() {
         }
         return try {
             goForeground()
+            registerWatchdogReceiver()
+            checkDueAlarmsAsync()
+            scheduleNextWatchdogTick()
             prefs.edit()
                 .putLong(K_STARTED_AT, System.currentTimeMillis())
                 .putBoolean(K_RUNNING, true)
                 .apply()
-            FsDiag.record(this, "keepalive", "شغالة")
+            FsDiag.record(this, "keepalive", "شغالة مع حارس الإنقاذ")
             START_STICKY
         } catch (t: Throwable) {
             FsDiag.record(this, "keepalive", "فشل التشغيل: ${t.javaClass.simpleName}: ${(t.message ?: "").take(100)}")
@@ -46,6 +69,47 @@ class KeepAliveService : Service() {
             stopSelf()
             START_NOT_STICKY
         }
+    }
+
+    private fun registerWatchdogReceiver() {
+        if (receiverRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        runCatching {
+            ContextCompat.registerReceiver(this, screenTickReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            receiverRegistered = true
+        }
+    }
+
+    private fun unregisterWatchdogReceiver() {
+        if (!receiverRegistered) return
+        runCatching { unregisterReceiver(screenTickReceiver) }
+        receiverRegistered = false
+    }
+
+    private fun checkDueAlarmsAsync() {
+        val now = System.currentTimeMillis()
+        if (now - lastRescueCheckMs < 15_000L) return
+        lastRescueCheckMs = now
+        val app = applicationContext
+        Thread {
+            runCatching {
+                AdhanNotificationScheduler.rescueDuePrayerAlarms(app)
+            }
+        }.start()
+    }
+
+    /** بدون WakeLock أو polling مكثف: نضبط فحصًا واحدًا بعد أقرب منبه بـ 20 ثانية كشبكة أمان داخل العملية. */
+    private fun scheduleNextWatchdogTick() {
+        handler.removeCallbacks(watchdogRunnable)
+        val now = System.currentTimeMillis()
+        val keys = (100..116).map { AlarmClock.prayerKey(it) }
+        val nextAt = AlarmClock.nextPendingAlarmAt(this, keys, now) ?: return
+        val delayMs = ((nextAt + 20_000L) - now).coerceIn(20_000L, 30 * 60_000L)
+        handler.postDelayed(watchdogRunnable, delayMs)
     }
 
     private fun goForeground() {
@@ -98,6 +162,8 @@ class KeepAliveService : Service() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(watchdogRunnable)
+        unregisterWatchdogReceiver()
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(K_RUNNING, false).apply()
         recordKill("اتقتلت")
         if (getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(K_ENABLED, true)) scheduleRestart(this)

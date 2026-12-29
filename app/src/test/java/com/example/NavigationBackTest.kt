@@ -30,7 +30,7 @@ class NavigationBackTest {
      * رئيسية واحدة بالظبط — مش بنشيل الـassert، بنقبله على النسختين.
      */
     private fun assertOnHomeScreen() {
-        val counts = listOf("home_screen", "modern_home_dashboard", "ana_muslim_home_screen")
+        val counts = listOf("home_screen", "modern_home_dashboard", "ana_muslim_home_screen", "tarteely_home_screen")
             .associateWith { compose.onAllNodesWithTag(it).fetchSemanticsNodes().size }
         assertEquals(
             "لازم نرجع لشاشة رئيسية واحدة بالظبط (classic/modern/muslim=$counts)",

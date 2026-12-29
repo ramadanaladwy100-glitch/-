@@ -186,19 +186,26 @@ open class TarteeliClockWidgetProvider : AppWidgetProvider() {
             try {
                 val am = context.getSystemService(AlarmManager::class.java) ?: return
                 val now = System.currentTimeMillis()
-                // على رأس الدقيقة بالظبط: العقارب بتترسم من الوقت الحالي، فالتحديث
-                // لازم يقع مع تغيّر الدقيقة مش بعدها بـ٥٥ ثانية
+                val nextPrayer = nextPrayerAt(context)
+                // الشاشة مقفولة: لا نصحّي المعالج كل دقيقة بأمر setExactAndAllowWhileIdle لأن أجهزة
+                // itel/Transsion بتحجب منبهات التطبيقات كثيرة الاستيقاظ! نصحّيه مرة واحدة فقط عند الصلاة القادمة.
+                if (!screenOn(context)) {
+                    if (nextPrayer != null && nextPrayer + 1000L > now + 5000L) {
+                        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextPrayer + 1000L, refreshPi(context, cls))
+                    } else {
+                        cancelRefresh(context, cls)
+                    }
+                    return
+                }
+                // على رأس الدقيقة بالظبط والشاشة مفتوحة
                 var at = if (Build.VERSION.SDK_INT >= 31) {
                     (now / 60_000L + 1) * 60_000L
                 } else {
                     now + REFRESH_EVERY_MS
                 }
-                nextPrayerAt(context)?.let { prayerAt ->
+                nextPrayer?.let { prayerAt ->
                     if (prayerAt + 1000L in (now + 5000L)..at) at = prayerAt + 1000L
                 }
-                // RTC_WAKEUP + AllowWhileIdle: المنبّه العادي (RTC من غير wakeup) بيتأجّل
-                // في وضع النوم، فالويدجت يفضل واقف ساعات. لو الإذن الدقيق ناقص بنستخدم
-                // النسخة اللي بتصحّي من النوم برضه بدل منبّه عادي بيتأجّل.
                 if (SystemAlarm.exactAllowed(context)) {
                     am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, refreshPi(context, cls))
                 } else {

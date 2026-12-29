@@ -155,15 +155,27 @@ fun HomeScreen(
                 ) {
                     AssistChip(
                         onClick = {
+                            com.example.data.more.DashboardPrefs.setHomeStyle(context, com.example.data.more.DashboardPrefs.HOME_TARTEELY)
+                            viewModel.setAppTheme(com.example.ui.theme.THEME_TARTEELY)
+                        },
+                        label = { Text("ترتيلي الجديد", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                        leadingIcon = { Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(16.dp)) },
+                        modifier = Modifier.testTag("switch_to_tarteely_btn")
+                    )
+                    AssistChip(
+                        onClick = {
                             com.example.data.more.DashboardPrefs.setHomeStyle(context, com.example.data.more.DashboardPrefs.HOME_MUSLIM)
                             viewModel.setAppTheme(com.example.ui.theme.THEME_MUSLIMUNA)
                         },
                         label = { Text("أنا مسلم", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
-                        leadingIcon = { Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(16.dp)) },
+                        leadingIcon = { Icon(Icons.Default.Mosque, null, modifier = Modifier.size(16.dp)) },
                         modifier = Modifier.testTag("switch_to_muslim_btn")
                     )
                     AssistChip(
-                        onClick = { com.example.data.more.DashboardPrefs.setHomeStyle(context, com.example.data.more.DashboardPrefs.HOME_MODERN) },
+                        onClick = {
+                            com.example.data.more.DashboardPrefs.setHomeStyle(context, com.example.data.more.DashboardPrefs.HOME_MODERN)
+                            viewModel.setAppTheme(com.example.ui.theme.THEME_CREAM)
+                        },
                         label = { Text("العصرية", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
                         leadingIcon = { Icon(Icons.Default.Dashboard, null, modifier = Modifier.size(16.dp)) },
                         modifier = Modifier.testTag("switch_to_modern_btn")

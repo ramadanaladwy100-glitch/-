@@ -54,18 +54,32 @@ fun CustomizationCenterScreen(
     val primary = MaterialTheme.colorScheme.primary
 
     SubScaffold("مركز التخصيص والإعدادات", onBack) {
-        // 1. نمط الصفحة الرئيسية (أنا مسلم ومسلمونا + العصرية + الكلاسيكية دون حذف أي تصميم)
-        CustomizeSectionHeader("نمط التطبيق والصفحة الرئيسية", Icons.Default.Dashboard)
+        // 1. نمط الصفحة الرئيسية (ترتيلي الجديد + التصميم القديم الكلاسيكي + العصرية + أنا مسلم دون حذف أي تصميم)
+        CustomizeSectionHeader("نمط التطبيق والتصميم البديل", Icons.Default.Dashboard)
         HomeStyleCard(
-            title = "أنا مسلم ومسلمونا (خارجي وداخلي)",
-            subtitle = "تصميم روحاني متكامل للرئيسية والشاشات الداخلية والأشرطة العلوية والسفلية مع بقاء التصميمات القديمة",
-            selected = homeStyle == DashboardPrefs.HOME_MUSLIM,
+            title = "ترتيلي الجديد (الأقسام والبطاقات المستقلة)",
+            subtitle = "هوية زمردية وذهبية وكريمية هادئة مع تنظيم كل قسم في بطاقات وصفحات مستقلة",
+            selected = homeStyle == DashboardPrefs.HOME_TARTEELY,
             icon = Icons.Default.AutoAwesome,
-            tag = "style_muslim_card",
+            tag = "style_tarteely_card",
             modifier = Modifier.fillMaxWidth(),
             onClick = {
-                DashboardPrefs.setHomeStyle(context, DashboardPrefs.HOME_MUSLIM)
-                viewModel.setAppTheme(com.example.ui.theme.THEME_MUSLIMUNA)
+                DashboardPrefs.setHomeStyle(context, DashboardPrefs.HOME_TARTEELY)
+                viewModel.setAppTheme(com.example.ui.theme.THEME_TARTEELY)
+            }
+        )
+        HomeStyleCard(
+            title = "التصميم القديم (الواجهة الكلاسيكية)",
+            subtitle = "استعادة الشكل القديم الكامل: الرئيسية الكلاسيكية، شريط التنقل السابق، والألوان الزمردية السابقة دون حذف الجديد",
+            selected = homeStyle == DashboardPrefs.HOME_CLASSIC,
+            icon = Icons.Default.History,
+            tag = "style_classic_card",
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                DashboardPrefs.setHomeStyle(context, DashboardPrefs.HOME_CLASSIC)
+                if (appThemeId == com.example.ui.theme.THEME_TARTEELY || appThemeId == com.example.ui.theme.THEME_MUSLIMUNA) {
+                    viewModel.setAppTheme(com.example.ui.theme.THEME_EMERALD)
+                }
             }
         )
         Row(
@@ -79,16 +93,24 @@ fun CustomizationCenterScreen(
                 icon = Icons.Default.SpaceDashboard,
                 tag = "style_modern_card",
                 modifier = Modifier.weight(1f),
-                onClick = { DashboardPrefs.setHomeStyle(context, DashboardPrefs.HOME_MODERN) }
+                onClick = {
+                    DashboardPrefs.setHomeStyle(context, DashboardPrefs.HOME_MODERN)
+                    if (appThemeId == com.example.ui.theme.THEME_TARTEELY || appThemeId == com.example.ui.theme.THEME_MUSLIMUNA) {
+                        viewModel.setAppTheme(com.example.ui.theme.THEME_CREAM)
+                    }
+                }
             )
             HomeStyleCard(
-                title = "الواجهة الكلاسيكية",
-                subtitle = "الواجهة الأصلية كاملة دون تغيير",
-                selected = homeStyle == DashboardPrefs.HOME_CLASSIC,
-                icon = Icons.Default.Home,
-                tag = "style_classic_card",
+                title = "أنا مسلم ومسلمونا",
+                subtitle = "التصميم الروحاني الخارجي والداخلي",
+                selected = homeStyle == DashboardPrefs.HOME_MUSLIM,
+                icon = Icons.Default.Mosque,
+                tag = "style_muslim_card",
                 modifier = Modifier.weight(1f),
-                onClick = { DashboardPrefs.setHomeStyle(context, DashboardPrefs.HOME_CLASSIC) }
+                onClick = {
+                    DashboardPrefs.setHomeStyle(context, DashboardPrefs.HOME_MUSLIM)
+                    viewModel.setAppTheme(com.example.ui.theme.THEME_MUSLIMUNA)
+                }
             )
         }
 

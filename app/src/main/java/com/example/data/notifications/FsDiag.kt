@@ -23,6 +23,27 @@ object FsDiag {
 
     fun clear(c: Context) { try { p(c).edit().clear().commit() } catch (_: Exception) {} }
 
+    /** يمسح بيانات المحاولة السابقة قبل أذان جديد مع إبقاء حالة الخدمة الدائمة. */
+    fun startFreshRun(c: Context) {
+        try {
+            p(c).edit()
+                .remove("receiver")
+                .remove("service")
+                .remove("service_err")
+                .remove("player")
+                .remove("notify")
+                .remove("direct")
+                .remove("fallback")
+                .remove("state")
+                .remove("late")
+                .remove("completed")
+                .remove("missed")
+                .remove("safety")
+                .remove("clip")
+                .apply()
+        } catch (_: Exception) {}
+    }
+
     fun canDrawOverlays(c: Context): Boolean = try { Settings.canDrawOverlays(c) } catch (_: Throwable) { false }
 
     /** خلاصة قصيرة: فين المشكلة بالظبط، سطر لكل مرحلة. */

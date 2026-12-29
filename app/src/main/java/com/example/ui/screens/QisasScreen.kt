@@ -212,7 +212,7 @@ fun QisasScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QissaDetailScreen(qissa: Qissa, onBack: () -> Unit) {
+internal fun QissaDetailScreen(qissa: Qissa, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(

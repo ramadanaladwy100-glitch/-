@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.media.MediaPlayer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -35,6 +34,7 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -57,23 +57,29 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.data.quran.QuranSurahTextProvider
-import com.example.data.recorder.AcousticPreset
+import com.example.data.recorder.AbAudioPlayer
+import com.example.data.recorder.CaptureTelemetry
+import com.example.data.recorder.PreviewBundle
+import com.example.data.recorder.QuranAudioSettings
+import com.example.data.recorder.RecitationPreset
 import com.example.data.recorder.Recording
 import com.example.data.recorder.RecordingStore
 import com.example.data.recorder.VoiceRecorder
-import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.components.TarteelyGeometricBackdrop
+import com.example.ui.components.isTarteelyTheme
 import com.example.ui.theme.GoldAccent
+import com.example.ui.theme.TarteelyUiFont
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
-import kotlin.math.abs
 
 private fun clock(ms: Long): String {
-    val total = ms / 1000
-    val m = total / 60
-    val s = total % 60
+    val total = (ms / 1000L).coerceAtLeast(0L)
+    val m = total / 60L
+    val s = total % 60L
     return String.format(Locale.US, "%02d:%02d", m, s)
 }
 
@@ -98,20 +104,32 @@ fun RecorderScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val store = remember { RecordingStore(context) }
     val recorder = remember { VoiceRecorder(context) }
-    val level by recorder.level.collectAsState()
+    val abPlayer = remember { AbAudioPlayer() }
+
     val elapsed by recorder.elapsedMs.collectAsState()
+    val telemetry by recorder.telemetry.collectAsState()
+    val abPlaying by abPlayer.playing.collectAsState()
+    val abEnhanced by abPlayer.playingEnhanced.collectAsState()
+    val abPosMs by abPlayer.positionMs.collectAsState()
+    val abDurMs by abPlayer.durationMs.collectAsState()
     val scope = rememberCoroutineScope()
 
     var recordings by remember { mutableStateOf(store.list()) }
     var recording by remember { mutableStateOf(false) }
     var rawFile by remember { mutableStateOf<File?>(null) }
-    var preset by remember { mutableStateOf(AcousticPreset.STUDIO) }
-    var wet by remember { mutableStateOf(AcousticPreset.STUDIO.defaultWet) }
+    var editingExistingId by remember { mutableStateOf<String?>(null) }
+    var editingExistingTitle by remember { mutableStateOf<String?>(null) }
+
+    var settings by remember { mutableStateOf(RecitationPreset.PURE_QURAN.toDefaultSettings()) }
+    var previewBundle by remember { mutableStateOf<PreviewBundle?>(null) }
+    var previewVersion by remember { mutableIntStateOf(0) }
+    var rendering by remember { mutableStateOf(false) }
+
     var title by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var playingId by remember { mutableStateOf<String?>(null) }
-    var player by remember { mutableStateOf<MediaPlayer?>(null) }
+    var libPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var renaming by remember { mutableStateOf<Recording?>(null) }
     var renameText by remember { mutableStateOf("") }
     var deleting by remember { mutableStateOf<Recording?>(null) }
@@ -128,22 +146,65 @@ fun RecorderScreen(onBack: () -> Unit) {
         runCatching { QuranSurahTextProvider.getAyahsForSurah(standSurah) }.getOrDefault(emptyList())
     }
 
-    fun stopPlayback() {
-        try { player?.stop() } catch (_: Throwable) {}
-        try { player?.release() } catch (_: Throwable) {}
-        player = null
+    // Automatically re-render studio A/B preview smoothly whenever DSP controls change (debounced)
+    LaunchedEffect(rawFile, settings) {
+        val raw = rawFile
+        if (raw == null || !raw.exists() || recording) {
+            previewBundle = null
+            return@LaunchedEffect
+        }
+        val wasPlaying = abPlaying
+        val savedPos = abPosMs
+        val keepMode = abEnhanced
+        rendering = true
+        delay(220) // responsive debounce while dragging sliders
+        val bundle = withContext(Dispatchers.Default) {
+            store.buildPreviewBundle(raw, settings)
+        }
+        if (bundle != null) {
+            val nextVer = previewVersion + 1
+            previewVersion = nextVer
+            previewBundle = bundle
+            val ready = abPlayer.prepare(bundle.rawFile, bundle.enhancedFile, "v$nextVer")
+            if (ready && wasPlaying) {
+                abPlayer.seekTo(savedPos)
+                abPlayer.start(keepMode)
+            } else {
+                abPlayer.setEnhancedMode(keepMode)
+            }
+        }
+        rendering = false
+    }
+
+    // Poll A/B playback position smoothly while previewing
+    LaunchedEffect(abPlaying) {
+        while (abPlaying) {
+            abPlayer.pollPosition()
+            delay(80)
+        }
+    }
+
+    fun stopLibraryPlayback() {
+        try { libPlayer?.stop() } catch (_: Throwable) {}
+        try { libPlayer?.release() } catch (_: Throwable) {}
+        libPlayer = null
         playingId = null
     }
 
-    fun playFile(file: File, id: String) {
-        stopPlayback()
+    fun stopAllPlayback() {
+        stopLibraryPlayback()
+        abPlayer.stop()
+    }
+
+    fun playLibraryFile(file: File, id: String) {
+        stopAllPlayback()
         try {
             val mp = MediaPlayer()
             mp.setDataSource(file.absolutePath)
             mp.setOnCompletionListener { playingId = null }
             mp.prepare()
             mp.start()
-            player = mp
+            libPlayer = mp
             playingId = id
         } catch (_: Throwable) {
             message = "تعذر تشغيل الملف الصوتي."
@@ -152,15 +213,22 @@ fun RecorderScreen(onBack: () -> Unit) {
 
     DisposableEffect(Unit) {
         onDispose {
-            stopPlayback()
+            stopLibraryPlayback()
+            abPlayer.release()
             if (recorder.isRecording) recorder.stop()
         }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
-            val f = recorder.start()
+            stopAllPlayback()
+            val f = recorder.start(
+                preferHighRes48k = settings.useHighRes48k,
+                enableHardwareNs = settings.useHardwareNs
+            )
             rawFile = f
+            editingExistingId = null
+            editingExistingTitle = null
             recording = f != null
             if (f == null) message = "تعذر فتح الميكروفون. أغلق أي تطبيق آخر يستخدمه."
         } else {
@@ -174,8 +242,16 @@ fun RecorderScreen(onBack: () -> Unit) {
             permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
-        stopPlayback()
-        val f = recorder.start()
+        stopAllPlayback()
+        abPlayer.release()
+        previewBundle = null
+        editingExistingId = null
+        editingExistingTitle = null
+        title = ""
+        val f = recorder.start(
+            preferHighRes48k = settings.useHighRes48k,
+            enableHardwareNs = settings.useHardwareNs
+        )
         rawFile = f
         recording = f != null
         if (f == null) message = "تعذر فتح الميكروفون. أغلق أي تطبيق آخر يستخدمه."
@@ -185,318 +261,376 @@ fun RecorderScreen(onBack: () -> Unit) {
         val f = recorder.stop()
         recording = false
         rawFile = f
-        if (f == null) message = "التسجيل كان فارغًا، حاول مرة أخرى."
+        if (f == null || f.length() <= 44L) {
+            rawFile = null
+            message = "التسجيل كان فارغًا، حاول مرة أخرى."
+        }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("استوديو تسجيل التلاوة", fontWeight = FontWeight.Bold, fontSize = creamTitleSize()) },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        stopPlayback()
-                        if (recorder.isRecording) recorder.stop()
-                        onBack()
-                    }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "رجوع", tint = MaterialTheme.colorScheme.primary)
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = { showStand = !showStand },
-                        modifier = Modifier.testTag("toggle_stand_btn")
-                    ) {
-                        Icon(
-                            Icons.Default.MenuBook,
-                            contentDescription = "مُلقّن المصحف",
-                            tint = if (showStand) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-            )
-        }
-    ) { inner ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(inner).testTag("recorder_screen"),
-            contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // 1. Luxury Quran Studio Microphone Stage
-            item {
-                StudioMicrophoneStage(
-                    recording = recording,
-                    level = level,
-                    elapsedMs = elapsed,
-                    selectedPreset = preset,
-                    onSelectPreset = {
-                        preset = it
-                        wet = it.defaultWet
-                    },
-                    onToggleRecord = { if (recording) stopRecording() else startRecording() }
-                )
-            }
-
-            // 2. Built-in Quran Recitation Teleprompter Stand
-            if (showStand) {
-                item {
-                    Card(
-                        shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
-                        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.45f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("مُلقّن التلاوة (من المصحف)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    TextButton(
-                                        onClick = { standFontSp = (standFontSp - 2f).coerceAtLeast(15f) },
-                                        modifier = Modifier.size(48.dp)
-                                    ) { Text("أ−", fontWeight = FontWeight.Bold) }
-                                    TextButton(
-                                        onClick = { standFontSp = (standFontSp + 2f).coerceAtMost(32f) },
-                                        modifier = Modifier.size(48.dp)
-                                    ) { Text("أ+", fontWeight = FontWeight.Bold) }
-                                }
-                            }
-
-                            Row(
-                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                STUDIO_SURAHS.forEach { (num, name) ->
-                                    FilterChip(
-                                        selected = standSurah == num,
-                                        onClick = { standSurah = num },
-                                        label = { Text(name, fontSize = 11.sp) },
-                                        modifier = Modifier.heightIn(min = 48.dp)
-                                    )
-                                }
-                            }
-
-                            val previewText = remember(standAyahs) {
-                                standAyahs.take(12).joinToString(" ") { "${it.text} ﴿${it.numberInSurah}﴾" }
-                            }
-                            if (previewText.isNotBlank()) {
-                                Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(0.8.dp, GoldAccent.copy(alpha = 0.35f)),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ",
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontSize = (standFontSp - 4f).sp,
-                                            fontWeight = FontWeight.Bold,
-                                            textAlign = TextAlign.Center
-                                        )
-                                        Spacer(Modifier.height(6.dp))
-                                        Text(
-                                            previewText,
-                                            fontSize = standFontSp.sp,
-                                            lineHeight = (standFontSp * 1.75f).sp,
-                                            textAlign = TextAlign.Center,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                }
-                            } else {
-                                Text(
-                                    "جارٍ تحميل آيات السورة من المصحف...",
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 3. Post-recording Studio Mastering Card (Acoustic Presets + Fine Echo + Preview + Save)
-            val raw = rawFile
-            if (raw != null && !recording) {
-                val rawConfirmed: File = raw
-                item {
-                    Card(
-                        shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Spacer(Modifier.width(6.dp))
-                                Text("معالجة صوت التلاوة", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
-                            }
+    val useTarteelyBg = isTarteelyTheme()
+    Box(Modifier.fillMaxSize()) {
+        if (useTarteelyBg) TarteelyGeometricBackdrop(Modifier.fillMaxSize())
+        Scaffold(
+            containerColor = if (useTarteelyBg) Color.Transparent else MaterialTheme.colorScheme.background,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Column {
                             Text(
-                                "اختر البيئة الصوتية المناسبة واسمع المعاينة قبل الحفظ",
-                                fontSize = 12.sp,
+                                "استوديو تسجيل التلاوة",
+                                fontFamily = TarteelyUiFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = creamTitleSize()
+                            )
+                            Text(
+                                "معالجة احترافية نقية بدون إنترنت",
+                                fontFamily = TarteelyUiFont,
+                                fontSize = 10.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            AcousticPresetRow(preset) {
-                                preset = it
-                                wet = it.defaultWet
-                            }
-                            AnimatedVisibility(visible = preset != AcousticPreset.CLEAN) {
-                                Column {
-                                    Slider(
-                                        value = wet,
-                                        onValueChange = { wet = it },
-                                        valueRange = 0f..1f,
-                                        colors = SliderDefaults.colors(thumbColor = GoldAccent, activeTrackColor = EmeraldPrimary)
-                                    )
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("خفيف", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Text("عمق الصدى: ${(wet * 100).toInt()}٪", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                        Text("واسع", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = {
+                            stopAllPlayback()
+                            if (recorder.isRecording) recorder.stop()
+                            onBack()
+                        }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "رجوع", tint = MaterialTheme.colorScheme.primary)
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = { showStand = !showStand },
+                            modifier = Modifier.testTag("toggle_stand_btn")
+                        ) {
+                            Icon(
+                                Icons.Default.MenuBook,
+                                contentDescription = "مُلقّن المصحف",
+                                tint = if (showStand) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                )
+            }
+        ) { inner ->
+            LazyColumn(
+                Modifier.fillMaxSize().padding(inner).testTag("recorder_screen"),
+                contentPadding = PaddingValues(16.dp, 6.dp, 16.dp, 96.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // 1. Luxury Quran Studio Microphone Stage
+                item {
+                    StudioMicrophoneStage(
+                        recording = recording,
+                        telemetry = telemetry,
+                        elapsedMs = elapsed,
+                        selectedPreset = settings.preset,
+                        useHighRes48k = settings.useHighRes48k,
+                        onSelectPreset = { preset ->
+                            settings = preset.toDefaultSettings(
+                                useHighRes48k = settings.useHighRes48k,
+                                useHardwareNs = settings.useHardwareNs
+                            )
+                        },
+                        onToggleRecord = { if (recording) stopRecording() else startRecording() }
+                    )
+                }
+
+                // 2. Real DSP Mastering Studio & Synchronized A/B Preview
+                val raw = rawFile
+                if (raw != null && !recording) {
+                    val rawConfirmed: File = raw
+                    item {
+                        RecorderMasteringPanel(
+                            settings = settings,
+                            onSettingsChange = { settings = it },
+                            onResetDefaults = {
+                                settings = settings.resetToPresetDefaults(RecitationPreset.PURE_QURAN)
+                            },
+                            previewBundle = previewBundle,
+                            rendering = rendering,
+                            isPlaying = abPlaying,
+                            playingEnhanced = abEnhanced,
+                            positionMs = abPosMs,
+                            durationMs = abDurMs,
+                            onTogglePlay = {
+                                stopLibraryPlayback()
+                                if (abPlaying) abPlayer.pause() else {
+                                    val bundle = previewBundle
+                                    if (bundle != null && abPlayer.prepare(bundle.rawFile, bundle.enhancedFile, "v$previewVersion")) {
+                                        abPlayer.start(abEnhanced)
                                     }
                                 }
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                OutlinedButton(
-                                    onClick = {
-                                        val f = rawConfirmed
-                                        val pChosen = preset
-                                        val wChosen = wet
-                                        scope.launch {
-                                            val p = withContext(Dispatchers.Default) {
-                                                store.previewWithPreset(f, wChosen, pChosen)
-                                            }
-                                            if (p != null) playFile(p, "preview") else message = "تعذر تجهيز المعاينة."
-                                        }
-                                    },
-                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                                ) { Text(if (playingId == "preview") "جارٍ التشغيل..." else "معاينة الصوت") }
-                                Button(
-                                    onClick = { stopPlayback() },
-                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                        contentColor = MaterialTheme.colorScheme.onSurface
-                                    )
-                                ) { Text("إيقاف") }
-                            }
-                            OutlinedTextField(
-                                value = title,
-                                onValueChange = { title = it },
-                                label = { Text("اسم التلاوة (مثلًا: سورة الفاتحة)") },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth().testTag("recording_title")
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Button(
-                                    onClick = {
-                                        val f = rawConfirmed
-                                        val pChosen = preset
-                                        val wChosen = wet
-                                        if (!busy) scope.launch {
-                                            busy = true
-                                            val rec = withContext(Dispatchers.Default) {
-                                                store.saveWithPreset(f, wChosen, pChosen, title)
-                                            }
-                                            busy = false
-                                            if (rec != null) {
-                                                recordings = store.list()
-                                                rawFile = null
-                                                title = ""
-                                                message = "تم حفظ التلاوة في تسجيلاتي بنجاح ✓"
-                                            } else {
-                                                message = "التسجيل لم يحتوي على صوت واضح، حاول مجددًا."
-                                            }
-                                        }
-                                    },
-                                    enabled = !busy,
-                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                                ) { Text(if (busy) "جارٍ الحفظ..." else "حفظ التلاوة") }
-                                OutlinedButton(
-                                    onClick = {
-                                        stopPlayback()
+                            },
+                            onToggleAbMode = { enhanced ->
+                                abPlayer.setEnhancedMode(enhanced)
+                            },
+                            onSeek = { ms -> abPlayer.seekTo(ms) },
+                            title = title,
+                            onTitleChange = { title = it },
+                            saving = saving,
+                            editingExistingTitle = editingExistingTitle,
+                            onSave = {
+                                if (!saving) scope.launch {
+                                    stopAllPlayback()
+                                    saving = true
+                                    val saved = withContext(Dispatchers.Default) {
+                                        store.saveWithSettings(
+                                            raw = rawConfirmed,
+                                            settings = settings,
+                                            title = title,
+                                            existingId = editingExistingId
+                                        )
+                                    }
+                                    saving = false
+                                    if (saved != null) {
+                                        recordings = store.list()
                                         rawFile = null
+                                        previewBundle = null
+                                        abPlayer.release()
+                                        editingExistingId = null
+                                        editingExistingTitle = null
                                         title = ""
-                                        message = "تم إلغاء التسجيل"
-                                    },
-                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                                ) { Text("إلغاء") }
+                                        val clips = saved.second.outputStats.clippingSamples
+                                        message = if (clips == 0) {
+                                            "تم حفظ التلاوة بجودة WAV نقية وبدون أي تشويه في تسجيلاتي ✓"
+                                        } else {
+                                            "تم حفظ التلاوة في تسجيلاتي بنجاح ✓"
+                                        }
+                                    } else {
+                                        message = "التسجيل لم يحتوِ على صوت واضح، حاول مجددًا."
+                                    }
+                                }
+                            },
+                            onCancel = {
+                                stopAllPlayback()
+                                abPlayer.release()
+                                rawFile = null
+                                previewBundle = null
+                                editingExistingId = null
+                                editingExistingTitle = null
+                                title = ""
+                                message = "تم إغلاق لوحة التحرير"
+                            }
+                        )
+                    }
+                }
+
+                // 3. Built-in Quran Recitation Teleprompter Stand
+                if (showStand) {
+                    item {
+                        Card(
+                            shape = RoundedCornerShape(22.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)),
+                            border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.42f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            "مُلقّن التلاوة (من المصحف)",
+                                            fontFamily = TarteelyUiFont,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton(
+                                            onClick = { standFontSp = (standFontSp - 2f).coerceAtLeast(15f) },
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) { Text("أ−", fontWeight = FontWeight.Bold) }
+                                        TextButton(
+                                            onClick = { standFontSp = (standFontSp + 2f).coerceAtMost(32f) },
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) { Text("أ+", fontWeight = FontWeight.Bold) }
+                                    }
+                                }
+
+                                Row(
+                                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    STUDIO_SURAHS.forEach { (num, name) ->
+                                        FilterChip(
+                                            selected = standSurah == num,
+                                            onClick = { standSurah = num },
+                                            label = { Text(name, fontFamily = TarteelyUiFont, fontSize = 11.sp) },
+                                            modifier = Modifier.heightIn(min = 48.dp)
+                                        )
+                                    }
+                                }
+
+                                val previewText = remember(standAyahs) {
+                                    standAyahs.take(12).joinToString(" ") { "${it.text} ﴿${it.numberInSurah}﴾" }
+                                }
+                                if (previewText.isNotBlank()) {
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                                        border = BorderStroke(0.8.dp, GoldAccent.copy(alpha = 0.35f)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(
+                                                "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ",
+                                                color = MaterialTheme.colorScheme.primary,
+                                                fontSize = (standFontSp - 4f).sp,
+                                                fontWeight = FontWeight.Bold,
+                                                textAlign = TextAlign.Center
+                                            )
+                                            Spacer(Modifier.height(6.dp))
+                                            Text(
+                                                previewText,
+                                                fontSize = standFontSp.sp,
+                                                lineHeight = (standFontSp * 1.75f).sp,
+                                                textAlign = TextAlign.Center,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Text(
+                                        "جارٍ تحميل آيات السورة من المصحف...",
+                                        fontFamily = TarteelyUiFont,
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            // 4. Saved Recordings Library
-            item {
-                Text(
-                    "تسجيلاتي (${recordings.size})",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            if (recordings.isEmpty()) {
+                // 4. Saved Recordings Library
                 item {
-                    Text(
-                        "لا توجد تسجيلات بعد. اضغط على الميكروفون وابدأ تلاوتك وستُحفظ هنا وتعمل بدون إنترنت.",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag("recordings_empty")
-                    )
-                }
-            } else {
-                items(recordings, key = { it.id }) { r ->
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(r.title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Text(
-                                    "${clock(r.durationMs)} • ${sizeText(r.sizeBytes)}",
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            IconButton(onClick = {
-                                if (playingId == r.id) stopPlayback() else playFile(File(r.path), r.id)
-                            }) {
-                                Icon(
-                                    if (playingId == r.id) Icons.Default.Stop else Icons.Default.PlayArrow,
-                                    "تشغيل",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            IconButton(onClick = { renaming = r; renameText = r.title }) {
-                                Icon(Icons.Default.Edit, "تغيير الاسم", tint = MaterialTheme.colorScheme.primary)
-                            }
-                            IconButton(onClick = {
-                                try {
-                                    val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", File(r.path))
-                                    val send = Intent(Intent.ACTION_SEND).apply {
-                                        type = "audio/wav"
-                                        putExtra(Intent.EXTRA_STREAM, uri)
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        Icon(Icons.Default.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                        Text(
+                            "تسجيلاتي (${recordings.size})",
+                            fontFamily = TarteelyUiFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                if (recordings.isEmpty()) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                "لا توجد تسجيلات بعد. اضغط على الميكروفون وابدأ تلاوتك وستُحفظ بجودة WAV نقية وتعمل بدون إنترنت.",
+                                fontFamily = TarteelyUiFont,
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(20.dp).testTag("recordings_empty")
+                            )
+                        }
+                    }
+                } else {
+                    items(recordings, key = { it.id }) { r ->
+                        Card(
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(0.7.dp, GoldAccent.copy(alpha = 0.25f))
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(r.title, fontFamily = TarteelyUiFont, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                        Text(
+                                            buildString {
+                                                append(clock(r.durationMs))
+                                                append(" • ")
+                                                append(sizeText(r.sizeBytes))
+                                                append(" • ")
+                                                append("${r.sampleRate / 1000} kHz WAV")
+                                                if (r.presetLabel.isNotBlank()) {
+                                                    append(" • ")
+                                                    append(r.presetLabel)
+                                                }
+                                            },
+                                            fontFamily = TarteelyUiFont,
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
-                                    context.startActivity(Intent.createChooser(send, "مشاركة التلاوة"))
-                                } catch (_: Throwable) {
-                                    message = "تعذر مشاركة الملف."
+                                    IconButton(onClick = {
+                                        if (playingId == r.id) stopLibraryPlayback() else playLibraryFile(File(r.path), r.id)
+                                    }) {
+                                        Icon(
+                                            if (playingId == r.id) Icons.Default.Stop else Icons.Default.PlayArrow,
+                                            "تشغيل",
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                 }
-                            }) {
-                                Icon(Icons.Default.Share, "مشاركة", tint = MaterialTheme.colorScheme.primary)
-                            }
-                            IconButton(onClick = { deleting = r }) {
-                                Icon(Icons.Default.Delete, "حذف", tint = MaterialTheme.colorScheme.error)
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (r.hasRawMaster) {
+                                        TextButton(
+                                            onClick = {
+                                                val rawMaster = store.rawFileFor(r.id)
+                                                if (rawMaster != null && rawMaster.exists()) {
+                                                    stopAllPlayback()
+                                                    abPlayer.release()
+                                                    rawFile = rawMaster
+                                                    editingExistingId = r.id
+                                                    editingExistingTitle = r.title
+                                                    title = r.title
+                                                }
+                                            },
+                                            modifier = Modifier.heightIn(min = 48.dp)
+                                        ) {
+                                            Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("تعديل الصوت", fontFamily = TarteelyUiFont, fontSize = 11.sp)
+                                        }
+                                    }
+                                    IconButton(onClick = { renaming = r; renameText = r.title }) {
+                                        Icon(Icons.Default.Edit, "تغيير الاسم", tint = MaterialTheme.colorScheme.primary)
+                                    }
+                                    IconButton(onClick = {
+                                        try {
+                                            val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", File(r.path))
+                                            val send = Intent(Intent.ACTION_SEND).apply {
+                                                type = "audio/wav"
+                                                putExtra(Intent.EXTRA_STREAM, uri)
+                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                            }
+                                            context.startActivity(Intent.createChooser(send, "مشاركة التلاوة"))
+                                        } catch (_: Throwable) {
+                                            message = "تعذر مشاركة الملف."
+                                        }
+                                    }) {
+                                        Icon(Icons.Default.Share, "مشاركة", tint = MaterialTheme.colorScheme.primary)
+                                    }
+                                    IconButton(onClick = { deleting = r }) {
+                                        Icon(Icons.Default.Delete, "حذف", tint = MaterialTheme.colorScheme.error)
+                                    }
+                                }
                             }
                         }
                     }
@@ -510,7 +644,7 @@ fun RecorderScreen(onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { message = null },
             confirmButton = { TextButton(onClick = { message = null }) { Text("حسنًا") } },
-            text = { Text(note) }
+            text = { Text(note, fontFamily = TarteelyUiFont) }
         )
     }
 
@@ -518,7 +652,7 @@ fun RecorderScreen(onBack: () -> Unit) {
     if (renamingTarget != null) {
         AlertDialog(
             onDismissRequest = { renaming = null },
-            title = { Text("تعديل اسم التلاوة") },
+            title = { Text("تعديل اسم التلاوة", fontFamily = TarteelyUiFont) },
             text = { OutlinedTextField(value = renameText, onValueChange = { renameText = it }, singleLine = true) },
             confirmButton = {
                 TextButton(onClick = {
@@ -535,11 +669,18 @@ fun RecorderScreen(onBack: () -> Unit) {
     if (deletingTarget != null) {
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("حذف التسجيل؟") },
-            text = { Text("سيتم حذف \"${deletingTarget.title}\" من جهازك نهائيًا.") },
+            title = { Text("حذف التسجيل؟", fontFamily = TarteelyUiFont) },
+            text = { Text("سيتم حذف \"${deletingTarget.title}\" من جهازك نهائيًا.", fontFamily = TarteelyUiFont) },
             confirmButton = {
                 TextButton(onClick = {
-                    if (playingId == deletingTarget.id) stopPlayback()
+                    if (playingId == deletingTarget.id) stopLibraryPlayback()
+                    if (editingExistingId == deletingTarget.id) {
+                        abPlayer.release()
+                        rawFile = null
+                        previewBundle = null
+                        editingExistingId = null
+                        editingExistingTitle = null
+                    }
                     store.delete(deletingTarget)
                     recordings = store.list()
                     deleting = null
@@ -553,15 +694,16 @@ fun RecorderScreen(onBack: () -> Unit) {
 @Composable
 private fun StudioMicrophoneStage(
     recording: Boolean,
-    level: Float,
+    telemetry: CaptureTelemetry,
     elapsedMs: Long,
-    selectedPreset: AcousticPreset,
-    onSelectPreset: (AcousticPreset) -> Unit,
+    selectedPreset: RecitationPreset,
+    useHighRes48k: Boolean,
+    onSelectPreset: (RecitationPreset) -> Unit,
     onToggleRecord: () -> Unit
 ) {
     val smoothLevel by animateFloatAsState(
-        targetValue = if (recording) level.coerceIn(0.05f, 1f) else 0f,
-        animationSpec = tween(90),
+        targetValue = if (recording) telemetry.level.coerceIn(0.05f, 1f) else 0f,
+        animationSpec = tween(80),
         label = "mic_level"
     )
     val inf = rememberInfiniteTransition(label = "mic_pulse")
@@ -575,7 +717,7 @@ private fun StudioMicrophoneStage(
         label = "pulse_ring"
     )
 
-    val deepTop = Color(0xFF0B4639)
+    val deepTop = Color(0xFF0B5B45)
     val deepBottom = Color(0xFF04221C)
     val gold = Color(0xFFF0C85C)
     val goldSoft = Color(0xFFE3B94F)
@@ -590,10 +732,14 @@ private fun StudioMicrophoneStage(
             .padding(horizontal = 16.dp, vertical = 18.dp)
     ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            // Top "ON AIR" Studio Status Badge
+            // Top status badge + quality info
             Surface(
                 shape = RoundedCornerShape(50),
-                color = if (recording) onAirRed.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.08f),
+                color = when {
+                    recording && telemetry.clipping -> onAirRed.copy(alpha = 0.35f)
+                    recording -> onAirRed.copy(alpha = 0.22f)
+                    else -> Color.White.copy(alpha = 0.08f)
+                },
                 border = BorderStroke(1.dp, if (recording) onAirRed else gold.copy(alpha = 0.45f))
             ) {
                 Row(
@@ -608,7 +754,12 @@ private fun StudioMicrophoneStage(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (recording) "على الهواء • جارٍ تسجيل التلاوة" else "ميكروفون الاستوديو • جاهز للتلاوة",
+                        when {
+                            recording && telemetry.clipping -> "الصوت مرتفع جدًا — ابتعد قليلًا"
+                            recording -> "جارٍ التسجيل • ${telemetry.sourceLabel}"
+                            else -> "ميكروفون ترتيلي • ${if (useHighRes48k) "WAV 48 kHz" else "WAV 44.1 kHz"}"
+                        },
+                        fontFamily = TarteelyUiFont,
                         color = Color(0xFFFFFDF5),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
@@ -621,7 +772,7 @@ private fun StudioMicrophoneStage(
             // Interactive Condenser Studio Microphone Centerpiece
             Box(
                 Modifier
-                    .size(164.dp)
+                    .size(156.dp)
                     .clip(CircleShape)
                     .clickable(onClick = onToggleRecord)
                     .testTag("record_button"),
@@ -632,7 +783,6 @@ private fun StudioMicrophoneStage(
                     val cy = size.height / 2f
                     val maxR = size.minDimension / 2f
 
-                    // Warm radial glow reacting to live recitation voice level
                     val haloR = maxR * (0.62f + smoothLevel * 0.34f)
                     drawCircle(
                         brush = Brush.radialGradient(
@@ -647,7 +797,6 @@ private fun StudioMicrophoneStage(
                         center = Offset(cx, cy)
                     )
 
-                    // Expanding acoustic wave rings while recording
                     if (recording) {
                         val r1 = maxR * (0.50f + pulse * 0.46f)
                         drawCircle(
@@ -666,7 +815,6 @@ private fun StudioMicrophoneStage(
                         )
                     }
 
-                    // Inner studio medallion plate
                     drawCircle(
                         brush = Brush.radialGradient(
                             listOf(Color(0xFF155C4C), Color(0xFF072B23)),
@@ -683,13 +831,11 @@ private fun StudioMicrophoneStage(
                         style = Stroke(width = if (recording) 4f else 3f)
                     )
 
-                    // Condenser studio microphone body (gold capsule + mesh grille + yoke + stand)
                     val capW = size.width * 0.20f
                     val capH = size.height * 0.31f
                     val capLeft = cx - capW / 2f
                     val capTop = cy - capH * 0.62f
 
-                    // Capsule metallic gradient
                     drawRoundRect(
                         brush = Brush.horizontalGradient(
                             listOf(Color(0xFFB38629), gold, Color(0xFFFFE599), Color(0xFFB38629)),
@@ -701,10 +847,8 @@ private fun StudioMicrophoneStage(
                         cornerRadius = CornerRadius(capW / 2f, capW / 2f)
                     )
 
-                    // Dark condenser grille mesh lines across upper 62% of capsule
                     val grilleColor = Color(0xFF2B2211).copy(alpha = 0.68f)
-                    val lineCount = 6
-                    for (i in 1..lineCount) {
+                    for (i in 1..6) {
                         val gy = capTop + capH * (0.10f + i * 0.085f)
                         drawLine(
                             color = grilleColor,
@@ -715,7 +859,6 @@ private fun StudioMicrophoneStage(
                         )
                     }
 
-                    // Gold ring collar below capsule mesh
                     val collarY = capTop + capH * 0.68f
                     drawLine(
                         color = Color(0xFF5A4011),
@@ -724,7 +867,6 @@ private fun StudioMicrophoneStage(
                         strokeWidth = 3f
                     )
 
-                    // U-shaped shock-mount yoke
                     val yokeW = capW * 1.48f
                     val yokePath = Path().apply {
                         moveTo(cx - yokeW / 2f, capTop + capH * 0.56f)
@@ -738,21 +880,14 @@ private fun StudioMicrophoneStage(
                     }
                     drawPath(yokePath, color = gold, style = Stroke(width = 4.5f, cap = StrokeCap.Round))
 
-                    // Stem & weighted desk stand base
                     val stemTop = capTop + capH * 1.09f
                     val stemBot = stemTop + size.height * 0.11f
                     drawLine(gold, Offset(cx, stemTop), Offset(cx, stemBot), strokeWidth = 5f, cap = StrokeCap.Round)
-                    drawLine(
-                        gold,
-                        Offset(cx - capW * 0.75f, stemBot),
-                        Offset(cx + capW * 0.75f, stemBot),
-                        strokeWidth = 5.5f,
-                        cap = StrokeCap.Round
-                    )
+                    drawLine(gold, Offset(cx - capW * 0.75f, stemBot), Offset(cx + capW * 0.75f, stemBot), strokeWidth = 5.5f, cap = StrokeCap.Round)
                 }
             }
 
-            // Large Tabular Timer
+            // Timer + Live dBFS Metering
             Text(
                 text = clock(elapsedMs),
                 fontSize = 30.sp,
@@ -761,88 +896,60 @@ private fun StudioMicrophoneStage(
                 letterSpacing = 1.5.sp
             )
             Text(
-                text = if (recording) "اضغط على الميكروفون لإيقاف التسجيل" else "اضغط على الميكروفون لبدء التلاوة",
+                text = if (recording) {
+                    "الذروة: ${String.format(Locale.US, "%.1f", telemetry.peakDb)} dB • ${telemetry.noiseFloorHint}"
+                } else {
+                    "اضغط على الميكروفون لبدء التلاوة (التقاط نقي بدون معالجة مكالمات)"
+                },
+                fontFamily = TarteelyUiFont,
                 fontSize = 11.sp,
-                color = gold.copy(alpha = 0.88f)
+                color = gold.copy(alpha = 0.90f),
+                textAlign = TextAlign.Center
             )
 
             Spacer(Modifier.height(12.dp))
 
-            // 24-bar symmetrical live studio VU equalizer
+            // Real rolling 24-bar studio waveform meter
             Row(
-                Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 12.dp),
+                Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)
             ) {
-                val barCount = 24
-                for (i in 0 until barCount) {
-                    val dist = abs(i - (barCount - 1) / 2f) / (barCount / 2f)
-                    val envelope = (1f - dist * 0.78f).coerceAtLeast(0.22f)
-                    val wave = if (recording) {
-                        val ripple = 0.55f + 0.45f * kotlin.math.sin((pulse * Math.PI * 2 + i * 0.7)).toFloat()
-                        (0.14f + smoothLevel * envelope * ripple * 0.92f).coerceIn(0.12f, 1f)
-                    } else 0.14f * envelope
+                val bars = telemetry.bars
+                bars.forEachIndexed { idx, value ->
+                    val hFrac = if (recording) value.coerceIn(0.10f, 1f) else 0.12f
+                    val barColor = when {
+                        recording && telemetry.clipping && idx > bars.size - 4 -> onAirRed
+                        recording && hFrac > 0.25f -> gold
+                        else -> gold.copy(alpha = 0.35f)
+                    }
                     Box(
                         Modifier
                             .weight(1f)
-                            .fillMaxHeight(wave)
+                            .fillMaxHeight(hFrac)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(if (recording && smoothLevel > 0.12f) gold else gold.copy(alpha = 0.35f))
+                            .background(barColor)
                     )
                 }
             }
 
             Spacer(Modifier.height(14.dp))
 
-            // Acoustic Studio Presets
-            AcousticPresetRow(selectedPreset, darkSurface = true, onSelect = onSelectPreset)
+            // 4 Ready-Made Recitation Studio Presets
+            RecitationPresetGrid(
+                selected = selectedPreset,
+                darkSurface = true,
+                onSelect = onSelectPreset
+            )
 
             Spacer(Modifier.height(8.dp))
             Text(
-                "نصيحة: اجعل الهاتف على بُعد ١٥–٢٠ سم في مكان هادئ لصوت دافئ نقي",
+                "نصيحة: اجعل الهاتف على بُعد ١٥–٢٠ سم وتجنب النفخ المباشر في الميكروفون لصوت قرآني دافئ ونقي.",
+                fontFamily = TarteelyUiFont,
                 fontSize = 10.sp,
                 color = Color(0xFFD8E6DC).copy(alpha = 0.85f),
                 textAlign = TextAlign.Center
             )
-        }
-    }
-}
-
-@Composable
-private fun AcousticPresetRow(
-    selected: AcousticPreset,
-    darkSurface: Boolean = false,
-    onSelect: (AcousticPreset) -> Unit
-) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        AcousticPreset.entries.forEach { p ->
-            val isSel = p == selected
-            val bg = when {
-                darkSurface && isSel -> Color(0xFFF0C85C)
-                darkSurface -> Color.White.copy(alpha = 0.08f)
-                isSel -> MaterialTheme.colorScheme.primary
-                else -> MaterialTheme.colorScheme.surfaceVariant
-            }
-            val fg = when {
-                darkSurface && isSel -> Color(0xFF062C23)
-                darkSurface -> Color(0xFFFFFDF5)
-                isSel -> MaterialTheme.colorScheme.onPrimary
-                else -> MaterialTheme.colorScheme.onSurface
-            }
-            Surface(
-                onClick = { onSelect(p) },
-                shape = RoundedCornerShape(12.dp),
-                color = bg,
-                border = if (darkSurface && !isSel) BorderStroke(0.8.dp, Color(0xFFF0C85C).copy(alpha = 0.35f)) else null,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
-                    Text(p.label, color = fg, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                }
-            }
         }
     }
 }

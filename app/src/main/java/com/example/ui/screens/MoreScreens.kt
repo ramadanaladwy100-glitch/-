@@ -83,7 +83,61 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
     AKHLAQ("الأخلاق والآداب", "آداب التعامل والسمت الإسلامي من الكتاب والسنة", Icons.Default.VolunteerActivism),
     SCHOLARS("التابعون والعلماء", "سير الأئمة الأعلام ودروس من علمهم وزهدهم", Icons.Default.HistoryEdu),
     OCCASIONS("المناسبات الإسلامية", "مواسم الطاعات والأيام الفاضلة في التقويم الهجري", Icons.Default.EventAvailable),
-    ZAD_AL_MUSLIM("زاد المسلم", "خطة العبادة اليومية، فتاوى موثقة، الطهارة والصلاة والجنائز — بدون إنترنت", Icons.Default.AutoAwesome)
+    ZAD_AL_MUSLIM("زاد المسلم", "خطة العبادة اليومية، فتاوى موثقة، الطهارة والصلاة والجنائز — بدون إنترنت", Icons.Default.AutoAwesome),
+
+    // الأقسام الرئيسية الجديدة (نظام البطاقات المستقلة → صفحات فرعية مستقلة)
+    QURAN_HUB("القرآن الكريم", "المصحف والتفسير وأسباب النزول والإعراب والاستماع", Icons.Default.MenuBook),
+    PRAYER_HUB("الصلاة", "المواقيت والأذان والمؤذنين والإقامة والقبلة", Icons.Default.Mosque),
+    AZKAR_HUB("الأذكار", "الصباح والمساء وبعد الصلاة والنوم والمنزل والسبحة", Icons.Default.Spa),
+    SUNNAH_HUB("السنة النبوية", "الكتب الثمانية المستقلة والسيرة النبوية", Icons.Default.AutoStories),
+    RUQYAH_HUB("الرقية الشرعية", "الرقية الكاملة والآيات والأدعية والتحصين", Icons.Default.Shield),
+    PROPHETS_HUB("قصص الأنبياء", "٢٥ نبيًا كل قصة في صفحة مستقلة + الصحابة", Icons.Default.HistoryEdu),
+    ISLAMIYAT_HUB("الإسلاميات", "أسماء الله ورمضان والتقويم والمناسبات ومواسم الطاعات", Icons.Default.Star),
+
+    // فروع القرآن الكريم
+    QURAN_TAFSIR("التفسير", "تفسير الآيات الميسّر ومصادره", Icons.Default.MenuBook),
+    QURAN_ASBAB("أسباب النزول", "الروايات الصحيحة والمعتمدة مع المراجع", Icons.Default.HistoryEdu),
+    QURAN_IRAB("إعراب القرآن", "إعراب مبسط وموثّق للآيات", Icons.Default.School),
+    QURAN_MEANINGS("معاني الكلمات", "غريب القرآن ومفرداته المبسطة", Icons.Default.Translate),
+    QURAN_AUDIO_HUB("الاستماع والتلاوات", "تلاوات القرآن الكريم والقراء", Icons.Default.Headphones),
+
+    // فروع الصلاة
+    PRAYER_TIMES("مواقيت الصلاة", "مواقيت اليوم والعد التنازلي والقبلة", Icons.Default.Schedule),
+    ADHAN_CONTROL("الأذان", "تشغيل الأذان لكل صلاة واختباره وتشخيصه", Icons.Default.Campaign),
+    MUEZZIN_PICKER("المؤذنين", "اختيار المؤذن الفوري ومعاينة الصوت والتحميل", Icons.Default.RecordVoiceOver),
+    IQAMA_CONTROL("الإقامة", "صوت الإقامة والمدة لكل صلاة والاختبار", Icons.Default.Alarm),
+    PRE_PRAYER_CONTROL("التنبيه قبل الصلاة", "تذكير ما قبل الأذان والدقائق لكل صلاة", Icons.Default.NotificationsActive),
+    ADHAN_AUDIO_SETTINGS("إعدادات أصوات الأذان", "مستويات صوت مستقلة ورفع مؤقت واستعادة", Icons.Default.Tune),
+
+    // فروع الأذكار (كل تصنيف في صفحة مستقلة)
+    AZKAR_MORNING("أذكار الصباح", "حصن المسلم وبركة أول النهار", Icons.Default.WbSunny),
+    AZKAR_EVENING("أذكار المساء", "حفظ وسكينة في المساء والليل", Icons.Default.NightsStay),
+    AZKAR_POST_PRAYER("أذكار بعد الصلاة", "الاستغفار والتسبيحات بعد الصلوات المفروضة", Icons.Default.Mosque),
+    AZKAR_SLEEP("أذكار النوم", "سكينة وطمأنينة عند المنام", Icons.Default.Bedtime),
+    AZKAR_HOME("دخول وخروج المنزل", "أذكار الدخول والخروج بمصادرها الصحيحة", Icons.Default.Home),
+    AZKAR_MOSQUE("أذكار المسجد", "دخول المسجد والخروج منه", Icons.Default.AccountBalance),
+    AZKAR_WUDU_FOOD("الوضوء والطعام", "أذكار الوضوء والطعام والشراب", Icons.Default.Restaurant),
+
+    // فروع السنة النبوية (كل كتاب في صفحة مستقلة)
+    HADITH_BOOK_ABUDAWUD("سنن أبي داود", "أحاديث الأحكام والآداب بمصادرها ودرجتها", Icons.Default.Balance),
+    HADITH_BOOK_TIRMIDHI("جامع الترمذي", "الأحاديث الموثقة مع بيان درجتها", Icons.Default.AccountBalance),
+    HADITH_BOOK_NASAI("سنن النسائي", "السنن الصغرى (المجتبى) بمصادرها", Icons.Default.LibraryBooks),
+    HADITH_BOOK_IBNMAJAH("سنن ابن ماجه", "سادس كتب السنن المعتمدة", Icons.Default.Book),
+    HADITH_BOOK_RIYAD("رياض الصالحين", "أحاديث الأخلاق والآداب والرقائق", Icons.Default.Eco),
+    HADITH_BOOK_NAWAWI("الأربعون النووية", "جوامع الكلم وأصول الدين", Icons.Default.AutoAwesome),
+    HADITH_SEERAH("السيرة النبوية", "أحداث ومواقف السيرة العطرة مرتبة زمنيًا", Icons.Default.HistoryEdu),
+    HADITH_DAILY("حديث اليوم", "حديث نبوي موثق يوميًا مع شرحه", Icons.Default.WbSunny),
+    HADITH_FAVORITES("الأحاديث المفضلة", "الأحاديث المحفوظة للرجوع السريع", Icons.Default.Favorite),
+
+    // فروع الرقية الشرعية
+    RUQYAH_FULL("الرقية الكاملة", "آيات وأدعية الرقية كاملة في صفحة واحدة هادئة", Icons.Default.VerifiedUser),
+    RUQYAH_VERSES("آيات الرقية", "آيات بالتشكيل الكامل مع العداد والمفضلة", Icons.Default.MenuBook),
+    RUQYAH_DUAS("أدعية الرقية", "أدعية نبوية صحيحة بمصادرها ودرجتها", Icons.Default.Favorite),
+    RUQYAH_FORTIFY("أذكار التحصين", "أدعية وأذكار الحفظ والوقاية اليومية", Icons.Default.Shield),
+    RUQYAH_AUDIO("صوتيات وضوابط الرقية", "تلاوات موثقة للتحميل بدون إنترنت والضوابط الشرعية", Icons.Default.Headphones),
+
+    // فروع الإسلاميات
+    SEASONS_OBEDIENCE("مواسم الطاعات", "مواسم الخير والأيام الفاضلة على مدار العام الهجري", Icons.Default.EventNote)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,7 +145,14 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
 fun MoreHubScreen(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit, onOpenAssistant: () -> Unit = {}) {
     val primary = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxSize().testTag("more_hub")) {
-        if (isMuslimunaTheme()) {
+        if (com.example.ui.components.isTarteelyTheme()) {
+            com.example.ui.components.TarteelyTopHeader(
+                title = "المزيد والأقسام",
+                subtitle = "كل الأقسام والأدوات والإعدادات في مكان واحد",
+                onSearch = { onOpen(MoreSub.SEARCH) },
+                onFavorites = { onOpen(MoreSub.FAVORITES) }
+            )
+        } else if (isMuslimunaTheme()) {
             MuslimunaInternalTopBar(
                 title = "المزيد والخدمات الإسلامية",
                 subtitle = "كل الأقسام والأدوات والإعدادات في مكان واحد"
@@ -176,7 +237,9 @@ private fun HubRow(title: String, subtitle: String, icon: ImageVector, onClick: 
 @Composable
 internal fun SubScaffold(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        if (isMuslimunaTheme()) {
+        if (com.example.ui.components.isTarteelyTheme()) {
+            com.example.ui.components.TarteelyTopHeader(title = title, onBack = onBack)
+        } else if (isMuslimunaTheme()) {
             MuslimunaInternalTopBar(title = title, onBack = onBack)
         } else {
             TopAppBar(
