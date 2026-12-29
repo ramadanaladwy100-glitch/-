@@ -148,12 +148,23 @@ fun HomeScreen(
             if (!compactLandscape) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AssistChip(
+                        onClick = {
+                            com.example.data.more.DashboardPrefs.setHomeStyle(context, com.example.data.more.DashboardPrefs.HOME_MUSLIM)
+                            viewModel.setAppTheme(com.example.ui.theme.THEME_MUSLIMUNA)
+                        },
+                        label = { Text("أنا مسلم", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                        leadingIcon = { Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(16.dp)) },
+                        modifier = Modifier.testTag("switch_to_muslim_btn")
+                    )
+                    AssistChip(
                         onClick = { com.example.data.more.DashboardPrefs.setHomeStyle(context, com.example.data.more.DashboardPrefs.HOME_MODERN) },
-                        label = { Text("الواجهة الجديدة", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                        label = { Text("العصرية", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
                         leadingIcon = { Icon(Icons.Default.Dashboard, null, modifier = Modifier.size(16.dp)) },
                         modifier = Modifier.testTag("switch_to_modern_btn")
                     )

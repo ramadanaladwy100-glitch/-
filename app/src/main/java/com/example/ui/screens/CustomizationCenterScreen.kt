@@ -29,9 +29,9 @@ import kotlin.math.roundToInt
 
 /**
  * مركز تخصيص التطبيق بالكامل:
- * - التبديل بين الواجهة العصرية والواجهة الكلاسيكية (مع بقاء الاثنتين كاملتين).
+ * - التبديل بين تصميم «أنا مسلم ومسلمونا» والواجهة العصرية والواجهة الكلاسيكية (مع بقاء الثلاث كاملة دون حذف).
  * - الوضع الفاتح / الداكن / التلقائي حسب النظام.
- * - ألوان الواجهة (5 ثيمات).
+ * - ألوان الواجهة (6 ثيمات من بينها ثيم أنا مسلم ومسلمونا الداخلي).
  * - شكل الويدجت (4 أنماط تطبق مباشرة على ويدجت الشاشة الرئيسية).
  * - حجم خط التطبيق والخطوط والخلفيات.
  * - شاشة البداية، إظهار/إخفاء أقسام الرئيسية، وإعادة ترتيب الاختصارات السريعة.
@@ -54,8 +54,20 @@ fun CustomizationCenterScreen(
     val primary = MaterialTheme.colorScheme.primary
 
     SubScaffold("مركز التخصيص والإعدادات", onBack) {
-        // 1. نمط الصفحة الرئيسية (العصرية مقابل الكلاسيكية الأصلية)
-        CustomizeSectionHeader("نمط الصفحة الرئيسية", Icons.Default.Dashboard)
+        // 1. نمط الصفحة الرئيسية (أنا مسلم ومسلمونا + العصرية + الكلاسيكية دون حذف أي تصميم)
+        CustomizeSectionHeader("نمط التطبيق والصفحة الرئيسية", Icons.Default.Dashboard)
+        HomeStyleCard(
+            title = "أنا مسلم ومسلمونا (خارجي وداخلي)",
+            subtitle = "تصميم روحاني متكامل للرئيسية والشاشات الداخلية والأشرطة العلوية والسفلية مع بقاء التصميمات القديمة",
+            selected = homeStyle == DashboardPrefs.HOME_MUSLIM,
+            icon = Icons.Default.AutoAwesome,
+            tag = "style_muslim_card",
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                DashboardPrefs.setHomeStyle(context, DashboardPrefs.HOME_MUSLIM)
+                viewModel.setAppTheme(com.example.ui.theme.THEME_MUSLIMUNA)
+            }
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -63,7 +75,7 @@ fun CustomizationCenterScreen(
             HomeStyleCard(
                 title = "الواجهة العصرية",
                 subtitle = "لوحة تحكم شاملة وتخصيص كامل",
-                selected = homeStyle != DashboardPrefs.HOME_CLASSIC,
+                selected = homeStyle == DashboardPrefs.HOME_MODERN,
                 icon = Icons.Default.SpaceDashboard,
                 tag = "style_modern_card",
                 modifier = Modifier.weight(1f),

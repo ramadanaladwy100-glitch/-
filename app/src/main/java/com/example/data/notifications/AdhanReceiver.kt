@@ -97,7 +97,7 @@ class AdhanReceiver : BroadcastReceiver() {
         if (kind == "iqama") {
             val i = req - AdhanNotificationScheduler.REQ_IQAMA_BASE
             IqamaDiag.record(context, "receiver", "fired idx=$i prayer=${NotificationPrefs.prayerEnabled(context, i)} iqama=${NotificationPrefs.iqamaEnabled(context, i)}")
-            if (NotificationPrefs.prayerEnabled(context, i) && NotificationPrefs.iqamaEnabled(context, i) && IqamaAudio.selected(context) != null) {
+            if (NotificationPrefs.prayerEnabled(context, i) && NotificationPrefs.iqamaEnabled(context, i) && IqamaAudio.canSchedule(context)) {
                 AdhanNotificationScheduler.ensureChannels(context)
                 val started = AdhanPlayerService.start(context, iqama = true)
                 IqamaDiag.record(context, "service_start", if (started) "ok" else "فشل تشغيل الخدمة ⚠")
@@ -179,7 +179,7 @@ class AdhanReceiver : BroadcastReceiver() {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             fullScreenPi = PendingIntent.getActivity(
-                context, req + 1000, alertIntent,
+                context, req + 2000, alertIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             try {
@@ -199,19 +199,25 @@ class AdhanReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // One audio path: full foreground playback when allowed; channel sound as fallback.
+        // تشغيل صوت ما قبل الصلاة عبر الخدمة أولاً حتى نُبقي الإشعار صامتاً دون تداخل صوتين
+        val preServiceStarted = if (kind == "pre") {
+            playPreVoice(context, preIdx, shownTitle)
+        } else false
+
+        // One audio path: full foreground playback when allowed; channel sound strictly as fallback.
+        val silentNotification = foregroundAudio || preServiceStarted
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(shownTitle)
             .setContentText(body)
             .apply {
-                if (kind == "pre" && NotificationPrefs.preVoiceEnabled(context)) {
-                    setSilent(false)
+                if (silentNotification) {
+                    setSilent(true)
                 } else if (kind == "azkar" || kind == "pre") {
                     setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)
                 } else if (!NotificationPrefs.isCustomVoiceId(adhanVoiceId) && adhanVoiceId != "custom") {
                     setSound(NotificationPrefs.soundUri(context, adhanVoiceId))
-                } else if (!foregroundAudio) {
+                } else {
                     setSound(NotificationPrefs.soundUri(context, "egypt"))
                 }
             }
@@ -225,13 +231,9 @@ class AdhanReceiver : BroadcastReceiver() {
                     setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 }
             }
-        if (foregroundAudio) builder.setSilent(true)
         if (fullScreenPi != null && FullScreenAdhan.canUse(context)) builder.setFullScreenIntent(fullScreenPi, true)
         val notif = builder.build()
 
-        if (kind == "pre" && NotificationPrefs.preVoiceEnabled(context)) {
-            playPreVoice(context, preIdx)
-        }
         try {
             NotificationManagerCompat.from(context).notify(req, notif)
             if (kind == "adhan") FsDiag.record(context, "notify", if (fullScreenPi != null) "اتنشر مع شاشة كاملة" else "اتنشر من غير شاشة كاملة (الخيار مقفول)")
@@ -239,23 +241,39 @@ class AdhanReceiver : BroadcastReceiver() {
             if (kind == "adhan") FsDiag.record(context, "notify", "رفض النظام (إذن الإشعارات)")
         }
 
-        // تشغيل الأذان كاملاً حتى لو قصّ النظام صوت الإشعار الطويل
-
-
         // التجربة ما بتعيدش جدولة الأذان العادي — ده الفرق الوحيد بينها وبين الأذان الحقيقي
         if (!trial) rescheduleAsync(context, goAsync())
     }
 
-    private fun playPreVoice(context: Context, idx: Int) {
-        val res = when (idx) {
-            0 -> R.raw.pre_soon_fajr
-            1 -> R.raw.pre_soon_dhuhr
-            2 -> R.raw.pre_soon_asr
-            3 -> R.raw.pre_soon_maghrib
-            4 -> R.raw.pre_soon_isha
-            else -> return
+    private fun playPreVoice(context: Context, idx: Int, title: String): Boolean {
+        val mode = NotificationPrefs.prePrayerSoundMode(context)
+        return when (mode) {
+            NotificationPrefs.PRE_SOUND_SYSTEM -> {
+                PreVoiceService.start(context, res = 0, title = title, useSystemTone = true)
+            }
+            NotificationPrefs.PRE_SOUND_CUSTOM -> {
+                val path = NotificationPrefs.prePrayerCustomPath(context)
+                val valid = !path.isNullOrBlank() && java.io.File(path).let { it.isFile && it.length() > 1000 }
+                if (valid) {
+                    PreVoiceService.start(context, res = 0, title = title, customPath = path)
+                } else {
+                    PreVoiceService.start(context, res = rawForPreIndex(idx), title = title)
+                }
+            }
+            else -> {
+                val res = rawForPreIndex(idx)
+                if (res == 0) false else PreVoiceService.start(context, res = res, title = title)
+            }
         }
-        PreVoiceService.start(context, res)
+    }
+
+    private fun rawForPreIndex(idx: Int): Int = when (idx) {
+        0 -> R.raw.pre_soon_fajr
+        1 -> R.raw.pre_soon_dhuhr
+        2 -> R.raw.pre_soon_asr
+        3 -> R.raw.pre_soon_maghrib
+        4 -> R.raw.pre_soon_isha
+        else -> 0
     }
 
 

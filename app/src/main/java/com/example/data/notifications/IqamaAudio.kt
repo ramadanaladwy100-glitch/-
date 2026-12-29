@@ -44,9 +44,24 @@ object IqamaAudio {
     private fun idForRaw(context: Context, resId: Int): String? =
         BUNDLED.firstOrNull { raw(context, it.third) == resId }?.first
 
-    /** الإقامة متاحة في أي نسخة فيها تسجيل مدمج. */
+    /** هل يوجد أي تسجيل إقامة مدمج داخل التطبيق فعلاً؟ */
+    fun hasBundled(context: Context): Boolean =
+        BUNDLED.any { raw(context, it.third) != 0 } || legacy(context) != 0
+
+    /** هل يوجد ملف إقامة مخصص استورده المستخدم من جهازه؟ */
+    fun hasCustomFile(context: Context): Boolean {
+        val path = NotificationPrefs.iqamaCustomPath(context) ?: return false
+        val file = File(path)
+        return file.isFile && file.length() > 1000
+    }
+
+    /** الإقامة متاحة دائماً: سواء بتسجيل مدمج أو ملف من الجهاز أو نغمة تنبيه قياسية. */
     fun available(context: Context): Boolean =
-        BuildConfig.ASSISTANT_ENABLED || BUNDLED.any { raw(context, it.third) != 0 } || legacy(context) != 0
+        BuildConfig.ASSISTANT_ENABLED || hasBundled(context) || hasCustomFile(context)
+
+    /** هل يمكن جدولة الإقامة الآن (ملف صوتي أو نغمة تنبيه احتياطية مفعّلة)؟ */
+    fun canSchedule(context: Context): Boolean =
+        selected(context) != null || NotificationPrefs.iqamaFallbackToneEnabled(context)
 
     /** التسجيلات المدمجة المتاحة فعلاً في النسخة دي. */
     fun bundledOptions(context: Context): List<Pair<String, String>> = buildList {
@@ -73,7 +88,6 @@ object IqamaAudio {
     }
 
     fun selected(context: Context): Source? {
-        if (!available(context)) return null
         NotificationPrefs.iqamaCustomPath(context)?.let { path ->
             val file = File(path)
             if (file.isFile && file.length() > 1000) return Source("ملف من جهازك", file = file)
@@ -92,7 +106,6 @@ object IqamaAudio {
     }
 
     fun importRecording(context: Context, input: InputStream): File {
-        check(available(context))
         // Use a fresh file, so replacing this setting never erases an older recording.
         val target = File.createTempFile("iqama-recording-", ".mp3", context.filesDir)
         try {

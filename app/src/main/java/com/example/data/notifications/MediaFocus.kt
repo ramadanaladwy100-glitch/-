@@ -18,15 +18,27 @@ internal object MediaFocus {
 
     private var request: AudioFocusRequest? = null
 
-    fun acquire(context: Context, contentType: Int = AudioAttributes.CONTENT_TYPE_MUSIC): Boolean {
+    fun acquire(
+        context: Context,
+        contentType: Int = AudioAttributes.CONTENT_TYPE_MUSIC,
+        useAlarmStream: Boolean = true,
+        duckOnly: Boolean = false
+    ): Boolean {
         val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+        val usage = if (useAlarmStream) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_MEDIA
+        val stream = if (useAlarmStream) AudioManager.STREAM_ALARM else AudioManager.STREAM_MUSIC
+        val gain = if (duckOnly) {
+            AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+        } else {
+            AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+        }
         return try {
             if (Build.VERSION.SDK_INT >= 26) {
                 val attrs = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setUsage(usage)
                     .setContentType(contentType)
                     .build()
-                val r = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                val r = AudioFocusRequest.Builder(gain)
                     .setAudioAttributes(attrs)
                     .setWillPauseWhenDucked(false)
                     .setOnAudioFocusChangeListener { }
@@ -35,7 +47,7 @@ internal object MediaFocus {
                 am.requestAudioFocus(r) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
             } else {
                 @Suppress("DEPRECATION")
-                am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT) ==
+                am.requestAudioFocus(null, stream, gain) ==
                     AudioManager.AUDIOFOCUS_REQUEST_GRANTED
             }
         } catch (_: Exception) {

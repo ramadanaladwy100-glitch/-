@@ -21,8 +21,9 @@ object AdhanNotificationScheduler {
     const val CHANNEL_AZKAR = "azkar_reminders_v2"
     const val CHANNEL_PRE = "prayer_soon_v1"
     const val CHANNEL_PRE_VOICE = "prayer_soon_v2"
-    // قناة الإقامة: القناة الأولى تحمل صوت التسجيل، والتانية صامتة تُستخدم لما الخدمة تشغّل الصوت
+    // قناة الإقامة: الأولى تحمل صوت التسجيل المدمج، والثانية نغمة افتراضية عند عدم وجود ملف، والثالثة صامتة مع الخدمة
     const val CHANNEL_IQAMA_SOUND = "iqama_alert_v1"
+    const val CHANNEL_IQAMA_FALLBACK = "iqama_fallback_v1"
     const val CHANNEL_IQAMA_SILENT = "iqama_notice_v1"
     const val REQ_PRE_BASE = 107 // 107..111
     const val REQ_IQAMA_BASE = 112 // 112..116
@@ -104,6 +105,14 @@ object AdhanNotificationScheduler {
                 }
             )
         }
+        if (nm.getNotificationChannel(CHANNEL_IQAMA_FALLBACK) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL_IQAMA_FALLBACK, "الإقامة (نغمة تنبيه قياسية)", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "تنبيه الإقامة عند عدم توفر ملف صوتي مدمج أو مخصص"
+                    enableVibration(true)
+                }
+            )
+        }
         if (nm.getNotificationChannel(CHANNEL_IQAMA_SILENT) == null) {
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_IQAMA_SILENT, "الإقامة (إشعار صامت)", NotificationManager.IMPORTANCE_LOW).apply {
@@ -143,9 +152,12 @@ object AdhanNotificationScheduler {
     }
 
     fun iqamaSoundChannel(context: Context): String {
-        val source = IqamaAudio.selected(context) ?: return CHANNEL_IQAMA_SILENT
-        if (source.rawId == 0) return CHANNEL_IQAMA_SILENT
-        return CHANNEL_IQAMA_SOUND
+        val source = IqamaAudio.selected(context)
+        return when {
+            source != null && source.rawId != 0 -> CHANNEL_IQAMA_SOUND
+            source == null && NotificationPrefs.iqamaFallbackToneEnabled(context) -> CHANNEL_IQAMA_FALLBACK
+            else -> CHANNEL_IQAMA_SILENT
+        }
     }
 
     private fun alarmPendingIntent(
@@ -438,6 +450,7 @@ object AdhanNotificationScheduler {
             clock = testClockText(at),
             prayer = prayerNames[idx]
         )
+        cancelSafety(context, 100 + idx)
         scheduleExact(context, at, pi, req = 100 + idx)
         return pi
     }
@@ -506,6 +519,9 @@ object AdhanNotificationScheduler {
             !AlarmClock.alreadyFired(context, key)
         ) return
 
+        if (forceReplace) {
+            cancelSafety(context, req)
+        }
         val main = alarmPendingIntent(context, req, kind, title, body, clock, prayer)
         val safety = alarmPendingIntent(context, req, kind, title, body, clock, prayer, piRequestCode = req + 1000)
         scheduleExact(context, at, main, req, safety)
@@ -557,7 +573,7 @@ object AdhanNotificationScheduler {
             val prayers = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
             prayers.forEachIndexed { idx, p ->
                 if (!NotificationPrefs.prayerEnabled(context, idx) || !NotificationPrefs.iqamaEnabled(context, idx)) return@forEachIndexed
-                if (IqamaAudio.selected(context) == null) return@forEachIndexed
+                if (!IqamaAudio.canSchedule(context)) return@forEachIndexed
                 armed += REQ_IQAMA_BASE + idx
                 armWithSafety(
                     context, nextOccurrence(p.hour24, p.minute, NotificationPrefs.iqamaDelay(context)), REQ_IQAMA_BASE + idx, "iqama",

@@ -37,24 +37,32 @@ fun SectionIdentityHero(
     badge: String? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
+    val isMuslimuna = com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_MUSLIMUNA
+    val heroAccent = if (isMuslimuna) Color(0xFFE8C670) else accent
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(gradientStart, gradientEnd)))
+            .clip(RoundedCornerShape(if (isMuslimuna) 24.dp else 22.dp))
+            .background(
+                if (isMuslimuna) {
+                    Brush.linearGradient(listOf(Color(0xFF083D36), Color(0xFF0F695E)))
+                } else {
+                    Brush.linearGradient(listOf(gradientStart, gradientEnd))
+                }
+            )
             .drawBehind {
                 // Soft architectural glow orb in top-start (subtle Islamic ambience, zero clutter)
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(accent.copy(alpha = 0.20f), Color.Transparent),
+                        colors = listOf(heroAccent.copy(alpha = if (isMuslimuna) 0.24f else 0.20f), Color.Transparent),
                         center = Offset(size.width * 0.14f, size.height * 0.22f),
-                        radius = size.maxDimension * 0.42f
+                        radius = size.maxDimension * 0.45f
                     ),
-                    radius = size.maxDimension * 0.42f,
+                    radius = size.maxDimension * 0.45f,
                     center = Offset(size.width * 0.14f, size.height * 0.22f)
                 )
             }
-            .border(1.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(22.dp))
+            .border(1.dp, heroAccent.copy(alpha = if (isMuslimuna) 0.48f else 0.38f), RoundedCornerShape(if (isMuslimuna) 24.dp else 22.dp))
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Row(
@@ -66,14 +74,14 @@ fun SectionIdentityHero(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(accent.copy(alpha = 0.18f))
-                    .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
+                    .background(heroAccent.copy(alpha = 0.18f))
+                    .border(1.dp, heroAccent.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = accent,
+                    tint = heroAccent,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -93,12 +101,12 @@ fun SectionIdentityHero(
                     if (!badge.isNullOrBlank()) {
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = accent.copy(alpha = 0.22f),
-                            border = BorderStroke(0.6.dp, accent.copy(alpha = 0.6f))
+                            color = heroAccent.copy(alpha = 0.22f),
+                            border = BorderStroke(0.6.dp, heroAccent.copy(alpha = 0.6f))
                         ) {
                             Text(
                                 text = badge,
-                                color = accent,
+                                color = heroAccent,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)

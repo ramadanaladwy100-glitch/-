@@ -91,10 +91,17 @@ enum class MoreSub(val title: String, val subtitle: String, val icon: ImageVecto
 fun MoreHubScreen(viewModel: TarteeliViewModel, onOpen: (MoreSub) -> Unit, onOpenAssistant: () -> Unit = {}) {
     val primary = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxSize().testTag("more_hub")) {
-        TopAppBar(
-            title = { Text("المزيد", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)) },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-        )
+        if (isMuslimunaTheme()) {
+            MuslimunaInternalTopBar(
+                title = "المزيد والخدمات الإسلامية",
+                subtitle = "كل الأقسام والأدوات والإعدادات في مكان واحد"
+            )
+        } else {
+            TopAppBar(
+                title = { Text("المزيد", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        }
         androidx.compose.foundation.lazy.LazyColumn(
             contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 90.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -169,11 +176,15 @@ private fun HubRow(title: String, subtitle: String, icon: ImageVector, onClick: 
 @Composable
 internal fun SubScaffold(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)) },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "رجوع") } },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-        )
+        if (isMuslimunaTheme()) {
+            MuslimunaInternalTopBar(title = title, onBack = onBack)
+        } else {
+            TopAppBar(
+                title = { Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "رجوع") } },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 8.dp, 16.dp, 90.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }

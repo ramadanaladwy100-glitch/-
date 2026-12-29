@@ -28,6 +28,7 @@ class AdhanPlayerService : Service() {
     @Volatile private var mediaPlayer: MediaPlayer? = null
     @Volatile private var stopped = false
     @Volatile private var boosted = false
+    @Volatile private var volumeBoostToken: Long = 0L
     @Volatile private var prayerIndex: Int = -1
     @Volatile private var trial: Boolean = false
     @Volatile private var currentKey: String = "adhan"
@@ -35,6 +36,11 @@ class AdhanPlayerService : Service() {
     @Volatile private var activeStartedAtMs: Long = 0L
     private var wakeLock: android.os.PowerManager.WakeLock? = null
     private val worker = Executors.newSingleThreadExecutor()
+
+    override fun onCreate() {
+        super.onCreate()
+        runCatching { VolumeBoostManager.restorePendingIfAny(this) }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -66,12 +72,16 @@ class AdhanPlayerService : Service() {
             else -> "adhan_0"
         }
 
-        // منع تشغيل نفس الأذان مرتين خلال 15 ثانية إذا وصل طلب مكرر أثناء التشغيل
+        // منع تشغيل نفس الأذان أو الإقامة مرتين خلال 120 ثانية (أكبر من مهلة منبه الأمان 90 ثانية)
         val now = System.currentTimeMillis()
-        if (!stopped && mediaPlayer != null && activePlaybackKey == eventKey && now - activeStartedAtMs < 15_000L) {
-            AdhanEventLog.record(this, AdhanEventLog.STAGE_DEDUP_SKIPPED, eventKey, "تم تجاهل طلب تشغيل مكرر لنفس الأذان")
+        if (!stopped && mediaPlayer != null && activePlaybackKey == eventKey && now - activeStartedAtMs < 120_000L) {
+            AdhanEventLog.record(this, AdhanEventLog.STAGE_DEDUP_SKIPPED, eventKey, "تم تجاهل طلب تشغيل مكرر لنفس التنبيه")
             return START_NOT_STICKY
         }
+
+        // إيقاف أي معاينة أو تنبيه قبل الصلاة حتى لا يتداخل صوتان في نفس الوقت
+        runCatching { com.example.data.audio.AppAudioManager.current?.stop() }
+        runCatching { PreVoiceService.stop(this) }
 
         // نأخذ WakeLock فورًا هنا قبل تحضير الصوت أو الإقلاع على الثريد الخلفي حتى لا ينام المعالج في Doze
         acquireWakeLock()
@@ -197,37 +207,44 @@ class AdhanPlayerService : Service() {
             releasePlayer()
             val useAlarmStream = NotificationPrefs.useAlarmStream(this)
             val usage = if (useAlarmStream) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_MEDIA
-            val am = getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
-            val stream = if (useAlarmStream) android.media.AudioManager.STREAM_ALARM else android.media.AudioManager.STREAM_MUSIC
-            val streamVol = am?.getStreamVolume(stream) ?: 1
-            val streamMax = am?.getStreamMaxVolume(stream)?.coerceAtLeast(1) ?: 1
-            val streamPct = (streamVol * 100 / streamMax).coerceIn(0, 100)
+            val contentType = if (useAlarmStream) AudioAttributes.CONTENT_TYPE_SONIFICATION else AudioAttributes.CONTENT_TYPE_MUSIC
 
-            MediaFocus.acquire(this, if (useAlarmStream) AudioAttributes.CONTENT_TYPE_SONIFICATION else AudioAttributes.CONTENT_TYPE_MUSIC)
+            MediaFocus.acquire(
+                context = this,
+                contentType = contentType,
+                useAlarmStream = useAlarmStream,
+                duckOnly = false
+            )
             val mp = MediaPlayer()
             mp.setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(usage)
-                    .setContentType(if (useAlarmStream) AudioAttributes.CONTENT_TYPE_SONIFICATION else AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .setContentType(contentType)
                     .build()
             )
-            val volume = NotificationPrefs.adhanVolume(this)
-            mp.setVolume(volume, volume)
+            val volume = if (iqama) NotificationPrefs.iqamaVolume(this) else NotificationPrefs.adhanVolume(this)
             val clipLabel: String
             if (iqama) {
                 val source = IqamaAudio.selected(this)
-                if (source == null) {
+                if (source != null) {
+                    val file = source.file
+                    if (file != null) mp.setDataSource(file.absolutePath)
+                    else mp.setDataSource(this, requireNotNull(source.uri(this)))
+                    clipLabel = source.label
+                    IqamaDiag.record(this, "clip", source.label)
+                } else if (NotificationPrefs.iqamaFallbackToneEnabled(this)) {
+                    val toneUri = android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI
+                        ?: android.provider.Settings.System.DEFAULT_NOTIFICATION_URI
+                    mp.setDataSource(this, toneUri)
+                    clipLabel = "نغمة تنبيه الإقامة الافتراضية"
+                    IqamaDiag.record(this, "clip", clipLabel)
+                } else {
                     mp.release()
                     IqamaDiag.record(this, "clip", "مفيش تسجيل إقامة مختار")
                     AdhanEventLog.record(this, AdhanEventLog.STAGE_FAILED, currentKey, "لا يوجد تسجيل إقامة مختار")
                     stopPlayback()
                     return
                 }
-                val file = source.file
-                if (file != null) mp.setDataSource(file.absolutePath)
-                else mp.setDataSource(this, requireNotNull(source.uri(this)))
-                clipLabel = source.label
-                IqamaDiag.record(this, "clip", source.label)
             } else {
                 val selectedVoice = NotificationPrefs.voiceFor(this, prayerIndex)
                 clipLabel = NotificationPrefs.voiceTitle(this, selectedVoice)
@@ -260,18 +277,31 @@ class AdhanPlayerService : Service() {
                 } else {
                     try {
                         acquireWakeLock()
+                        val boostRes = VolumeBoostManager.boostFor(this@AdhanPlayerService, useAlarmStream, volume)
+                        volumeBoostToken = boostRes.token
+                        // عندما يرفع النظام القناة لمستوى الهدف نُبقي صوت المشغل عالياً وواضحاً
+                        val effectivePlayerVol = if (boostRes.applied) 1f else volume.coerceIn(0f, 1f)
+                        p.setVolume(effectivePlayerVol, effectivePlayerVol)
                         LoudPlayback.attach(this@AdhanPlayerService, p)
                         boosted = true
                         p.start()
-                        val streamName = if (useAlarmStream) "قناة المنبه" else "قناة الوسائط"
-                        val volWarn = if (streamPct == 0) " ⚠ صوت النظام مكتوم (0%)" else ""
+                        val boostNote = if (boostRes.applied) {
+                            " • رُفع مؤقتاً ${boostRes.previousPct}%→${boostRes.activePct}%"
+                        } else ""
+                        val volWarn = boostRes.warning?.let { " ⚠ $it" }
+                            ?: if (boostRes.activePct == 0) " ⚠ صوت النظام مكتوم (0%)" else ""
                         if (iqama) IqamaDiag.record(this, "player", "playing")
-                        FsDiag.record(this, "player", if (iqama) "الإقامة بتشتغل" else "الأذان بيشتغل ($streamName $streamPct%)$volWarn")
+                        FsDiag.record(
+                            this,
+                            "player",
+                            if (iqama) "الإقامة بتشتغل (${boostRes.streamName} ${boostRes.activePct}%)$boostNote$volWarn"
+                            else "الأذان بيشتغل (${boostRes.streamName} ${boostRes.activePct}%)$boostNote$volWarn"
+                        )
                         AdhanEventLog.record(
                             this,
                             AdhanEventLog.STAGE_AUDIO_STARTED,
                             currentKey,
-                            "بدأ $clipLabel • $streamName ($streamPct%) • التطبيق ${(volume * 100).toInt()}%$volWarn"
+                            "بدأ $clipLabel • ${boostRes.streamName} (${boostRes.activePct}%)$boostNote • التطبيق ${(volume * 100).toInt()}%$volWarn"
                         )
                         broadcastPlaying()
                         SilentDuringPrayer.engage(this)
@@ -392,6 +422,11 @@ class AdhanPlayerService : Service() {
     }
 
     private fun releaseBoost() {
+        val tok = volumeBoostToken
+        volumeBoostToken = 0L
+        if (tok != 0L) {
+            runCatching { VolumeBoostManager.restore(this, tok) }
+        }
         if (!boosted) return
         boosted = false
         try { LoudPlayback.detach() } catch (_: Throwable) {}
@@ -401,6 +436,7 @@ class AdhanPlayerService : Service() {
         stopped = true
         releaseWakeLock()
         releaseBoost()
+        SilentDuringPrayer.release(this)
         MediaFocus.abandon(this)
         val mp = mediaPlayer
         mediaPlayer = null

@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 object DashboardPrefs {
     private const val PREFS = "tarteeli_dashboard"
 
+    const val HOME_MUSLIM = "muslim"
     const val HOME_MODERN = "modern"
     const val HOME_CLASSIC = "classic"
 
@@ -93,7 +94,7 @@ object DashboardPrefs {
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    private val _homeStyle = MutableStateFlow(HOME_MODERN)
+    private val _homeStyle = MutableStateFlow(HOME_MUSLIM)
     val homeStyle: StateFlow<String> = _homeStyle.asStateFlow()
 
     private val _widgetTheme = MutableStateFlow(WIDGET_THEME_EMERALD)
@@ -113,7 +114,7 @@ object DashboardPrefs {
 
     fun load(c: Context) {
         val p = prefs(c)
-        _homeStyle.value = p.getString("home_style", HOME_MODERN) ?: HOME_MODERN
+        _homeStyle.value = p.getString("home_style", HOME_MUSLIM) ?: HOME_MUSLIM
         _widgetTheme.value = p.getString("widget_theme", WIDGET_THEME_EMERALD) ?: WIDGET_THEME_EMERALD
         _uiFontScale.value = p.getFloat("ui_font_scale", 1.0f).coerceIn(0.85f, 1.35f)
         _showSplash.value = p.getBoolean("show_splash", true)
@@ -132,9 +133,12 @@ object DashboardPrefs {
     }
 
     fun setHomeStyle(c: Context, style: String) {
-        val safe = if (style == HOME_CLASSIC) HOME_CLASSIC else HOME_MODERN
+        val safe = when (style) {
+            HOME_CLASSIC, HOME_MODERN, HOME_MUSLIM -> style
+            else -> HOME_MUSLIM
+        }
         _homeStyle.value = safe
-        prefs(c).edit().putString("home_style", safe).apply()
+        prefs(c).edit().putString("home_style", safe).commit()
     }
 
     fun setWidgetTheme(c: Context, theme: String) {

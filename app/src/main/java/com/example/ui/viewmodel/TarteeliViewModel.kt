@@ -240,7 +240,22 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
     )
     val appDarkMode: StateFlow<Boolean?> = _appDarkMode.asStateFlow()
 
-    private val _appTheme = MutableStateFlow(appPrefs.getString("app_theme", "emerald") ?: "emerald")
+    private val _appTheme = MutableStateFlow(
+        if (!appPrefs.getBoolean("muslimuna_interior_v293", false)) {
+            appPrefs.edit()
+                .putBoolean("muslimuna_interior_v293", true)
+                .putString("app_theme", com.example.ui.theme.THEME_MUSLIMUNA)
+                .apply()
+            com.example.data.more.DashboardPrefs.setHomeStyle(
+                application,
+                com.example.data.more.DashboardPrefs.HOME_MUSLIM
+            )
+            com.example.ui.theme.THEME_MUSLIMUNA
+        } else {
+            appPrefs.getString("app_theme", com.example.ui.theme.THEME_MUSLIMUNA)
+                ?: com.example.ui.theme.THEME_MUSLIMUNA
+        }
+    )
     val appTheme: StateFlow<String> = _appTheme.asStateFlow()
     fun setAppTheme(id: String) {
         _appTheme.value = id
@@ -650,19 +665,123 @@ class TarteeliViewModel(application: Application) : AndroidViewModel(application
         audioManager.playStream(url = audioUrl, title = title, subtitle = "معاينة صوت الأذان", isLiveRadio = false)
     }
 
-    fun addAdhanVoiceFromUri(uri: android.net.Uri, displayName: String?): Boolean {
-        val v = adhanVoiceManager.addFromUri(uri, displayName) ?: return false
-        com.example.data.notifications.NotificationPrefs.setVoice(getApplication(), v.id)
+    fun previewIqamaSound() {
+        val ctx = getApplication<android.app.Application>()
+        val source = com.example.data.notifications.IqamaAudio.selected(ctx)
+        when {
+            source?.file != null -> audioManager.playFile(
+                path = source.file.absolutePath,
+                title = source.label,
+                subtitle = "معاينة صوت الإقامة"
+            )
+            source != null && source.rawId != 0 -> audioManager.playResource(
+                resId = source.rawId,
+                title = source.label,
+                subtitle = "معاينة صوت الإقامة"
+            )
+            else -> {
+                val uri = android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI
+                    ?: android.provider.Settings.System.DEFAULT_NOTIFICATION_URI
+                audioManager.playStream(
+                    url = uri.toString(),
+                    title = "نغمة تنبيه الإقامة الافتراضية",
+                    subtitle = "معاينة صوت الإقامة",
+                    isLiveRadio = false
+                )
+            }
+        }
+    }
+
+    fun previewPrePrayerSound(prayerIdx: Int) {
+        val ctx = getApplication<android.app.Application>()
+        val mode = com.example.data.notifications.NotificationPrefs.prePrayerSoundMode(ctx)
+        val rawId = when (prayerIdx) {
+            0 -> com.example.R.raw.pre_soon_fajr
+            1 -> com.example.R.raw.pre_soon_dhuhr
+            2 -> com.example.R.raw.pre_soon_asr
+            3 -> com.example.R.raw.pre_soon_maghrib
+            else -> com.example.R.raw.pre_soon_isha
+        }
+        val names = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+        val pName = names.getOrElse(prayerIdx) { "الصلاة" }
+        when (mode) {
+            com.example.data.notifications.NotificationPrefs.PRE_SOUND_SYSTEM -> {
+                val uri = android.provider.Settings.System.DEFAULT_NOTIFICATION_URI
+                audioManager.playStream(
+                    url = uri.toString(),
+                    title = "نغمة النظام — قبل صلاة $pName",
+                    subtitle = "معاينة تنبيه قبل الصلاة",
+                    isLiveRadio = false
+                )
+            }
+            com.example.data.notifications.NotificationPrefs.PRE_SOUND_CUSTOM -> {
+                val path = com.example.data.notifications.NotificationPrefs.prePrayerCustomPath(ctx)
+                if (!path.isNullOrBlank() && java.io.File(path).let { it.isFile && it.length() > 1000 }) {
+                    audioManager.playFile(
+                        path = path,
+                        title = "ملف مخصص — قبل صلاة $pName",
+                        subtitle = "معاينة تنبيه قبل الصلاة"
+                    )
+                } else {
+                    audioManager.playResource(
+                        resId = rawId,
+                        title = "صلاة $pName بعد قليل",
+                        subtitle = "معاينة تنبيه قبل الصلاة"
+                    )
+                }
+            }
+            else -> audioManager.playResource(
+                resId = rawId,
+                title = "صلاة $pName بعد قليل",
+                subtitle = "معاينة تنبيه قبل الصلاة"
+            )
+        }
+    }
+
+    fun importPrePrayerAudioFromUri(uri: android.net.Uri): String? {
+        val ctx = getApplication<android.app.Application>()
+        return try {
+            val input = ctx.contentResolver.openInputStream(uri) ?: return null
+            val target = java.io.File.createTempFile("pre-prayer-", ".mp3", ctx.filesDir)
+            try {
+                input.use { src -> target.outputStream().use { out -> src.copyTo(out) } }
+                check(target.length() > 1000)
+                com.example.data.notifications.NotificationPrefs.setPrePrayerCustomPath(ctx, target.absolutePath)
+                com.example.data.notifications.NotificationPrefs.setPrePrayerSoundMode(
+                    ctx,
+                    com.example.data.notifications.NotificationPrefs.PRE_SOUND_CUSTOM
+                )
+                target.absolutePath
+            } catch (_: Exception) {
+                target.delete()
+                null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun addAdhanVoiceFromUri(
+        uri: android.net.Uri,
+        displayName: String?,
+        selectImmediately: Boolean = false
+    ): com.example.data.adhan.CustomAdhanVoice? {
+        val v = adhanVoiceManager.addFromUri(uri, displayName) ?: return null
+        if (selectImmediately) {
+            com.example.data.notifications.NotificationPrefs.setVoice(getApplication(), v.id)
+        }
         com.example.data.notifications.AdhanNotificationScheduler.ensureChannels(getApplication())
-        return true
+        return v
     }
 
     fun removeCustomAdhanVoice(voiceId: String) {
         adhanVoiceManager.remove(voiceId)
-        if (com.example.data.notifications.NotificationPrefs.voice(getApplication()) == voiceId) {
-            com.example.data.notifications.NotificationPrefs.setVoice(getApplication(), "egypt")
-            com.example.data.notifications.AdhanNotificationScheduler.ensureChannels(getApplication())
+        val ctx = getApplication<android.app.Application>()
+        if (com.example.data.notifications.NotificationPrefs.voice(ctx) == voiceId) {
+            com.example.data.notifications.NotificationPrefs.setVoice(ctx, "egypt")
         }
+        com.example.data.notifications.NotificationPrefs.clearPrayerVoicesUsing(ctx, voiceId)
+        com.example.data.notifications.AdhanNotificationScheduler.ensureChannels(ctx)
     }
 
     fun downloadAdhan(item: com.example.data.adhan.AdhanItem) = adhanVoiceManager.download(item)

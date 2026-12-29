@@ -79,31 +79,47 @@ fun AzkarScreen(
             .fillMaxSize()
             .testTag("azkar_screen")
     ) {
-        TopAppBar(
-            title = {
-                Column {
-                    Text(
-                        text = "الأذكار وحصن المسلم",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
-                    )
-                    Text(
-                        text = "أذكار الصباح والمساء وأذكار اليوم والليلة",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+        if (isMuslimunaTheme()) {
+            MuslimunaInternalTopBar(
+                title = "الأذكار وحصن المسلم",
+                subtitle = "أذكار الصباح والمساء وأذكار اليوم والليلة",
+                actions = {
+                    IconButton(onClick = { viewModel.openAsma() }) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = "أسماء الله الحسنى",
+                            tint = Color(0xFFE8C670)
+                        )
+                    }
                 }
-            },
-            actions = {
-                IconButton(onClick = { viewModel.openAsma() }) {
-                    Icon(
-                        imageVector = Icons.Default.AutoAwesome,
-                        contentDescription = "أسماء الله الحسنى",
-                        tint = GoldAccent
-                    )
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-        )
+            )
+        } else {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(
+                            text = "الأذكار وحصن المسلم",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                        )
+                        Text(
+                            text = "أذكار الصباح والمساء وأذكار اليوم والليلة",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { viewModel.openAsma() }) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = "أسماء الله الحسنى",
+                            tint = GoldAccent
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        }
 
         LazyColumn(
             modifier = Modifier

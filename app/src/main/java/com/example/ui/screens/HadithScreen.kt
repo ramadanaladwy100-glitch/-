@@ -67,35 +67,56 @@ fun HadithScreen(
     var selectedSeerahForDetail by remember { mutableStateOf<SeerahItem?>(null) }
     var openSahihBookId by remember { mutableStateOf<String?>(null) }
 
+    val muslimuna = isMuslimunaTheme()
     Scaffold(
+        containerColor = if (muslimuna) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "السنة النبوية والسيرة العطرة",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
-                        )
-                        Text(
-                            text = "صحيح البخاري ومسلم ودواوين السنة النبوية",
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+            if (muslimuna) {
+                MuslimunaInternalTopBar(
+                    title = "السنة النبوية والسيرة العطرة",
+                    subtitle = "صحيح البخاري ومسلم ودواوين السنة النبوية",
+                    actions = {
+                        IconButton(
+                            onClick = { showSearchBar = !showSearchBar },
+                            modifier = Modifier.testTag("hadith_search_toggle_btn")
+                        ) {
+                            Icon(
+                                imageVector = if (showSearchBar) Icons.Default.Close else Icons.Default.Search,
+                                contentDescription = "بحث",
+                                tint = Color(0xFFFFFDF7)
+                            )
+                        }
                     }
-                },
-                actions = {
-                    IconButton(
-                        onClick = { showSearchBar = !showSearchBar },
-                        modifier = Modifier.testTag("hadith_search_toggle_btn")
-                    ) {
-                        Icon(
-                            imageVector = if (showSearchBar) Icons.Default.Close else Icons.Default.Search,
-                            contentDescription = "بحث"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-            )
+                )
+            } else {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = "السنة النبوية والسيرة العطرة",
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                            )
+                            Text(
+                                text = "صحيح البخاري ومسلم ودواوين السنة النبوية",
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = { showSearchBar = !showSearchBar },
+                            modifier = Modifier.testTag("hadith_search_toggle_btn")
+                        ) {
+                            Icon(
+                                imageVector = if (showSearchBar) Icons.Default.Close else Icons.Default.Search,
+                                contentDescription = "بحث"
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+                )
+            }
         },
         modifier = modifier
             .fillMaxSize()

@@ -96,17 +96,28 @@ fun AsmaUlHusnaScreen(onClose: () -> Unit) {
         }
     }
 
+    val muslimuna = isMuslimunaTheme()
     Scaffold(
+        containerColor = if (muslimuna) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("أسماء الله الحسنى", fontWeight = FontWeight.ExtraBold, fontSize = creamTitleSize()) },
-                navigationIcon = {
-                    IconButton(onClick = onClose, modifier = Modifier.testTag("asma_back_btn")) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع", tint = MaterialTheme.colorScheme.primary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-            )
+            if (muslimuna) {
+                MuslimunaInternalTopBar(
+                    title = "أسماء الله الحسنى",
+                    subtitle = "٩٩ اسمًا بمعانيها وتأملاتها الإيمانية",
+                    onBack = onClose,
+                    includeStatusBars = true
+                )
+            } else {
+                TopAppBar(
+                    title = { Text("أسماء الله الحسنى", fontWeight = FontWeight.ExtraBold, fontSize = creamTitleSize()) },
+                    navigationIcon = {
+                        IconButton(onClick = onClose, modifier = Modifier.testTag("asma_back_btn")) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع", tint = MaterialTheme.colorScheme.primary)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+                )
+            }
         }
     ) { innerPadding ->
         LazyVerticalGrid(

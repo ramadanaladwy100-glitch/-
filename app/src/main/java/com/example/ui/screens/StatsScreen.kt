@@ -43,24 +43,33 @@ fun StatsScreen(
     val khatmat by viewModel.khatmat.collectAsState()
 
 
+    val muslimuna = isMuslimunaTheme()
     Scaffold(
+        containerColor = if (muslimuna) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "الإحصائيات",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
-                        )
-                        Text(
-                            text = "تقدّمك في الصلاة والورد والختمة",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-            )
+            if (muslimuna) {
+                MuslimunaInternalTopBar(
+                    title = "الإحصائيات ومتابعة العبادة",
+                    subtitle = "تقدّمك في الصلاة والورد والختمة"
+                )
+            } else {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = "الإحصائيات",
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                            )
+                            Text(
+                                text = "تقدّمك في الصلاة والورد والختمة",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+                )
+            }
         },
         floatingActionButton = {
             FloatingActionButton(

@@ -158,17 +158,28 @@ fun QiblaCompassScreen(
     val diffToQibla = needleAngle
     val isAligned = diffToQibla < 6f || diffToQibla > 354f
 
+    val muslimuna = isMuslimunaTheme()
     Scaffold(
+        containerColor = if (muslimuna) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("اتجاه القبلة", fontWeight = FontWeight.Bold, fontSize = com.example.ui.screens.creamTitleSize()) },
-                navigationIcon = {
-                    IconButton(onClick = onClose) {
-                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "رجوع", tint = MaterialTheme.colorScheme.primary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-            )
+            if (muslimuna) {
+                MuslimunaInternalTopBar(
+                    title = "اتجاه القبلة",
+                    subtitle = locationName,
+                    onBack = onClose,
+                    includeStatusBars = true
+                )
+            } else {
+                TopAppBar(
+                    title = { Text("اتجاه القبلة", fontWeight = FontWeight.Bold, fontSize = com.example.ui.screens.creamTitleSize()) },
+                    navigationIcon = {
+                        IconButton(onClick = onClose) {
+                            Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "رجوع", tint = MaterialTheme.colorScheme.primary)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+                )
+            }
         }
     ) { innerPadding ->
         Column(

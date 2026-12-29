@@ -58,6 +58,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // استعادة مستوى صوت النظام السابق إذا أُغلقت الخدمة فجأة أثناء الأذان
+        runCatching { com.example.data.notifications.VolumeBoostManager.restorePendingIfAny(applicationContext) }
         // On returning from Settings, reconcile local alarms and retry the missed summary.
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             com.example.data.notifications.BootReceiver.rearmLocal(applicationContext)
@@ -68,6 +70,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         com.example.data.notifications.CrashLog.install(applicationContext)
+        runCatching { com.example.data.notifications.VolumeBoostManager.restorePendingIfAny(applicationContext) }
         super.onCreate(savedInstanceState)
         com.example.data.quran.QuranSurahTextProvider.init(this)
         com.example.data.more.FontPrefs.load(this)
@@ -250,7 +253,18 @@ fun TarteeliMainApp(
             onNavigateBack = { viewModel.closePrayerSettings() }
         )
     } else if (isQiblaOpen) {
-        if (com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CREAM) {
+        val currentThemeId = com.example.ui.theme.LocalAppTheme.current.id
+        if (currentThemeId == com.example.ui.theme.THEME_MUSLIMUNA) {
+            Box(Modifier.fillMaxSize()) {
+                com.example.ui.screens.MuslimunaBackdrop()
+                QiblaCompassScreen(
+                    latitude = prayerSettings.latitude,
+                    longitude = prayerSettings.longitude,
+                    locationName = "${prayerSettings.cityArabic}، ${prayerSettings.countryArabic}",
+                    onClose = { viewModel.closeQibla() }
+                )
+            }
+        } else if (currentThemeId == com.example.ui.theme.THEME_CREAM) {
             Box(Modifier.fillMaxSize()) {
                 com.example.ui.screens.CreamBackdrop()
                 QiblaCompassScreen(
@@ -269,7 +283,14 @@ fun TarteeliMainApp(
             )
         }
     } else if (isAsmaOpen) {
-        AsmaUlHusnaScreen(onClose = { viewModel.closeAsma() })
+        if (com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_MUSLIMUNA) {
+            Box(Modifier.fillMaxSize()) {
+                com.example.ui.screens.MuslimunaBackdrop()
+                AsmaUlHusnaScreen(onClose = { viewModel.closeAsma() })
+            }
+        } else {
+            AsmaUlHusnaScreen(onClose = { viewModel.closeAsma() })
+        }
     } else {
         Scaffold(
             bottomBar = {
@@ -287,12 +308,27 @@ fun TarteeliMainApp(
                     )
 
                     // Material 3 Navigation Bar
+                    val muslimunaNav = com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_MUSLIMUNA
+                    val isDarkSurface = MaterialTheme.colorScheme.background.red < 0.25f
+                    if (muslimunaNav) {
+                        HorizontalDivider(
+                            thickness = 0.8.dp,
+                            color = MaterialTheme.colorScheme.secondary.copy(alpha = if (isDarkSurface) 0.35f else 0.42f)
+                        )
+                    }
                     NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 6.dp,
+                        containerColor = if (muslimunaNav) {
+                            if (isDarkSurface) Color(0xFF0A201D) else Color(0xFFFCFEFD)
+                        } else MaterialTheme.colorScheme.surface,
+                        tonalElevation = if (muslimunaNav) 0.dp else 6.dp,
                         modifier = Modifier.testTag("main_navigation_bar")
                     ) {
-                        val activeNavColor = MaterialTheme.colorScheme.primary
+                        val activeNavColor = if (muslimunaNav) {
+                            if (isDarkSurface) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
+                        } else MaterialTheme.colorScheme.primary
+                        val navIndicator = if (muslimunaNav) {
+                            MaterialTheme.colorScheme.secondary.copy(alpha = if (isDarkSurface) 0.20f else 0.16f)
+                        } else activeNavColor.copy(alpha = 0.14f)
                         listOf(AppNavTab.HOME, AppNavTab.QURAN, AppNavTab.ADHAN, AppNavTab.AZKAR, AppNavTab.MORE).forEach { tab ->
                             val isSelected = currentTab == tab || (tab == AppNavTab.MORE && currentTab in listOf(AppNavTab.HADITH, AppNavTab.AUDIO, AppNavTab.STATS))
                             NavigationBarItem(
@@ -325,7 +361,7 @@ fun TarteeliMainApp(
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = activeNavColor.copy(alpha = 0.14f),
+                                    indicatorColor = navIndicator,
                                     selectedIconColor = activeNavColor,
                                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 ),
@@ -351,16 +387,28 @@ fun TarteeliMainApp(
                     val tabContent: @Composable () -> Unit = {
                         when (tab) {
                             AppNavTab.HOME -> {
-                                if (homeStyle == com.example.data.more.DashboardPrefs.HOME_CLASSIC) {
-                                    HomeScreen(viewModel = viewModel)
-                                } else {
-                                    ModernHomeDashboard(
+                                when (homeStyle) {
+                                    com.example.data.more.DashboardPrefs.HOME_CLASSIC -> HomeScreen(viewModel = viewModel)
+                                    com.example.data.more.DashboardPrefs.HOME_MODERN -> ModernHomeDashboard(
                                         viewModel = viewModel,
                                         onSwitchToClassic = {
                                             com.example.data.more.DashboardPrefs.setHomeStyle(
                                                 appCtx,
                                                 com.example.data.more.DashboardPrefs.HOME_CLASSIC
                                             )
+                                        },
+                                        onOpenSearch = { viewModel.openMore(MoreSub.SEARCH.name) },
+                                        onOpenFavorites = { viewModel.openMore(MoreSub.FAVORITES.name) },
+                                        onOpenNotifications = { viewModel.openMore(MoreSub.NOTIFICATIONS.name) },
+                                        onOpenCustomize = { viewModel.openMore(MoreSub.CUSTOMIZE.name) }
+                                    )
+                                    else -> AnaMuslimHomeScreen(
+                                        viewModel = viewModel,
+                                        onSwitchStyle = { newStyle ->
+                                            com.example.data.more.DashboardPrefs.setHomeStyle(appCtx, newStyle)
+                                            if (newStyle == com.example.data.more.DashboardPrefs.HOME_MUSLIM) {
+                                                viewModel.setAppTheme(com.example.ui.theme.THEME_MUSLIMUNA)
+                                            }
                                         },
                                         onOpenSearch = { viewModel.openMore(MoreSub.SEARCH.name) },
                                         onOpenFavorites = { viewModel.openMore(MoreSub.FAVORITES.name) },
@@ -385,9 +433,14 @@ fun TarteeliMainApp(
                         AppNavTab.AZKAR -> com.example.data.theme.WallpaperScreen.AZKAR
                         else -> null
                     }
-                    // التصميم الفاتح الجديد: خلفية منت وزخرفة جامع بدل خلفية الصورة
-                    val creamTheme = com.example.ui.theme.LocalAppTheme.current.id == com.example.ui.theme.THEME_CREAM
-                    if (creamTheme) {
+                    // خلفية «أنا مسلم ومسلمونا» تشمل كل الشاشات الداخلية ما عدا ورق المصحف
+                    val activeThemeId = com.example.ui.theme.LocalAppTheme.current.id
+                    if (activeThemeId == com.example.ui.theme.THEME_MUSLIMUNA && tab != AppNavTab.QURAN) {
+                        Box(Modifier.fillMaxSize()) {
+                            com.example.ui.screens.MuslimunaBackdrop()
+                            tabContent()
+                        }
+                    } else if (activeThemeId == com.example.ui.theme.THEME_CREAM) {
                         Box(Modifier.fillMaxSize()) {
                             com.example.ui.screens.CreamBackdrop()
                             tabContent()

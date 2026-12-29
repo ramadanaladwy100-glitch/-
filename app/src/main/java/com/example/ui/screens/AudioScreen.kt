@@ -59,27 +59,35 @@ fun AudioScreen(
             .testTag("audio_screen")
     ) {
         // Audio Screen Header
-        TopAppBar(
-            title = {
-                Column {
-                    Text(
-                        text = if (radioOnly) "الإذاعات" else "القراء والتلاوات",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
-                    )
-                    Text(
-                        text = if (radioOnly) "بث مباشر للقرآن الكريم" else "اختر القارئ والسورة، أو وضع التلفزيون",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            },
-            navigationIcon = {
-                if (onBack != null) IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = MaterialTheme.colorScheme.primary)
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-        )
+        if (isMuslimunaTheme()) {
+            MuslimunaInternalTopBar(
+                title = if (radioOnly) "الإذاعات المباشرة" else "القراء والتلاوات",
+                subtitle = if (radioOnly) "بث مباشر للقرآن الكريم" else "اختر القارئ والسورة، أو وضع التلفزيون",
+                onBack = onBack
+            )
+        } else {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(
+                            text = if (radioOnly) "الإذاعات" else "القراء والتلاوات",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                        )
+                        Text(
+                            text = if (radioOnly) "بث مباشر للقرآن الكريم" else "اختر القارئ والسورة، أو وضع التلفزيون",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
+                navigationIcon = {
+                    if (onBack != null) IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = MaterialTheme.colorScheme.primary)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        }
 
         if (!radioOnly) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = { viewModel.openMore(MoreSub.RECITERS.name) }) { Text("بحث في كل القراء") }

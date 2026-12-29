@@ -53,8 +53,27 @@ fun AdhanScreen(
     val customVoices by viewModel.customAdhanVoices.collectAsState()
     val downloadStatuses by viewModel.adhanDownloadStatuses.collectAsState()
     val context = LocalContext.current
-    var prefsRevision by remember { mutableStateOf(0) }
+    val prefsRevision by NotificationPrefs.revision.collectAsState()
+    val selectedVoiceId = remember(prefsRevision) { NotificationPrefs.voice(context) }
+    val perPrayerEnabled = remember(prefsRevision) { NotificationPrefs.perPrayerVoiceEnabled(context) }
+    val prayerVoiceTitles = remember(prefsRevision, customVoices) {
+        (0..4).map { NotificationPrefs.voiceTitleFor(context, it) }
+    }
+    var localRev by remember { mutableStateOf(0) }
     var prayerVoicePicker by remember { mutableStateOf<Int?>(null) }
+    var showAudioSettings by remember { mutableStateOf(false) }
+
+    if (showAudioSettings) {
+        AdhanAudioSettingsScreen(
+            viewModel = viewModel,
+            onNavigateBack = {
+                showAudioSettings = false
+                localRev++
+            },
+            modifier = modifier
+        )
+        return
+    }
 
     val pickAudioLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -64,8 +83,15 @@ fun AdhanScreen(
                     if (c.moveToFirst() && idx >= 0) c.getString(idx) else null
                 }
             } catch (_: Exception) { null }
-            viewModel.addAdhanVoiceFromUri(uri, name)
-            prefsRevision++
+            val added = viewModel.addAdhanVoiceFromUri(uri, name, selectImmediately = false)
+            if (added != null) {
+                localRev++
+                android.widget.Toast.makeText(
+                    context,
+                    "تمت إضافة «${added.title}» — اضغط على اسمه لتعيينه مؤذناً.",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
         }
     }
 
@@ -74,22 +100,29 @@ fun AdhanScreen(
             .fillMaxSize()
             .testTag("adhan_screen")
     ) {
-        TopAppBar(
-            title = {
-                Column {
-                    Text(
-                        text = "الأذان",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
-                    )
-                    Text(
-                        text = "الأصوات والتنبيه قبل الصلاة والإقامة",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-        )
+        if (isMuslimunaTheme()) {
+            MuslimunaInternalTopBar(
+                title = "الأذان ومواقيت الصلاة",
+                subtitle = "الأصوات والتنبيه قبل الصلاة والإقامة"
+            )
+        } else {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(
+                            text = "الأذان",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                        )
+                        Text(
+                            text = "الأصوات والتنبيه قبل الصلاة والإقامة",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        }
 
         val adhanListState = androidx.compose.foundation.lazy.rememberLazyListState()
         val adhanScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -140,6 +173,40 @@ fun AdhanScreen(
                 }
             }
             item { com.example.ui.components.AlarmAccessCard() }
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable { showAudioSettings = true }
+                        .testTag("open_adhan_audio_settings_card"),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = EmeraldPrimary.copy(alpha = 0.12f))
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(Icons.Default.Tune, contentDescription = null, tint = EmeraldPrimary)
+                            Column {
+                                Text("إعدادات الأذان والأصوات", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "مستويات صوت مستقلة • رفع مؤقت وإعادة الصوت • الإقامة • قبل الصلاة",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = EmeraldPrimary)
+                    }
+                }
+            }
             item { com.example.ui.components.AdhanTestSection() }
 
             // Today's prayer times with per-prayer on/off
@@ -191,11 +258,19 @@ fun AdhanScreen(
                         prayers.forEachIndexed { index, prayer ->
                             PrayerTimeToggleRow(
                                 prayer = prayer,
-                                enabled = NotificationPrefs.prayerEnabled(context, index),
+                                muezzinName = prayerVoiceTitles.getOrElse(index) { NotificationPrefs.voiceTitleFor(context, index) },
+                                enabled = remember(prefsRevision, localRev, index) { NotificationPrefs.prayerEnabled(context, index) },
+                                onSelectMuezzin = { prayerVoicePicker = index },
                                 onToggle = { checked ->
                                     NotificationPrefs.setPrayerEnabled(context, index, checked)
-                                    prefsRevision++
-                                    AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders)
+                                    localRev++
+                                    AdhanNotificationScheduler.scheduleAll(
+                                        context,
+                                        viewModel.prayerTimes.value,
+                                        prayerSettings.notificationsEnabled,
+                                        azkarReminders,
+                                        forceReplace = true
+                                    )
                                 },
                                 tag = "prayer_toggle_$index"
                             )
@@ -305,7 +380,6 @@ fun AdhanScreen(
                     tonalElevation = 1.dp
                 ) {
                     Column {
-                        prefsRevision.let { }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -316,7 +390,7 @@ fun AdhanScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("مؤذن مختلف لكل صلاة", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    if (NotificationPrefs.perPrayerVoiceEnabled(context))
+                                    if (perPrayerEnabled)
                                         "كل صلاة ليها مؤذنها، واللي مش مختار لها بتاخد المؤذن الأساسي"
                                     else if (NotificationPrefs.usesLegacyFajrDefault(context))
                                         "اختيارك القديم لطوبار للفجر فقط. باقي الصلوات على الأذان المصري."
@@ -327,16 +401,16 @@ fun AdhanScreen(
                                 )
                             }
                             Switch(
-                                checked = NotificationPrefs.perPrayerVoiceEnabled(context),
+                                checked = perPrayerEnabled,
                                 onCheckedChange = {
                                     NotificationPrefs.setPerPrayerVoiceEnabled(context, it)
-                                    prefsRevision++
+                                    localRev++
                                     AdhanNotificationScheduler.ensureChannels(context)
                                 },
                                 modifier = Modifier.testTag("per_prayer_voice_switch")
                             )
                         }
-                        if (NotificationPrefs.perPrayerVoiceEnabled(context)) {
+                        if (perPrayerEnabled) {
                             val prayerLabels = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
                             prayerLabels.forEachIndexed { idx, label ->
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
@@ -353,7 +427,7 @@ fun AdhanScreen(
                                     Text(label, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(
-                                            NotificationPrefs.voiceTitleFor(context, idx),
+                                            prayerVoiceTitles.getOrElse(idx) { NotificationPrefs.voiceTitleFor(context, idx) },
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.primary,
                                             maxLines = 1,
@@ -376,15 +450,20 @@ fun AdhanScreen(
                 ) {
                     Column {
                         Text(
-                            "أذان نصر الدين طوبار للفجر فقط. فعّل مؤذن مختلف لكل صلاة لاختياره للفجر.",
+                            if (perPrayerEnabled)
+                                "المؤذن الأساسي يُطبّق على الصلوات غير المخصّصة. اضغط على اسم المؤذن أو الدائرة لتعيينه فوراً."
+                            else
+                                "اضغط على اسم المؤذن أو الدائرة لتعيينه فوراً (أذان نصر الدين طوبار للفجر فقط عند تفعيل مؤذن لكل صلاة).",
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        val allVoices = NotificationPrefs.selectableVoices(context).map { (id, title) -> Triple(id, title, false) } +
-                            customVoices.map { Triple(it.id, it.title, true) }
+                        val allVoices = remember(customVoices) {
+                            NotificationPrefs.selectableVoices(context).map { (id, title) -> Triple(id, title, false) } +
+                                customVoices.map { Triple(it.id, it.title, true) }
+                        }
                         allVoices.forEachIndexed { index, (id, title, isCustom) ->
-                            val selected = NotificationPrefs.voice(context) == id
+                            val selected = selectedVoiceId == id
                             val playingUrl = if (isCustom) {
                                 customVoices.firstOrNull { it.id == id }?.path
                             } else {
@@ -397,8 +476,13 @@ fun AdhanScreen(
                                 isPlayingThis = playbackState.audioUrl == playingUrl && playbackState.state == PlayerState.PLAYING,
                                 onSelect = {
                                     NotificationPrefs.setVoice(context, id)
-                                    prefsRevision++
+                                    localRev++
                                     AdhanNotificationScheduler.ensureChannels(context)
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        "تم تعيين المؤذن: $title",
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
                                 },
                                 onPreview = {
                                     if (playbackState.audioUrl == playingUrl && playbackState.state == PlayerState.PLAYING) {
@@ -410,7 +494,7 @@ fun AdhanScreen(
                                 onDelete = if (isCustom) {
                                     {
                                         viewModel.removeCustomAdhanVoice(id)
-                                        prefsRevision++
+                                        localRev++
                                     }
                                 } else null,
                                 tag = "voice_row_${id.replace(":", "_")}"
@@ -589,7 +673,7 @@ fun AdhanScreen(
                                     onCheckedChange = {
                                         on = it
                                         NotificationPrefs.setPrePrayerEnabled(context, pIdx, it)
-                                        AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders)
+                                        AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders, forceReplace = true)
                                     },
                                     colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
                                 )
@@ -607,7 +691,7 @@ fun AdhanScreen(
                                             onClick = {
                                                 mins = m
                                                 NotificationPrefs.setPreMinutes(context, pIdx, m)
-                                                AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders)
+                                                AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders, forceReplace = true)
                                             },
                                             label = { Text("$m د", style = MaterialTheme.typography.labelSmall) }
                                         )
@@ -619,7 +703,7 @@ fun AdhanScreen(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
 
-                if (IqamaAudio.available(context)) Surface(
+                Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 1.dp,
@@ -627,12 +711,21 @@ fun AdhanScreen(
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Text("الإقامة بعد الأذان", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                        Text("تسجيل حقيقي للإقامة (حيّ على الصلاة، حيّ على الفلاح) بعد الأذان بمدة تختارها.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            if (IqamaAudio.hasBundled(context)) {
+                                "تسجيل حقيقي للإقامة (حيّ على الصلاة، حيّ على الفلاح) بعد الأذان بمدة تختارها."
+                            } else {
+                                "لا يوجد تسجيل إقامة مدمج داخل التطبيق حالياً — يمكنك اختيار ملف صوتي من هاتفك أو تفعيل نغمة التنبيه القياسية."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         var iqamaDiag by remember { mutableStateOf<String?>(null) }
                         var sourceLabel by remember { mutableStateOf(IqamaAudio.selected(context)?.label) }
+                        var iqamaFallback by remember { mutableStateOf(NotificationPrefs.iqamaFallbackToneEnabled(context)) }
                         fun refreshIqama() {
                             sourceLabel = IqamaAudio.selected(context)?.label
-                            AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders)
+                            AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders, forceReplace = true)
                         }
                         val iqamaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                             if (uri != null) {
@@ -688,12 +781,25 @@ fun AdhanScreen(
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                            OutlinedButton(enabled = sourceLabel != null, onClick = {
+                            OutlinedButton(enabled = sourceLabel != null || iqamaFallback, onClick = {
                                 com.example.data.notifications.IqamaDiag.clear(context)
                                 com.example.data.notifications.AdhanNotificationScheduler.testIqama(context, 1, 15)
                                 iqamaDiag = "استنى ١٥ ثانية (تقدر تقفل الشاشة)، وبعدين اضغط اعرض النتيجة."
                             }) { Text("تجربة الإقامة بالجدولة", fontSize = 12.sp) }
+                            TextButton(onClick = { viewModel.previewIqamaSound() }) { Text("معاينة", fontSize = 12.sp) }
                             TextButton(onClick = { iqamaDiag = com.example.data.notifications.IqamaDiag.report(context) }) { Text("اعرض النتيجة", fontSize = 12.sp) }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("نغمة تنبيه قياسية عند عدم وجود ملف", fontSize = 12.sp, modifier = Modifier.weight(1f))
+                            Switch(
+                                checked = iqamaFallback,
+                                onCheckedChange = {
+                                    iqamaFallback = it
+                                    NotificationPrefs.setIqamaFallbackToneEnabled(context, it)
+                                    refreshIqama()
+                                },
+                                colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
+                            )
                         }
                         iqamaDiag?.let { Text(it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("iqama_diag")) }
                         var delay by remember { mutableStateOf(NotificationPrefs.iqamaDelay(context)) }
@@ -704,7 +810,7 @@ fun AdhanScreen(
                                     onClick = {
                                         delay = m
                                         NotificationPrefs.setIqamaDelay(context, m)
-                                        AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders)
+                                        AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders, forceReplace = true)
                                     },
                                     label = { Text("$m د") }
                                 )
@@ -719,7 +825,7 @@ fun AdhanScreen(
                                     onCheckedChange = {
                                         on = it
                                         NotificationPrefs.setIqamaEnabled(context, pIdx, it)
-                                        AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders)
+                                        AdhanNotificationScheduler.scheduleAll(context, viewModel.prayerTimes.value, prayerSettings.notificationsEnabled, azkarReminders, forceReplace = true)
                                     },
                                     colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
                                 )
@@ -946,32 +1052,67 @@ fun AdhanScreen(
                 text = {
                     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                         voiceOptions.forEach { (id, title) ->
-                            val selected = NotificationPrefs.voiceFor(context, pickIdx) == id
+                            val selected = remember(prefsRevision, localRev, pickIdx) {
+                                NotificationPrefs.voiceFor(context, pickIdx)
+                            } == id
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
                                     .clickable {
                                         NotificationPrefs.setPrayerVoice(context, pickIdx, id)
-                                        prefsRevision++
+                                        localRev++
                                         AdhanNotificationScheduler.ensureChannels(context)
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            "تم تعيين $title لصلاة ${prayerLabels[pickIdx]}",
+                                            android.widget.Toast.LENGTH_SHORT
+                                        ).show()
                                         prayerVoicePicker = null
                                     }
-                                    .padding(vertical = 10.dp, horizontal = 8.dp)
+                                    .padding(vertical = 4.dp, horizontal = 4.dp)
                                     .testTag("prayer_voice_opt_${pickIdx}_${id.replace(":", "_")}"),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Icon(
-                                    imageVector = if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                    contentDescription = null,
-                                    tint = if (selected) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                IconButton(
+                                    onClick = {
+                                        NotificationPrefs.setPrayerVoice(context, pickIdx, id)
+                                        localRev++
+                                        AdhanNotificationScheduler.ensureChannels(context)
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            "تم تعيين $title لصلاة ${prayerLabels[pickIdx]}",
+                                            android.widget.Toast.LENGTH_SHORT
+                                        ).show()
+                                        prayerVoicePicker = null
+                                    },
+                                    modifier = Modifier.testTag("prayer_voice_circle_${pickIdx}_${id.replace(":", "_")}")
+                                ) {
+                                    Icon(
+                                        imageVector = if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                        contentDescription = if (selected) "محدد" else "تعيين $title",
+                                        tint = if (selected) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                                 Text(
                                     title,
+                                    modifier = Modifier.weight(1f),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
+                                IconButton(
+                                    onClick = { viewModel.previewAdhanVoice(id) },
+                                    modifier = Modifier.testTag("prayer_voice_preview_${pickIdx}_${id.replace(":", "_")}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.PlayArrow,
+                                        contentDescription = "معاينة $title",
+                                        tint = GoldAccent
+                                    )
+                                }
                             }
                         }
                     }
@@ -979,7 +1120,7 @@ fun AdhanScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         NotificationPrefs.clearPrayerVoice(context, pickIdx)
-                        prefsRevision++
+                        localRev++
                         prayerVoicePicker = null
                     }) {
                         Text(if (pickIdx == NotificationPrefs.FAJR_INDEX && NotificationPrefs.usesLegacyFajrDefault(context))
@@ -997,7 +1138,9 @@ fun AdhanScreen(
 @Composable
 private fun PrayerTimeToggleRow(
     prayer: PrayerTimeItem,
+    muezzinName: String,
     enabled: Boolean,
+    onSelectMuezzin: () -> Unit,
     onToggle: (Boolean) -> Unit,
     tag: String
 ) {
@@ -1008,7 +1151,13 @@ private fun PrayerTimeToggleRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable { onSelectMuezzin() }
+                .padding(vertical = 2.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     prayer.nameArabic,
@@ -1024,6 +1173,13 @@ private fun PrayerTimeToggleRow(
                     )
                 }
             }
+            Text(
+                text = "المؤذن: $muezzinName",
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         Text(
             prayer.timeFormatted,
@@ -1064,14 +1220,19 @@ private fun VoicePickerRow(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.weight(1f)
         ) {
-            Icon(
-                imageVector = if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                contentDescription = null,
-                tint = if (selected) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            IconButton(
+                onClick = onSelect,
+                modifier = Modifier.testTag("${tag}_select_circle")
+            ) {
+                Icon(
+                    imageVector = if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                    contentDescription = if (selected) "المؤذن المختار" else "تعيين $title",
+                    tint = if (selected) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Column {
                 Text(
                     title,

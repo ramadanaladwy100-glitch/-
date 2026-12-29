@@ -227,6 +227,39 @@ fun ModernHomeDashboard(
 
                     Surface(
                         shape = RoundedCornerShape(14.dp),
+                        color = GoldAccent.copy(alpha = 0.16f),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable {
+                                DashboardPrefs.setHomeStyle(context, DashboardPrefs.HOME_MUSLIM)
+                                viewModel.setAppTheme(com.example.ui.theme.THEME_MUSLIMUNA)
+                            }
+                            .testTag("dash_switch_to_muslim_btn")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = "تصميم أنا مسلم ومسلمونا",
+                                tint = GoldAccent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "أنا مسلم",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = onSurface,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
                         color = primary.copy(alpha = 0.12f),
                         modifier = Modifier
                             .height(48.dp)
@@ -235,7 +268,7 @@ fun ModernHomeDashboard(
                             .testTag("switch_to_classic_btn")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -243,11 +276,11 @@ fun ModernHomeDashboard(
                                 imageVector = Icons.Outlined.ViewAgenda,
                                 contentDescription = "الواجهة الكلاسيكية",
                                 tint = primary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "الكلاسيكية",
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = primary,
                                 maxLines = 1

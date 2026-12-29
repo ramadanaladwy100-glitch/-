@@ -163,6 +163,31 @@ val CrimsonDarkScheme = darkColorScheme(
     outline = Color(0xFF5A3E38), outlineVariant = Color(0xFF6E4E47)
 )
 
+// أنا مسلم ومسلمونا: أخضر زمردي داكن هادئ مع ذهبي دافئ مضيء وخلفيات لؤلؤية/ليلية فخمة
+val MuslimunaLightScheme = lightColorScheme(
+    primary = Color(0xFF0B564D), onPrimary = Color.White,
+    primaryContainer = Color(0xFFD6EDE8), onPrimaryContainer = Color(0xFF052E29),
+    secondary = Color(0xFFC89B3C), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFAF0D7), onSecondaryContainer = Color(0xFF3E2C00),
+    tertiary = Color(0xFF1A7B6F), onTertiary = Color.White,
+    background = Color(0xFFF3F7F5), onBackground = Color(0xFF102422),
+    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF102422),
+    surfaceVariant = Color(0xFFE4EEEC), onSurfaceVariant = Color(0xFF47605C),
+    outline = Color(0xFFCEE0DC), outlineVariant = Color(0xFFE0ECE9)
+)
+val MuslimunaDarkScheme = darkColorScheme(
+    primary = Color(0xFF56C7B3), onPrimary = Color(0xFF03302A),
+    primaryContainer = Color(0xFF0E4D45), onPrimaryContainer = Color(0xFFD1F2EC),
+    secondary = Color(0xFFE8C670), onSecondary = Color(0xFF3C2B00),
+    secondaryContainer = Color(0xFF5A430C), onSecondaryContainer = Color(0xFFFFEBB0),
+    tertiary = Color(0xFF7DD8C8), onTertiary = Color(0xFF003831),
+    background = Color(0xFF071614), onBackground = Color(0xFFE8F3F0),
+    surface = Color(0xFF0E2421), onSurface = Color(0xFFE8F3F0),
+    surfaceVariant = Color(0xFF15332E), onSurfaceVariant = Color(0xFFA7C4BE),
+    outline = Color(0xFF244A43), outlineVariant = Color(0xFF1B3A34)
+)
+
+const val THEME_MUSLIMUNA = "muslimuna"
 const val THEME_CREAM = "cream"
 
 const val THEME_EMERALD = "emerald"
@@ -171,6 +196,7 @@ const val THEME_OTTOMAN = "ottoman"
 const val THEME_CRIMSON = "crimson"
 
 val AppThemes: List<AppThemeSpec> = listOf(
+    AppThemeSpec(THEME_MUSLIMUNA, "أنا مسلم ومسلمونا", MuslimunaLightScheme, MuslimunaDarkScheme),
     AppThemeSpec(THEME_EMERALD, "الزمردي (الحالي)", LightIslamicColorScheme, DarkIslamicColorScheme),
     AppThemeSpec(THEME_GREEN, "أخضر إسلامي", GreenLightScheme, GreenDarkScheme),
     AppThemeSpec(THEME_OTTOMAN, "عثماني", OttomanLightScheme, OttomanDarkScheme, ornate = true),
@@ -212,7 +238,7 @@ private fun androidx.compose.material3.Typography.withFontFamily(f: androidx.com
 @Composable
 fun MyApplicationTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    themeId: String = THEME_EMERALD,
+    themeId: String = THEME_MUSLIMUNA,
     /** الخط اللي المستخدم اختاره من شاشة الخطوط (null = خط النظام) */
     fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
     /** معامل تكبير/تصغير خط الواجهة من مركز التخصيص */
@@ -222,6 +248,8 @@ fun MyApplicationTheme(
     val spec = themeSpec(themeId)
     val colorScheme = if (darkTheme) spec.dark else spec.light
     when (spec.id) {
+        THEME_MUSLIMUNA -> if (darkTheme) Brand.set(Color(0xFF0E685D), Color(0xFF1E867A), Color(0xFF073A34), Color(0xFFE8C670))
+                           else Brand.set(Color(0xFF0B564D), Color(0xFF147569), Color(0xFF073A34), Color(0xFFC89B3C))
         THEME_OTTOMAN -> if (darkTheme) Brand.set(Color(0xFF9B2F3E), Color(0xFFB4455A), Color(0xFF5A1420))
                          else Brand.set(Color(0xFF7A1F2B), Color(0xFF9B2F3E), Color(0xFF4A0F1A))
         // البراند هو اللي بيرسم كارت المواقيت (تدرّج EmeraldDark→Primary→Light)،
