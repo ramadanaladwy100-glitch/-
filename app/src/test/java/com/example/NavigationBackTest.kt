@@ -53,7 +53,9 @@ class NavigationBackTest {
             assertFalse(compose.activity.isDestroyed)
         }
 
-        compose.onNodeWithTag("nav_tab_quran").performClick()
+        // الشكل الجديد (hub chrome) بيفتح QuranHub من شريط التنقل، فبندخل التاب من الـviewmodel
+        // عشان التست يفضل بيقيس سلوك زر الرجوع نفسه.
+        compose.runOnIdle { vm.setTab(AppNavTab.QURAN) }
         compose.onNodeWithTag("quran_screen").assertExists()
         back()
         assertOnHomeScreen()

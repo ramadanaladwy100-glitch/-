@@ -49,7 +49,7 @@ object AlarmKeepAlive {
     fun fullRearm(c: Context, forceReplace: Boolean = false) {
         // أولًا: إنقاذ أي تنبيه حان موعده وتأخر بسبب Doze أو تقييد النظام قبل إعادة الجدولة
         runCatching { AdhanNotificationScheduler.rescueDuePrayerAlarms(c) }
-        BootReceiver.rearmLocal(c)
+        BootReceiver.rearmLocal(c, forceArm = forceReplace)
         val db = TarteeliDatabase.getDatabase(c)
         val repo = PrayerRepository(db.tarteeliDao())
         val pair = runBlocking {

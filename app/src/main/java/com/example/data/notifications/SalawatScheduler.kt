@@ -224,9 +224,9 @@ object SalawatScheduler {
     /** هل النظام سامح للمنبهات الدقيقة؟ (أندرويد ١٢+، ومن أندرويد ١٤ مرفوض افتراضيًا) */
     fun exactAlarmsAllowed(context: Context): Boolean = SystemAlarm.exactAllowed(context)
 
-    private fun set(context: Context, at: Long, pi: PendingIntent, test: Boolean = false) {
+    private fun set(context: Context, at: Long, pi: PendingIntent, test: Boolean = false, forceArm: Boolean = false) {
         val key = if (test) "salawat_test" else AlarmClock.K_SALAWAT
-        if (SystemAlarm.arm(context, key, at, pi, tracked = !test)) {
+        if (SystemAlarm.arm(context, key, at, pi, tracked = !test, skipIfIdentical = !forceArm)) {
             SalawatDiag.record(context, "api", if (exactAlarmsAllowed(context)) "منبه دقيق" else "منبه غير دقيق؛ الإذن ناقص")
         } else {
             SalawatDiag.record(context, "api", "تعذّرت جدولة التنبيه")
@@ -247,7 +247,7 @@ object SalawatScheduler {
      * force=true بس لما المستخدم يغيّر الفاصل أو الصوت أو يشغّل/يطفّي التذكير.
      * لو المخزّن عدّى والتنبيه ماوصلش: نسجّله فايت في سجل الفوات ونكمّل من الموعد المخزّن.
      */
-    fun reschedule(context: Context, force: Boolean = false) {
+    fun reschedule(context: Context, force: Boolean = false, forceArm: Boolean = false) {
         if (!SalawatPrefs.isEnabled(context)) {
             cancel(context)
             SalawatPrefs.clearNextAt(context)
@@ -263,7 +263,7 @@ object SalawatScheduler {
             at = nextAfter(context, at, now)
             store(context, at)
         }
-        set(context, at, pending(context))
+        set(context, at, pending(context), forceArm = forceArm)
     }
 
     private fun store(context: Context, at: Long) {

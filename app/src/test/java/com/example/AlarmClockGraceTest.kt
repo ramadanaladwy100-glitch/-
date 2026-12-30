@@ -33,11 +33,22 @@ class AlarmClockGraceTest {
         assertFalse(AlarmClock.acceptFire(app, "adhan_0", at + 60 * 60_000L))
     }
 
+    /**
+     * العقد الجديد (من مشروع AI Studio): مهلة التذكيرات اليومية بقت ساعة،
+     * مش ٣ دقايق. فتذكير متأخر ١٠ دقايق المفروض يشتغل، واللي عدّى الساعة يتشال.
+     */
     @Test
-    fun a_late_reminder_is_still_rejected() {
+    fun a_reminder_late_by_ten_minutes_still_fires() {
         val at = System.currentTimeMillis()
         AlarmClock.set(app, "rem_azkar_morning", at)
-        assertFalse(AlarmClock.acceptFire(app, "rem_azkar_morning", at + 10 * 60_000L))
+        assertTrue(AlarmClock.acceptFire(app, "rem_azkar_morning", at + 10 * 60_000L))
+    }
+
+    @Test
+    fun a_reminder_past_the_hour_grace_is_rejected() {
+        val at = System.currentTimeMillis()
+        AlarmClock.set(app, "rem_azkar_morning", at)
+        assertFalse(AlarmClock.acceptFire(app, "rem_azkar_morning", at + 70 * 60_000L))
     }
 
     @Test

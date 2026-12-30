@@ -24,7 +24,10 @@ class BootReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         Thread {
             try {
-                val forceReplace = action == Intent.ACTION_TIME_CHANGED ||
+                // الريستارت كمان بيفضّي طابور المنبهات في النظام، زي تغيير الوقت وتحديث التطبيق.
+                val forceReplace = action == Intent.ACTION_BOOT_COMPLETED ||
+                    action == ACTION_QUICKBOOT || action == ACTION_HTC_QUICKBOOT ||
+                    action == Intent.ACTION_TIME_CHANGED ||
                     action == Intent.ACTION_TIMEZONE_CHANGED ||
                     action == Intent.ACTION_MY_PACKAGE_REPLACED ||
                     action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
@@ -56,12 +59,16 @@ class BootReceiver : BroadcastReceiver() {
             action == Intent.ACTION_MY_PACKAGE_REPLACED || action == Intent.ACTION_TIME_CHANGED ||
             action == Intent.ACTION_TIMEZONE_CHANGED || action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
 
-        internal fun rearmLocal(context: Context) {
+        /**
+         * forceArm=true يعني النظام مسح طابور المنبهات (ريستارت/تحديث/تغيير وقت/إذن):
+         * لازم نسجّل من جديد بالإجبار، لأن SystemAlarm بيتخطى حجز نفس الموعد المتطابق.
+         */
+        internal fun rearmLocal(context: Context, forceArm: Boolean = true) {
             listOf<(Context) -> Unit>(
-                { SalawatScheduler.reschedule(it) },
-                { com.example.data.more.ReminderScheduler.rescheduleAll(it) },
-                { com.example.data.ramadan.RamadanReminders.reschedule(it) },
-                { QiyamReminder.reschedule(it) }
+                { SalawatScheduler.reschedule(it, forceArm = forceArm) },
+                { com.example.data.more.ReminderScheduler.rescheduleAll(it, forceArm = forceArm) },
+                { com.example.data.ramadan.RamadanReminders.reschedule(it, forceArm = forceArm) },
+                { QiyamReminder.reschedule(it, forceArm = forceArm) }
             ).forEach { schedule ->
                 try { schedule(context) } catch (e: Exception) {
                     Log.w("TarteeliAlarm", "Could not refresh a reminder group", e)

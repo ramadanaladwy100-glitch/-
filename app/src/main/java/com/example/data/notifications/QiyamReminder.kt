@@ -117,10 +117,11 @@ object QiyamReminder {
     fun nextFire(c: Context, now: Long = System.currentTimeMillis()): Long? = plan(c, now)?.lastThirdAt
 
     /** بيتنادى عند فتح التطبيق وبعد أي تغيير أو ريستارت. */
-    fun reschedule(c: Context) {
+    fun reschedule(c: Context, forceArm: Boolean = false) {
         ensureChannel(c)
         val at = if (QiyamPrefs.on(c)) nextFire(c) else null
-        if (at == null) SystemAlarm.cancel(c, KEY, pi(c)) else SystemAlarm.arm(c, KEY, at, pi(c))
+        if (at == null) SystemAlarm.cancel(c, KEY, pi(c))
+        else SystemAlarm.arm(c, KEY, at, pi(c), skipIfIdentical = !forceArm)
     }
 
     fun clock(ms: Long): String {

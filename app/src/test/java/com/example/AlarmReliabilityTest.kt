@@ -92,20 +92,35 @@ class AlarmReliabilityTest {
         assertTrue(app.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == 8200 })
     }
 
+    /**
+     * الوضع بقى صريح في ArmResult.mode: غير دقيق بدون الإذن، exact_idle بعده للتذكيرات،
+     * وalarmclock للمواعيد الحرجة (الأذان) — والفرق ده مقصود على أجهزة itel/Transsion.
+     */
     @Test fun denied_permission_is_explicit_inexact_fallback_then_exact_on_grant() {
         ShadowAlarmManager.setCanScheduleExactAlarms(false)
         val whenDue = System.currentTimeMillis() + 30_000
         val show = PendingIntent.getActivity(app, 1029, Intent(app, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val pi = operation()
-        assertTrue(SystemAlarm.arm(app, key, whenDue, pi, show))
+        val denied = SystemAlarm.armDetailed(app, key, whenDue, pi, show)
+        assertTrue(denied.ok)
+        assertEquals("inexact", denied.mode)
         assertNotNull(SystemAlarm.issues(app)[key])
-        assertNull(alarm.nextAlarmClock)
+        assertNull("التذكير مش حرج زمنيًا فمش بيتحجز كـAlarmClock", alarm.nextAlarmClock)
         assertTrue(shadowOf(alarm).scheduledAlarms.single().isAllowWhileIdle)
+
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
-        assertTrue(SystemAlarm.arm(app, key, whenDue, pi, show))
+        val granted = SystemAlarm.armDetailed(app, key, whenDue, pi, show)
+        assertTrue(granted.ok)
+        assertEquals("exact_idle", granted.mode)
         assertNull(SystemAlarm.issues(app)[key])
-        assertEquals(whenDue, alarm.nextAlarmClock.triggerTime)
+        assertNull(alarm.nextAlarmClock)
         assertEquals(1, shadowOf(alarm).scheduledAlarms.size)
+
+        // الأذان حرج زمنيًا: لازم يتحجز كمنبه نظام رسمي (setAlarmClock)
+        val adhan = SystemAlarm.armDetailed(app, "adhan_0", whenDue, operation(), show)
+        assertTrue(adhan.ok)
+        assertEquals("alarmclock", adhan.mode)
+        assertEquals(whenDue, alarm.nextAlarmClock.triggerTime)
     }
 
     @Test fun boot_reinstalls_local_alarm_after_system_queue_is_cleared() {
@@ -130,7 +145,8 @@ class AlarmReliabilityTest {
     @Test fun late_receiver_does_not_play_outdated_alarm() {
         AlarmClock.clearLog(app) // نفس السبب: سجل مشترك بين التستات
         awaitBackgroundRearm()
-        val old = System.currentTimeMillis() - 600_000
+        // مهلة التذكيرات بقت ساعة، فـ«قديم» يعني أقدم من كده
+        val old = System.currentTimeMillis() - 70 * 60_000L
         AlarmClock.set(app, key, old)
         assertFalse(AlarmClock.acceptFire(app, key))
         assertEquals(old, AlarmClock.misses(app).first().scheduledAt)

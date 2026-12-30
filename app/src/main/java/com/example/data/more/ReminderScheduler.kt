@@ -47,12 +47,16 @@ object ReminderScheduler {
         return cal.timeInMillis
     }
 
-    fun rescheduleAll(c: Context) {
+    /**
+     * forceArm=true لما يكون النظام مسح طابور المنبهات (ريستارت/تحديث التطبيق/تغيير وقت):
+     * الوقت المخزّن ممكن يطابق الجديد، وSystemAlarm بيتخطى الحجز المتطابق — فبنسجّل من جديد بالإجبار.
+     */
+    fun rescheduleAll(c: Context, forceArm: Boolean = false) {
         ensureChannel(c)
         for (k in KINDS) {
             val key = AlarmClock.remKey(k)
             if (MoreStore.remEnabled(c, k)) {
-                SystemAlarm.arm(c, key, nextAt(c, k), pending(c, k))
+                SystemAlarm.arm(c, key, nextAt(c, k), pending(c, k), skipIfIdentical = !forceArm)
             } else {
                 SystemAlarm.cancel(c, key, pending(c, k))
             }

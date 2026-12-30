@@ -86,10 +86,10 @@ object RamadanReminders {
 
     fun alarmKey(iftar: Boolean) = if (iftar) "ramadan_iftar" else "ramadan_suhoor"
 
-    private fun schedule(c: Context, iftar: Boolean, at: Long?) {
+    private fun schedule(c: Context, iftar: Boolean, at: Long?, forceArm: Boolean = false) {
         val key = alarmKey(iftar)
         if (at == null) SystemAlarm.cancel(c, key, pi(c, iftar))
-        else SystemAlarm.arm(c, key, at, pi(c, iftar))
+        else SystemAlarm.arm(c, key, at, pi(c, iftar), skipIfIdentical = !forceArm)
     }
 
     /** أول موعد تنبيه جاي (اليوم أو في أيام رمضان الجاية). */
@@ -198,10 +198,10 @@ object RamadanReminders {
         )
     }
 
-    private fun scheduleCannon(c: Context, iftar: Boolean, at: Long?) {
+    private fun scheduleCannon(c: Context, iftar: Boolean, at: Long?, forceArm: Boolean = false) {
         val key = cannonKey(iftar)
         if (at == null) SystemAlarm.cancel(c, key, cannonPi(c, iftar))
-        else SystemAlarm.arm(c, key, at, cannonPi(c, iftar))
+        else SystemAlarm.arm(c, key, at, cannonPi(c, iftar), skipIfIdentical = !forceArm)
     }
 
     /** أقرب موعد مدفع جاي في يوم من أيام رمضان. */
@@ -252,14 +252,14 @@ object RamadanReminders {
     }
 
     /** بيتنادى عند فتح التطبيق وبعد أي تغيير في الإعدادات. */
-    fun reschedule(c: Context) {
+    fun reschedule(c: Context, forceArm: Boolean = false) {
         ensureChannel(c)
         val now = System.currentTimeMillis()
-        schedule(c, true, if (RamadanPrefs.iftarOn(c)) nextFire(c, true, now) else null)
-        schedule(c, false, if (RamadanPrefs.suhoorOn(c)) nextFire(c, false, now) else null)
+        schedule(c, true, if (RamadanPrefs.iftarOn(c)) nextFire(c, true, now) else null, forceArm)
+        schedule(c, false, if (RamadanPrefs.suhoorOn(c)) nextFire(c, false, now) else null, forceArm)
         val cannon = RamadanPrefs.cannonOn(c)
-        scheduleCannon(c, true, if (cannon) nextCannonFire(c, true, now) else null)
-        scheduleCannon(c, false, if (cannon) nextCannonFire(c, false, now) else null)
+        scheduleCannon(c, true, if (cannon) nextCannonFire(c, true, now) else null, forceArm)
+        scheduleCannon(c, false, if (cannon) nextCannonFire(c, false, now) else null, forceArm)
     }
 
     fun show(c: Context, iftar: Boolean) {
