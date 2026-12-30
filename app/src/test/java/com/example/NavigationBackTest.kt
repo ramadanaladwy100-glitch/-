@@ -60,7 +60,12 @@ class NavigationBackTest {
         back()
         assertOnHomeScreen()
 
-        compose.runOnIdle { vm.openMore(MoreSub.FIQH.name) }
+        // الفتح من مركز «المزيد» (pushMore) هو المسار الحقيقي: الرجوع بيرجع للمركز.
+        // openMore معناه «افتح من الجذر» والرجوع منه بيروح للرئيسية عن قصد.
+        compose.runOnIdle {
+            vm.setTab(AppNavTab.MORE)
+            vm.pushMore(MoreSub.FIQH.name)
+        }
         compose.onNodeWithTag("fiqh_screen").assertExists()
         back()
         compose.onNodeWithTag("more_hub").assertExists()
