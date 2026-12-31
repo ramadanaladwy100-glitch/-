@@ -135,6 +135,46 @@ fun PrayerHubScreen(
                     onClick = { onOpenSub(MoreSub.PRAYER_TRACKER) }
                 )
             }
+            item { TarteelySectionLabel("أدوات الصلاة والتنبيهات") }
+            item {
+                TarteelyHubGrid(
+                    items = listOf(
+                        TarteelyHubItem(
+                            title = "ساعة الصلاة",
+                            subtitle = "ساعة عقارب والتاريخ والمواقيت",
+                            icon = Icons.Default.Schedule,
+                            accent = primary,
+                            testTag = "prayer_hub_clock",
+                            onClick = { onOpenSub(MoreSub.CLOCK) }
+                        ),
+                        TarteelyHubItem(
+                            title = "ويدجت مواقيت الصلاة",
+                            subtitle = "إضافة الويدجت للشاشة الرئيسية",
+                            icon = Icons.Default.Widgets,
+                            accent = gold,
+                            testTag = "prayer_hub_widget",
+                            onClick = { onOpenSub(MoreSub.WIDGET) }
+                        ),
+                        TarteelyHubItem(
+                            title = "مركز الإشعارات",
+                            subtitle = "إدارة الأذان والأذكار والمنبهات",
+                            icon = Icons.Default.Notifications,
+                            accent = teal,
+                            testTag = "prayer_hub_notifications",
+                            onClick = { onOpenSub(MoreSub.NOTIFICATIONS) }
+                        ),
+                        TarteelyHubItem(
+                            title = "تشخيص التنبيهات",
+                            subtitle = "فحص سبب تأخر أو فوات أي تنبيه",
+                            icon = Icons.Default.BugReport,
+                            accent = gold,
+                            testTag = "prayer_hub_diag",
+                            onClick = { onOpenSub(MoreSub.DIAG) }
+                        )
+                    ),
+                    compact = true
+                )
+            }
         }
     }
 }

@@ -18,6 +18,10 @@ object AdhanNotificationScheduler {
     // v2 channels: the old ones had no adhan sound; channel sound can't be changed after creation
     const val CHANNEL_ADHAN = "adhan_alerts_v3"
     const val CHANNEL_ADHAN_CUSTOM = "adhan_custom_v1"
+    // قناة صامتة تماماً لإشعار الأذان عند تشغيل الصوت عبر AdhanPlayerService حتى لا يعزف النظام صوت القناة المدمج مع صوت المؤذن المختار
+    const val CHANNEL_ADHAN_SILENT = "adhan_alert_silent_v1"
+    // قناة صامتة لإشعار "فات الأذان" حتى لا يُشغَّل أذان افتراضي بعد فوات الوقت
+    const val CHANNEL_ADHAN_MISSED = "adhan_missed_silent_v1"
     const val CHANNEL_AZKAR = "azkar_reminders_v2"
     const val CHANNEL_PRE = "prayer_soon_v1"
     const val CHANNEL_PRE_VOICE = "prayer_soon_v2"
@@ -129,6 +133,27 @@ object AdhanNotificationScheduler {
                 vibrationPattern = longArrayOf(0, 300, 200, 300)
             })
         }
+        // قناة صامتة تماماً مصاحبة لتشغيل الأذان عبر الخدمة: تمنع أنظمة أندرويد/Transsion من تشغيل صوت قناة آخر فوق المؤذن المختار
+        if (nm.getNotificationChannel(CHANNEL_ADHAN_SILENT) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL_ADHAN_SILENT, "تنبيه الأذان (صوت من التطبيق)", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "إشعار الأذان المرئي أثناء تشغيل صوت المؤذن المختار من التطبيق"
+                    setSound(null, null)
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 300, 200, 300)
+                    setShowBadge(true)
+                }
+            )
+        }
+        if (nm.getNotificationChannel(CHANNEL_ADHAN_MISSED) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL_ADHAN_MISSED, "تنبيهات الأذان الفائتة", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "إشعار نصي عند فوات موعد الأذان دون تشغيل صوت أذان افتراضي"
+                    setSound(null, null)
+                    enableVibration(false)
+                }
+            )
+        }
         if (nm.getNotificationChannel(CHANNEL_PRE) == null) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL_PRE, "الصلاة بعد قليل", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "تنبيه قبل الأذان بـ 10 دقائق"
@@ -150,6 +175,16 @@ object AdhanNotificationScheduler {
             )
         }
     }
+
+    /**
+     * اختيار قناة إشعار الأذان بشكل جذري يمنع ازدواج الصوت:
+     * - عند تشغيل الخدمة (المصدر الوحيد للصوت): قناة صامتة تماماً بدون أي صوت مدمج.
+     * - فقط عند فشل الخدمة بالكامل: قناة المؤذن الذي اختاره المستخدم (أو المخصصة الصامتة).
+     */
+    fun resolveAdhanNotificationChannel(
+        serviceStarted: Boolean,
+        fallbackVoiceChannel: String
+    ): String = if (serviceStarted) CHANNEL_ADHAN_SILENT else fallbackVoiceChannel
 
     fun iqamaSoundChannel(context: Context): String {
         val source = IqamaAudio.selected(context)

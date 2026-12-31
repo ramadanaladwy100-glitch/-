@@ -135,11 +135,26 @@ fun IslamiyatHubScreen(
             item { TarteelyHubGrid(items = libraryItems, compact = true) }
             item { TarteelySectionLabel("العبادات والأدوات") }
             item { TarteelyHubGrid(items = worshipTools, compact = true) }
+            item { TarteelySectionLabel("المكتبة والمظهر والدليل") }
+            item {
+                TarteelyHubGrid(
+                    items = listOf(
+                        TarteelyHubItem("المكتبة العامة", "كتب إسلامية مجانية بمصادرها", Icons.Default.MenuBook, accent = primary, testTag = "isl_library_pdf", onClick = { onOpenSub(MoreSub.LIBRARY) }),
+                        TarteelyHubItem("محاضرات وخطب", "روابط رسمية للمشايخ والعلماء", Icons.Default.Headphones, accent = gold, testTag = "isl_lectures", onClick = { onOpenSub(MoreSub.LECTURES) }),
+                        TarteelyHubItem("مشاركة الأجر", "نصوص قصيرة موثقة للمشاركة", Icons.Default.Share, accent = teal, testTag = "isl_reward", onClick = { onOpenSub(MoreSub.REWARD) }),
+                        TarteelyHubItem("الخطوط", "خط التطبيق وخط نص المصحف", Icons.Default.TextFields, accent = primary, testTag = "isl_fonts", onClick = { onOpenSub(MoreSub.FONTS) }),
+                        TarteelyHubItem("الخلفيات والمظهر", "خلفيات جاهزة أو من جهازك", Icons.Default.Wallpaper, accent = gold, testTag = "isl_wallpapers", onClick = { onOpenSub(MoreSub.WALLPAPERS) }),
+                        TarteelyHubItem("دليل الاستخدام", "شرح مبسّط لكل قسم بالتطبيق", Icons.Default.HelpOutline, accent = teal, testTag = "isl_guide", onClick = { onOpenSub(MoreSub.GUIDE) }),
+                        TarteelyHubItem("تطبيقاتنا", "تطبيقات أخرى من نفس المطوّر", Icons.Default.Apps, accent = primary, testTag = "isl_our_apps", onClick = { onOpenSub(MoreSub.OUR_APPS) })
+                    ),
+                    compact = true
+                )
+            }
             item {
                 TarteelyListCard(
-                    title = "جميع الأدوات والإضافات",
-                    subtitle = "المسجل، الويدجت، النسخ الاحتياطي، تشخيص التنبيهات، ودليل الاستخدام",
-                    icon = Icons.Default.Apps,
+                    title = "أدوات القارئ والنسخ الاحتياطي",
+                    subtitle = "المؤقت، النسخ الاحتياطي، حجم الخط، وإعدادات القراءة",
+                    icon = Icons.Default.SettingsBackupRestore,
                     testTag = "isl_more_legacy",
                     onClick = { onOpenSub(MoreSub.TOOLS) }
                 )

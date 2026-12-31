@@ -98,9 +98,14 @@ class AdhanAlertActivity : ComponentActivity() {
         // احتياطي: لو الإشعار ما وصلش، بعد ١٠ دقايق الشاشة تتحرر
         handler.postDelayed({ releaseScreen() }, 10 * 60_000L)
 
-        // لو الخدمة ما اشتغلتش من الريسيفر، الشاشة نفسها (وهي في المقدمة) تشغلها
+        // نتحقق فورًا من حالة الخدمة الفعلية لتفادي سباق استقبال البث الذي كان يشغّل إشعاراً صوتياً ثانياً بعد ٦ ثوانٍ
+        if (AdhanPlayerService.isPlayingNow || AdhanPlayerService.isPreparingOrPlaying) {
+            playingSeen = AdhanPlayerService.isPlayingNow
+        }
+
+        // لو الخدمة ما اشتغلتش من الريسيفر ولا تجهّز الصوت حالياً، الشاشة نفسها (وهي في المقدمة) تشغلها
         val audioFromService = intent.getBooleanExtra(EXTRA_AUDIO_IN_SERVICE, false)
-        if (!audioFromService) {
+        if (!audioFromService && !AdhanPlayerService.isPreparingOrPlaying && !AdhanPlayerService.isPlayingNow) {
             val started = AdhanPlayerService.start(
                 this,
                 iqama = false,
@@ -109,8 +114,12 @@ class AdhanAlertActivity : ComponentActivity() {
             )
             FsDiag.record(this, "service", if (started) "الشاشة طلبت تشغيل الخدمة" else "الشاشة فشلت تطلب الخدمة")
         }
-        // لو الصوت ما اشتغلش في أول ٦ ثواني: نعرض التشخيص ونطلع إشعار بصوت
-        handler.postDelayed({ if (!playingSeen) showDiagnosis("الصوت ما اشتغلش خلال ٦ ثواني") }, 6000)
+        // لو الصوت ما اشتغلش فعلياً في أول ١٠ ثوانٍ: نعرض التشخيص ونطلع إشعار احتياطي بدون تداخل
+        handler.postDelayed({
+            if (!playingSeen && !AdhanPlayerService.isPlayingNow && !AdhanPlayerService.isPreparingOrPlaying) {
+                showDiagnosis("الصوت ما اشتغلش خلال ١٠ ثواني")
+            }
+        }, 10_000L)
 
         val prayerName = resolvePrayerName(intent.getStringExtra(EXTRA_PRAYER_NAME) ?: "")
         val prayerTime = intent.getStringExtra(EXTRA_PRAYER_TIME) ?: ""
@@ -187,9 +196,9 @@ class AdhanAlertActivity : ComponentActivity() {
         }
     }
 
-    /** يعرض التشخيص بدل ما الشاشة تختفي، ويطلع إشعار بصوت كخطة بديلة */
+    /** يعرض التشخيص بدل ما الشاشة تختفي، ويطلع إشعار بصوت كخطة بديلة فقط لو الخدمة غير شغالة فعلاً */
     private fun showDiagnosis(reason: String) {
-        if (diagText.value != null) return
+        if (diagText.value != null || AdhanPlayerService.isPlayingNow) return
         releaseScreen()
         val body = buildString {
             appendLine("السبب: $reason")
@@ -198,10 +207,13 @@ class AdhanAlertActivity : ComponentActivity() {
         }
         diagText.value = body
         FsDiag.record(this@AdhanAlertActivity, "diag", reason)
-        postLoudFallback()
+        if (!AdhanPlayerService.isPlayingNow && !AdhanPlayerService.isPreparingOrPlaying) {
+            postLoudFallback()
+        }
     }
 
     private fun postLoudFallback() {
+        if (AdhanPlayerService.isPlayingNow || AdhanPlayerService.isPreparingOrPlaying) return
         try {
             com.example.data.notifications.AdhanNotificationScheduler.ensureChannels(this)
             val channel = com.example.data.notifications.NotificationPrefs.voiceChannelFor(
@@ -225,13 +237,18 @@ class AdhanAlertActivity : ComponentActivity() {
     private fun retryPlayback() {
         diagText.value = null
         playingSeen = false
+        cancelAdhanNotifications()
         val started = AdhanPlayerService.start(
             this,
             iqama = false,
             prayerIndex = intent.getIntExtra(EXTRA_PRAYER_INDEX, -1)
         )
         FsDiag.record(this, "service", "إعادة محاولة: $started")
-        handler.postDelayed({ if (!playingSeen) showDiagnosis("إعادة المحاولة ما اشتغلتش") }, 6000)
+        handler.postDelayed({
+            if (!playingSeen && !AdhanPlayerService.isPlayingNow && !AdhanPlayerService.isPreparingOrPlaying) {
+                showDiagnosis("إعادة المحاولة ما اشتغلتش")
+            }
+        }, 10_000L)
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -241,6 +258,11 @@ class AdhanAlertActivity : ComponentActivity() {
             when (i?.action) {
                 AdhanPlayerService.ACTION_ADHAN_PLAYING -> {
                     playingSeen = true
+                    runCatching {
+                        val nm = androidx.core.app.NotificationManagerCompat.from(this@AdhanAlertActivity)
+                        nm.cancel(AdhanPlayerService.FALLBACK_NOTIF_ID_ACTIVITY)
+                        nm.cancel(AdhanPlayerService.NOTIF_ID + 1)
+                    }
                     FsDiag.record(this@AdhanAlertActivity, "player", "الصوت شغال")
                 }
                 AdhanPlayerService.ACTION_ADHAN_FAILED -> {
@@ -250,7 +272,7 @@ class AdhanAlertActivity : ComponentActivity() {
                 AdhanPlayerService.ACTION_ADHAN_ENDED -> {
                     FsDiag.record(this@AdhanAlertActivity, "pray", "الأذان خلص: تحرير الشاشة")
                     val age = SystemClock.elapsedRealtime() - openedAtMs
-                    if (age < 8000 && !playingSeen) {
+                    if (age < 8000 && !playingSeen && !AdhanPlayerService.isPlayingNow) {
                         // وقف فورًا من غير ما يشتغل: دي مش نهاية أذان، دي مشكلة
                         showDiagnosis("الخدمة وقفت بعد ${age / 1000} ثانية")
                     } else {
@@ -317,11 +339,13 @@ class AdhanAlertActivity : ComponentActivity() {
         }
     }
 
-    /** يشيل إشعار الأذان (ومعه الشاشة الكاملة المرتبطة به) */
+    /** يشيل إشعار الأذان وإشعارات الاحتياط (ومعه الشاشة الكاملة المرتبطة به) */
     private fun cancelAdhanNotifications() {
         try {
             val nm = androidx.core.app.NotificationManagerCompat.from(this)
             for (id in 100..110) nm.cancel(id)
+            nm.cancel(AdhanPlayerService.FALLBACK_NOTIF_ID_ACTIVITY)
+            nm.cancel(AdhanPlayerService.NOTIF_ID + 1)
         } catch (_: Exception) {}
     }
 

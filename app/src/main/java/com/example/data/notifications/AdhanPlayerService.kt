@@ -72,16 +72,35 @@ class AdhanPlayerService : Service() {
             else -> "adhan_0"
         }
 
-        // منع تشغيل نفس الأذان أو الإقامة مرتين خلال 120 ثانية (أكبر من مهلة منبه الأمان 90 ثانية)
+        // منع تشغيل نفس الأذان أو الإقامة مرتين خلال 120 ثانية — محمي بقفل يغلق نافذة السباق قبل تهيئة MediaPlayer
         val now = System.currentTimeMillis()
-        if (!stopped && mediaPlayer != null && activePlaybackKey == eventKey && now - activeStartedAtMs < 120_000L) {
+        val isDup = synchronized(startLock) {
+            if (shouldIgnoreDuplicate(
+                    incomingKey = eventKey,
+                    nowMs = now,
+                    lastKey = lastAcceptedEventKey,
+                    lastAtMs = lastAcceptedAtMs,
+                    activeInService = !stopped && (isPreparingOrPlaying || mediaPlayer != null)
+                )
+            ) {
+                true
+            } else {
+                lastAcceptedEventKey = eventKey
+                lastAcceptedAtMs = now
+                activeEventKey = eventKey
+                isPreparingOrPlaying = true
+                false
+            }
+        }
+        if (isDup) {
             AdhanEventLog.record(this, AdhanEventLog.STAGE_DEDUP_SKIPPED, eventKey, "تم تجاهل طلب تشغيل مكرر لنفس التنبيه")
             return START_NOT_STICKY
         }
 
-        // إيقاف أي معاينة أو تنبيه قبل الصلاة حتى لا يتداخل صوتان في نفس الوقت
+        // إيقاف أي معاينة أو تنبيه قبل الصلاة أو مشغل أذان سابق حتى لا يتداخل صوتان في نفس الوقت
         runCatching { com.example.data.audio.AppAudioManager.current?.stop() }
         runCatching { PreVoiceService.stop(this) }
+        cancelFallbackNotifications()
 
         // نأخذ WakeLock فورًا هنا قبل تحضير الصوت أو الإقلاع على الثريد الخلفي حتى لا ينام المعالج في Doze
         acquireWakeLock()
@@ -136,6 +155,11 @@ class AdhanPlayerService : Service() {
             FsDiag.record(this, "service", "فشلت: $msg")
             FsDiag.record(this, "service_err", msg)
             AdhanEventLog.record(this, AdhanEventLog.STAGE_FAILED, eventKey, "فشل startForeground: $msg")
+            synchronized(startLock) {
+                isPlayingNow = false
+                isPreparingOrPlaying = false
+                if (activeEventKey == eventKey) activeEventKey = null
+            }
             broadcastFailed(msg)
             playFallbackSound(iqama)
             releaseWakeLock()
@@ -181,8 +205,9 @@ class AdhanPlayerService : Service() {
         return FGS_CHANNEL
     }
 
-    /** لو الخدمة فشلت: إشعار بصوت الأذان — أسوأ حالة يبقى التنبيه مسموع مش ساكت. */
+    /** لو الخدمة فشلت: إشعار بصوت المؤذن المختار — لا يعمل أبداً إذا كان هناك أذان شغال بالفعل. */
     private fun playFallbackSound(iqama: Boolean) {
+        if (isPlayingNow) return
         try {
             AdhanNotificationScheduler.ensureChannels(this)
             val channel = if (iqama) AdhanNotificationScheduler.iqamaSoundChannel(this)
@@ -195,9 +220,17 @@ class AdhanPlayerService : Service() {
                 .setAutoCancel(true)
                 .build()
             androidx.core.app.NotificationManagerCompat.from(this).notify(NOTIF_ID + 1, n)
-            FsDiag.record(this, "fallback", "إشعار بصوت الأذان على $channel")
+            FsDiag.record(this, "fallback", "إشعار بصوت على $channel")
         } catch (t: Throwable) {
             FsDiag.record(this, "fallback", "فشل: ${t.javaClass.simpleName}")
+        }
+    }
+
+    private fun cancelFallbackNotifications() {
+        runCatching {
+            val nm = androidx.core.app.NotificationManagerCompat.from(this)
+            nm.cancel(FALLBACK_NOTIF_ID_ACTIVITY)
+            nm.cancel(NOTIF_ID + 1)
         }
     }
 
@@ -253,9 +286,11 @@ class AdhanPlayerService : Service() {
                 if (custom != null) {
                     mp.setDataSource(custom.path)
                 } else {
+                    val resId = NotificationPrefs.rawForVoice(this, selectedVoice)
+                    val safeResId = if (resId != 0) resId else R.raw.adhan_egypt
                     mp.setDataSource(
                         this,
-                        android.net.Uri.parse("android.resource://$packageName/${NotificationPrefs.rawForVoice(this, selectedVoice)}")
+                        android.net.Uri.parse("android.resource://$packageName/$safeResId")
                     )
                 }
             }
@@ -285,6 +320,12 @@ class AdhanPlayerService : Service() {
                         LoudPlayback.attach(this@AdhanPlayerService, p)
                         boosted = true
                         p.start()
+                        synchronized(startLock) {
+                            isPlayingNow = true
+                            isPreparingOrPlaying = true
+                            activeEventKey = currentKey
+                        }
+                        cancelFallbackNotifications()
                         val boostNote = if (boostRes.applied) {
                             " • رُفع مؤقتاً ${boostRes.previousPct}%→${boostRes.activePct}%"
                         } else ""
@@ -358,7 +399,15 @@ class AdhanPlayerService : Service() {
     /** إيقاف فوري: مفيش أي استنى على المين ثريد */
     private fun stopPlayback() {
         stopped = true
+        val endedKey = activePlaybackKey
         activePlaybackKey = null
+        synchronized(startLock) {
+            isPlayingNow = false
+            isPreparingOrPlaying = false
+            if (activeEventKey == endedKey) activeEventKey = null
+            if (lastAcceptedEventKey == endedKey) lastAcceptedAtMs = 0L
+        }
+        cancelFallbackNotifications()
         releaseBoost()
         SilentDuringPrayer.release(this)
         MediaFocus.abandon(this)
@@ -434,6 +483,13 @@ class AdhanPlayerService : Service() {
 
     override fun onDestroy() {
         stopped = true
+        val endedKey = activePlaybackKey
+        activePlaybackKey = null
+        synchronized(startLock) {
+            isPlayingNow = false
+            isPreparingOrPlaying = false
+            if (activeEventKey == endedKey) activeEventKey = null
+        }
         releaseWakeLock()
         releaseBoost()
         SilentDuringPrayer.release(this)
@@ -463,10 +519,40 @@ class AdhanPlayerService : Service() {
         const val ACTION_ADHAN_FAILED = "com.example.action.ADHAN_FAILED"
         const val EXTRA_FAILURE = "failure"
         const val NOTIF_ID = 9001
+        const val FALLBACK_NOTIF_ID_ACTIVITY = 90
+        const val DEDUP_WINDOW_MS = 120_000L
         const val FGS_CHANNEL = "tarteeli_fgs_v1"
         const val EXTRA_IQAMA = "iqama"
         const val EXTRA_TRIAL = "trial"
         const val EXTRA_PRAYER_INDEX = "prayer_index"
+
+        private val startLock = Any()
+        @Volatile var isPlayingNow: Boolean = false
+            internal set
+        @Volatile var isPreparingOrPlaying: Boolean = false
+            internal set
+        @Volatile var activeEventKey: String? = null
+            internal set
+        @Volatile private var lastAcceptedEventKey: String? = null
+        @Volatile private var lastAcceptedAtMs: Long = 0L
+
+        /** قاعدة منع تكرار تشغيل نفس الأذان/الإقامة أو تداخل صوتين متقاربين خلال نافذة الحماية. */
+        fun shouldIgnoreDuplicate(
+            incomingKey: String,
+            nowMs: Long,
+            lastKey: String?,
+            lastAtMs: Long,
+            activeInService: Boolean
+        ): Boolean {
+            if (lastKey != null && lastKey == incomingKey && lastAtMs > 0L && (nowMs - lastAtMs) < DEDUP_WINDOW_MS) {
+                return true
+            }
+            // حماية إضافية: إذا كان هناك أذان شغال أو قيد التحضير بالفعل لنفس الصلاة
+            if (activeInService && lastKey == incomingKey && (nowMs - lastAtMs) < DEDUP_WINDOW_MS) {
+                return true
+            }
+            return false
+        }
 
         fun start(
             context: Context,

@@ -163,11 +163,7 @@ class AdhanReceiver : BroadcastReceiver() {
             else -> -1
         }
         val adhanVoiceId = NotificationPrefs.voiceFor(context, prayerIdx)
-        val channel = when (kind) {
-            "azkar" -> AdhanNotificationScheduler.CHANNEL_AZKAR
-            "pre" -> if (NotificationPrefs.preVoiceEnabled(context)) AdhanNotificationScheduler.CHANNEL_PRE_VOICE else AdhanNotificationScheduler.CHANNEL_PRE
-            else -> NotificationPrefs.voiceChannelFor(context, prayerIdx)
-        }
+        val fallbackAdhanChannel = NotificationPrefs.voiceChannelFor(context, prayerIdx)
 
         val launch = launchIntent(context)
         // الصوت بيشتغل من الخدمة قبل الإشعار، عشان لو الشاشة الكاملة ظهرت نقدر نشيل الإشعار
@@ -227,8 +223,20 @@ class AdhanReceiver : BroadcastReceiver() {
             playPreVoice(context, preIdx, shownTitle)
         } else false
 
-        // One audio path: full foreground playback when allowed; channel sound strictly as fallback.
+        // مصدر صوت واحد فقط: عند عمل الخدمة نستخدم قناة صامتة تماماً بلا أي صوت مدمج حتى لا يتجاهل النظام setSilent(true)
         val silentNotification = foregroundAudio || preServiceStarted
+        val channel = when (kind) {
+            "azkar" -> AdhanNotificationScheduler.CHANNEL_AZKAR
+            "pre" -> if (preServiceStarted || NotificationPrefs.preVoiceEnabled(context)) {
+                AdhanNotificationScheduler.CHANNEL_PRE_VOICE
+            } else {
+                AdhanNotificationScheduler.CHANNEL_PRE
+            }
+            else -> AdhanNotificationScheduler.resolveAdhanNotificationChannel(
+                serviceStarted = foregroundAudio,
+                fallbackVoiceChannel = fallbackAdhanChannel
+            )
+        }
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(shownTitle)
@@ -236,12 +244,15 @@ class AdhanReceiver : BroadcastReceiver() {
             .apply {
                 if (silentNotification) {
                     setSilent(true)
+                    setSound(null)
                 } else if (kind == "azkar" || kind == "pre") {
                     setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)
                 } else if (!NotificationPrefs.isCustomVoiceId(adhanVoiceId) && adhanVoiceId != "custom") {
                     setSound(NotificationPrefs.soundUri(context, adhanVoiceId))
                 } else {
-                    setSound(NotificationPrefs.soundUri(context, "egypt"))
+                    // لا نفرض الأذان المصري كصوت ثانٍ فوق صوت مخصص اختاره المستخدم
+                    setSilent(true)
+                    setSound(null)
                 }
             }
             .setAutoCancel(true)
@@ -309,11 +320,12 @@ class AdhanReceiver : BroadcastReceiver() {
                 context, req + 5000, launch,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            val n = NotificationCompat.Builder(context, AdhanNotificationScheduler.CHANNEL_ADHAN)
+            val n = NotificationCompat.Builder(context, AdhanNotificationScheduler.CHANNEL_ADHAN_MISSED)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle("فات الأذان")
                 .setContentText(title)
                 .setContentIntent(pi)
+                .setSilent(true)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .build()

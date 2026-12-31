@@ -129,11 +129,35 @@ fun QuranHubScreen(
             item { TarteelyHubGrid(items = items) }
             item {
                 TarteelyListCard(
-                    title = "كل القراء والتحميل بدون إنترنت",
-                    subtitle = "ابحث في قائمة القراء وحمّل السور للاستماع دون اتصال",
-                    icon = Icons.Default.Download,
-                    testTag = "quran_hub_reciters_dl",
-                    onClick = { onOpenSub(MoreSub.DOWNLOADS) }
+                    title = "استوديو تسجيل التلاوة (مسجل الصوت)",
+                    subtitle = "سجّل تلاوتك بجودة احترافية مع إزالة الضوضاء والصدى والمقارنة A/B",
+                    icon = Icons.Default.Mic,
+                    accent = gold,
+                    testTag = "quran_hub_recorder",
+                    onClick = { onOpenSub(MoreSub.RECORDER) }
+                )
+            }
+            item {
+                TarteelyHubGrid(
+                    items = listOf(
+                        TarteelyHubItem(
+                            title = "كل القراء",
+                            subtitle = "بحث واستماع لجميع القرّاء",
+                            icon = Icons.Default.PersonSearch,
+                            accent = emerald,
+                            testTag = "quran_hub_reciters",
+                            onClick = { onOpenSub(MoreSub.RECITERS) }
+                        ),
+                        TarteelyHubItem(
+                            title = "التنزيلات",
+                            subtitle = "السور المحمّلة بدون إنترنت",
+                            icon = Icons.Default.Download,
+                            accent = teal,
+                            testTag = "quran_hub_downloads",
+                            onClick = { onOpenSub(MoreSub.DOWNLOADS) }
+                        )
+                    ),
+                    compact = true
                 )
             }
             item {
