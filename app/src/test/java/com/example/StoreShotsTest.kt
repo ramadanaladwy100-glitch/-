@@ -81,7 +81,7 @@ class StoreShotsTest {
         runCatching { ReflectionHelpers.setStaticField(android.os.Build::class.java, "MODEL", "Galaxy A54") }
         runCatching {
             val am = app.getSystemService(AudioManager::class.java)
-            shadowOf(am).setStreamVolume(AudioManager.STREAM_ALARM, 7, 0)
+            am.setStreamVolume(AudioManager.STREAM_ALARM, 7, 0)
         }
         app.getSharedPreferences("tarteeli_profile", 0).edit().putString("name", "أحمد").apply()
         app.getSharedPreferences("tarteeli_mushaf", 0).edit().putBoolean("download_prompt_seen", true).apply()
