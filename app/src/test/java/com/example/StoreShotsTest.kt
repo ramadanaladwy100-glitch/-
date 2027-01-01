@@ -12,7 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -158,7 +158,8 @@ class StoreShotsTest {
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Box(Modifier.size(width = 340.dp, height = 230.dp).padding(6.dp)) {
+                    // مقاس طبيعي للكارت (مش محصور) عشان المواقيت تحت ما تتقطعش
+                    Box(Modifier.fillMaxWidth(0.94f)) {
                         WidgetLivePreviewCard(
                             typeKey = WidgetConfigStore.TYPE_PRAYER_LARGE,
                             cfg = WidgetConfig()
