@@ -140,7 +140,8 @@ fun TarteelyHomeScreen(
                         fontFamily = TarteelyDisplayFont,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = primary
+                        // على الخلفية الغامقة الـprimary غامق أوي وبيختفي، فالذهبي هو المقروء
+                        color = if (isDark) gold else primary
                     )
                     Text(
                         text = "$greeting  •  ${prayerTimes.hijriDateFormatted}",

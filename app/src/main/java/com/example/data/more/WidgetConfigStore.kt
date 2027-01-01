@@ -386,16 +386,16 @@ object WidgetConfigStore {
         context.getSharedPreferences("tarteeli_more", Context.MODE_PRIVATE).getInt("hijri_adjust", 0)
     } catch (_: Throwable) { 0 }
 
+    /**
+     * التاريخ الهجري للويدجت. بنحسبه من HijriUtils بوقت صريح (الآن + التعديل)،
+     * لأن IslamicCalendar من غير وقت بيطلع على بداية الحقبة (سنة ١٣٨٩هـ) في بعض البيئات.
+     */
     fun hijriString(context: Context, short: Boolean = false): String = try {
         val adjust = hijriAdjust(context)
-        val cal = android.icu.util.IslamicCalendar().apply {
-            calculationType = android.icu.util.IslamicCalendar.CalculationType.ISLAMIC_UMALQURA
-            add(android.icu.util.Calendar.DAY_OF_MONTH, adjust)
-        }
-        val d = cal.get(android.icu.util.Calendar.DAY_OF_MONTH)
-        val m = HijriUtils.MONTHS_AR[cal.get(android.icu.util.Calendar.MONTH)]
-        val y = cal.get(android.icu.util.Calendar.YEAR)
-        if (short) "$d $m" else "$d $m $y هـ"
+        val now = System.currentTimeMillis() + adjust * 24L * 60L * 60L * 1000L
+        val h = HijriUtils.of(now)
+        if (short) "${h.day} ${HijriUtils.MONTHS_AR[h.month]}"
+        else "${h.day} ${HijriUtils.MONTHS_AR[h.month]} ${h.year} هـ"
     } catch (_: Throwable) { "" }
 
     fun weekdayArabic(): String = try {

@@ -500,7 +500,9 @@ fun TarteelySectionLabel(
                 fontFamily = TarteelyDisplayFont,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                // نفس سبب عنوان الرئيسية: الـprimary على خلفية غامقة تباينه ضعيف
+                color = if (MaterialTheme.colorScheme.background.red < 0.25f) gold
+                        else MaterialTheme.colorScheme.primary
             )
         }
         if (!trailing.isNullOrBlank()) {

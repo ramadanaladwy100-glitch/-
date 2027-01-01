@@ -79,4 +79,16 @@ class PrePrayerAlarmTest {
         n.setIqamaDelay(app, 10); assertEquals(10, n.iqamaDelay(app))
         assertTrue(app.resources.getIdentifier("iqama_makkah", "raw", app.packageName) != 0)
     }
+
+    /**
+     * الويدجت كان بيعرض سنة ١٣٨٩هـ لأن IslamicCalendar اتعمل من غير وقت صريح فطلع على بداية الحقبة.
+     * التست بيمسك ده لو رجع تاني.
+     */
+    @Test fun hijri_string_has_a_current_hijri_year() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val text = com.example.data.more.WidgetConfigStore.hijriString(app, short = false)
+        val year = Regex("(\\d{4})").find(text)?.groupValues?.get(1)?.toIntOrNull()
+        assertNotNull("التاريخ الهجري فاضي أو مفيهوش سنة: '$text'", year)
+        assertTrue("سنة هجرية غير معقولة: '$text'", year!! in 1430..1480)
+    }
 }
