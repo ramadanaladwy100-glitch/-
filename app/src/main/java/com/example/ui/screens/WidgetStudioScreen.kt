@@ -79,7 +79,7 @@ fun WidgetLivePreviewCard(
 
     val heightDp = when (typeKey) {
         // 208 كانت ضيقة على المحتوى (ساعة + تاريخ + القادمة + صف المواقيت + آية) فصف المواقيت كان بيتقطع
-        WidgetConfigStore.TYPE_PRAYER_LARGE -> 236.dp
+        WidgetConfigStore.TYPE_PRAYER_LARGE -> 260.dp
         WidgetConfigStore.TYPE_PRAYER_SMALL -> 150.dp
         WidgetConfigStore.TYPE_KHATMA, WidgetConfigStore.TYPE_AZKAR -> 136.dp
         else -> 148.dp
