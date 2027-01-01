@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -26,7 +28,6 @@ import com.example.data.more.MoreStore
 import com.example.data.more.WidgetConfig
 import com.example.data.more.WidgetConfigStore
 import com.example.data.quran.QuranSurahTextProvider
-import com.example.ui.theme.THEME_EMERALD
 import com.example.data.notifications.SystemAlarm
 import com.example.ui.screens.AdhanScreen
 import com.example.ui.screens.AzkarScreen
@@ -89,6 +90,17 @@ class StoreShotsTest {
         SystemAlarm.arm(app, "adhan_0", System.currentTimeMillis() + 3 * 60 * 60_000L, pi)
     }
 
+    /** الثيم + خلفية الصفحة الحقيقية؛ من غيرها الرندر بيطلع على خلفية النافذة الغامقة. */
+    @androidx.compose.runtime.Composable
+    private fun Themed(content: @androidx.compose.runtime.Composable () -> Unit) {
+        MyApplicationTheme {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) { content() }
+        }
+    }
+
     private fun capture(name: String) {
         System.setProperty("roborazzi.test.record", "true")
         compose.onRoot().captureRoboImage("build/visual/$name.png")
@@ -98,7 +110,7 @@ class StoreShotsTest {
         seedCleanState()
         val vm = TarteeliViewModel(app)
         compose.setContent {
-            MyApplicationTheme { TarteelyHomeScreen(viewModel = vm, onOpenSub = { }) }
+            Themed { TarteelyHomeScreen(viewModel = vm, onOpenSub = { }) }
         }
         capture("store-1-home")
     }
@@ -106,30 +118,27 @@ class StoreShotsTest {
     @Test fun shot_adhan() {
         seedCleanState()
         val vm = TarteeliViewModel(app)
-        vm.setAppTheme(THEME_EMERALD)
-        compose.setContent { MyApplicationTheme { AdhanScreen(viewModel = vm) } }
+        compose.setContent { Themed { AdhanScreen(viewModel = vm) } }
         capture("store-2-adhan")
     }
 
     @Test fun shot_mushaf() {
         seedCleanState()
         val vm = TarteeliViewModel(app)
-        vm.setAppTheme(THEME_EMERALD)
-        compose.setContent { MyApplicationTheme { QuranScreen(viewModel = vm) } }
+        compose.setContent { Themed { QuranScreen(viewModel = vm) } }
         capture("store-3-mushaf")
     }
 
     @Test fun shot_azkar() {
         seedCleanState()
         val vm = TarteeliViewModel(app)
-        vm.setAppTheme(THEME_EMERALD)
-        compose.setContent { MyApplicationTheme { AzkarScreen(viewModel = vm) } }
+        compose.setContent { Themed { AzkarScreen(viewModel = vm) } }
         capture("store-4-azkar")
     }
 
     @Test fun shot_prophets() {
         seedCleanState()
-        compose.setContent { MyApplicationTheme { QisasScreen(onBack = { }) } }
+        compose.setContent { Themed { QisasScreen(onBack = { }) } }
         capture("store-5-prophets")
     }
 
@@ -138,7 +147,7 @@ class StoreShotsTest {
         seedCleanState()
         val cfg = WidgetConfigStore.load(app, 0, WidgetConfigStore.TYPE_PRAYER_LARGE)
         compose.setContent {
-            MyApplicationTheme {
+            Themed {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
