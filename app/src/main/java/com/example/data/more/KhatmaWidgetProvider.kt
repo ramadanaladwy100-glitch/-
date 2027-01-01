@@ -39,7 +39,7 @@ class KhatmaWidgetProvider : AppWidgetProvider() {
         fun build(context: Context, appWidgetId: Int = 0): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.widget_khatma)
             val cfg = WidgetConfigStore.load(context, appWidgetId, WidgetConfigStore.TYPE_KHATMA)
-            val pal = WidgetConfigStore.resolveColor(context, cfg.colorTheme)
+            val pal = WidgetConfigStore.resolveDesignColor(context, cfg)
 
             v.setImageViewBitmap(R.id.kh_bg, WidgetCanvasArt.renderCardBackground(context, 760, 400, cfg, 24f))
             v.setTextColor(R.id.w_khatma_label, pal.accent)

@@ -101,12 +101,15 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <ImageView
+            <AnalogClock
                 android:id="@+id/pcm_analog"
                 android:layout_width="60dp"
                 android:layout_height="60dp"
                 android:layout_marginStart="8dp"
-                android:contentDescription="ساعة عقارب" />
+                android:contentDescription="ساعة عقارب"
+                android:dial="@drawable/clock_dial"
+                android:hand_hour="@drawable/clock_hand_hour"
+                android:hand_minute="@drawable/clock_hand_minute" />
         </LinearLayout>
 
         <LinearLayout

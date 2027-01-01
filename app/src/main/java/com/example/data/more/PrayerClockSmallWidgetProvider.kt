@@ -40,18 +40,18 @@ class PrayerClockSmallWidgetProvider : AppWidgetProvider() {
         fun build(context: Context, appWidgetId: Int): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.widget_prayer_clock_small)
             val cfg = WidgetConfigStore.load(context, appWidgetId, WidgetConfigStore.TYPE_PRAYER_SMALL)
-            val pal = WidgetConfigStore.resolveColor(context, cfg.colorTheme)
+            val pal = WidgetConfigStore.resolveDesignColor(context, cfg)
 
             val bg = WidgetCanvasArt.renderCardBackground(context, 420, 420, cfg, 26f)
             v.setImageViewBitmap(R.id.pcs_bg, bg)
 
-            // Clock style
+            // Clock style (native launcher-driven AnalogClock with live second hand on API 31+)
             val showAnalog = cfg.clockStyle == WidgetConfigStore.CLOCK_ANALOG || cfg.clockStyle == WidgetConfigStore.CLOCK_BOTH
             val showDigital = cfg.clockStyle == WidgetConfigStore.CLOCK_DIGITAL || cfg.clockStyle == WidgetConfigStore.CLOCK_BOTH
             v.setViewVisibility(R.id.pcs_analog, if (showAnalog) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.pcs_time, if (showDigital) View.VISIBLE else View.GONE)
             if (showAnalog) {
-                v.setImageViewBitmap(R.id.pcs_analog, WidgetCanvasArt.renderAnalogClock(context, 160, cfg))
+                WidgetCanvasArt.applyLiveAnalogClock(context, v, R.id.pcs_analog, 180, cfg)
             }
             val fmt = if (cfg.use24Hour) "HH:mm" else "h:mm"
             v.setCharSequence(R.id.pcs_time, "setFormat12Hour", fmt)

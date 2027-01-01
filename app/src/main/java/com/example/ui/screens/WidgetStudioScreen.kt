@@ -55,8 +55,8 @@ fun WidgetLivePreviewCard(
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
-    val pal = remember(cfg.colorTheme) { WidgetConfigStore.resolveColor(ctx, cfg.colorTheme) }
-    val bgSpec = remember(cfg.backgroundId) { WidgetConfigStore.resolveBg(cfg.backgroundId) }
+    val design = remember(cfg.designId) { WidgetDesigns.byId(cfg.designId) }
+    val pal = remember(design) { WidgetDesigns.toColorSpec(design) }
     val times = remember { WidgetConfigStore.fivePrayers(ctx) }
     val next = remember(times) { WidgetConfigStore.nextPrayerDetails(times) }
     val nextIdx = next?.first ?: 2
@@ -72,8 +72,6 @@ fun WidgetLivePreviewCard(
     val lastPage = remember { WidgetConfigStore.lastReadPage(ctx) }
     val zikr = remember { WidgetConfigStore.currentAzkarPool().first() }
 
-    val bgTop = Color(pal.bgTop)
-    val bgBottom = Color(pal.bgBottom)
     val accent = Color(pal.accent)
     val textP = Color(pal.textPrimary)
     val textS = Color(pal.textSecondary)
@@ -89,14 +87,8 @@ fun WidgetLivePreviewCard(
     val showAnalog = cfg.clockStyle == WidgetConfigStore.CLOCK_ANALOG || cfg.clockStyle == WidgetConfigStore.CLOCK_BOTH
     val showDigital = cfg.clockStyle == WidgetConfigStore.CLOCK_DIGITAL || cfg.clockStyle == WidgetConfigStore.CLOCK_BOTH
 
-    val cardBgModifier = if (cfg.transparentBg) {
-        Modifier.background(
-            Brush.linearGradient(
-                listOf(Color(0xFF1D2C28).copy(alpha = 0.25f), Color(0xFF0E1A18).copy(alpha = 0.12f))
-            )
-        )
-    } else {
-        Modifier.background(Brush.linearGradient(listOf(bgTop, bgBottom)))
+    val bgBmp = remember(cfg.designId, cfg.backgroundId, cfg.transparentBg) {
+        WidgetCanvasArt.renderCardBackground(ctx, 720, 420, cfg, 24f)
     }
 
     Box(
@@ -104,48 +96,13 @@ fun WidgetLivePreviewCard(
             .fillMaxWidth()
             .height(heightDp)
             .clip(RoundedCornerShape(22.dp))
-            .then(cardBgModifier)
-            .border(
-                if (cfg.transparentBg) 1.dp else if (cfg.designVariant == 0) 2.dp else 1.dp,
-                if (cfg.transparentBg) accent.copy(alpha = 0.45f)
-                else if (cfg.designVariant == 0) accent.copy(alpha = 0.78f)
-                else borderColor,
-                RoundedCornerShape(22.dp)
-            )
     ) {
-        if (!cfg.transparentBg) {
-            // Optional mosque / architectural photo backdrop
-            val resId = when (cfg.backgroundId) {
-                WidgetConfigStore.BG_GRADIENT -> null
-                WidgetConfigStore.BG_ARCH_EMERALD -> if (typeKey == WidgetConfigStore.TYPE_PRAYER_LARGE) R.drawable.tarteeli_clock_bg else R.drawable.bg_lanterns
-                WidgetConfigStore.BG_ARCH_CRIMSON -> if (typeKey == WidgetConfigStore.TYPE_PRAYER_LARGE) R.drawable.tarteeli_clock_bg_crimson else R.drawable.bg_kaaba
-                else -> bgSpec.drawableRes
-            }
-            if (resId != null) {
-                Image(
-                    painter = painterResource(resId),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                    alpha = if (pal.isLight) 0.16f else 0.42f
-                )
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(Brush.verticalGradient(listOf(bgTop.copy(alpha = 0.45f), bgBottom.copy(alpha = 0.78f))))
-                )
-            }
-
-            // Inner royal border for variant 0
-            if (cfg.designVariant == 0) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(6.dp)
-                        .border(0.8.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(17.dp))
-                )
-            }
-        }
+        Image(
+            bitmap = bgBmp.asImageBitmap(),
+            contentDescription = design.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
 
         when (typeKey) {
             WidgetConfigStore.TYPE_PRAYER_SMALL -> {
@@ -342,6 +299,7 @@ private fun PreviewAnalogBadge(cfg: WidgetConfig, size: androidx.compose.ui.unit
         }
     }
     val bmp = remember(
+        cfg.designId,
         cfg.colorTheme,
         cfg.analogDialStyle,
         cfg.arabicNumerals,
@@ -769,6 +727,29 @@ fun WidgetStudioScreen(onBack: () -> Unit) {
                     }
                 }
             }
+
+            // Unified 14-Design Gallery (Swipe + Fixed Prev/Next/Apply + Thumbnails)
+            WidgetDesignGallery(
+                typeKey = selectedItem.typeKey,
+                currentCfg = draftCfg,
+                appliedDesignId = draftCfg.designId,
+                onApplyDesign = { designId ->
+                    val updated = WidgetConfigStore.applyDesignPreservingSettings(draftCfg, designId)
+                    draftCfg = updated
+                    WidgetConfigStore.saveTemplate(ctx, selectedItem.typeKey, updated)
+                    // Update existing instances of this widget type keeping each widget's other preferences intact!
+                    activeWidgets.filter { it.second == selectedItem.typeKey }.forEach { (wid, typeK, _) ->
+                        val wCfg = WidgetConfigStore.load(ctx, wid, typeK)
+                        WidgetConfigStore.saveForWidget(ctx, wid, typeK, WidgetConfigStore.applyDesignPreservingSettings(wCfg, designId))
+                    }
+                    WidgetConfigStore.refreshType(ctx, selectedItem.typeKey)
+                    Toast.makeText(
+                        ctx,
+                        "تم تطبيق تصميم «${WidgetDesigns.byId(designId).title}» وتحديث الويدجت ✓",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            )
 
             // Full customization panel
             Card(

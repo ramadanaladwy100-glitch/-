@@ -77,7 +77,7 @@ class AzkarWidgetProvider : AppWidgetProvider() {
         fun build(context: Context, appWidgetId: Int = 0): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.widget_azkar)
             val cfg = WidgetConfigStore.load(context, appWidgetId, WidgetConfigStore.TYPE_AZKAR)
-            val pal = WidgetConfigStore.resolveColor(context, cfg.colorTheme)
+            val pal = WidgetConfigStore.resolveDesignColor(context, cfg)
 
             v.setImageViewBitmap(R.id.az_bg, WidgetCanvasArt.renderCardBackground(context, 760, 420, cfg, 24f))
             v.setTextColor(R.id.az_title, pal.accent)

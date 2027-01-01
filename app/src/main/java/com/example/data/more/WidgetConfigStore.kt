@@ -32,7 +32,8 @@ data class WidgetConfig(
     val customNumeralColor: Int = 0,
     val customHandColor: Int = 0,
     val customBgColor: Int = 0,
-    val transparentBg: Boolean = false
+    val transparentBg: Boolean = false,
+    val designId: String = WidgetDesigns.ID_ROYAL
 )
 
 data class WidgetColorSpec(
@@ -251,6 +252,18 @@ object WidgetConfigStore {
     fun resolveBg(bgId: String): WidgetBgSpec =
         BACKGROUNDS.firstOrNull { it.id == bgId } ?: BACKGROUNDS.first()
 
+    /** يعيد لوحة الألوان الفعلية للتصميم المختار من مكتبة التصميمات الـ 14. */
+    fun resolveDesignColor(context: Context, cfg: WidgetConfig): WidgetColorSpec {
+        val design = WidgetDesigns.byId(cfg.designId)
+        return WidgetDesigns.toColorSpec(design)
+    }
+
+    /** يعيد إعدادات جديدة عند تطبيق تصميم مع الحفاظ على جميع تفضيلات المستخدم الأخرى. */
+    fun applyDesignPreservingSettings(cfg: WidgetConfig, designId: String): WidgetConfig {
+        val d = WidgetDesigns.byId(designId)
+        return cfg.copy(designId = d.id)
+    }
+
     /** يقرأ إعدادات ويدجت معيّنة بـ [appWidgetId]، أو يرجّع القالب الافتراضي لنوعها. */
     fun load(context: Context, appWidgetId: Int, typeKey: String): WidgetConfig {
         val pr = p(context)
@@ -283,7 +296,8 @@ object WidgetConfigStore {
             customNumeralColor = pr.getInt("${prefix}num_color", 0),
             customHandColor = pr.getInt("${prefix}hand_color", 0),
             customBgColor = pr.getInt("${prefix}bg_color", 0),
-            transparentBg = pr.getBoolean("${prefix}trans_bg", false)
+            transparentBg = pr.getBoolean("${prefix}trans_bg", false),
+            designId = pr.getString("${prefix}design_id", WidgetDesigns.ID_ROYAL) ?: WidgetDesigns.ID_ROYAL
         )
     }
 
@@ -318,6 +332,7 @@ object WidgetConfigStore {
             .remove("${prefix}hand_color")
             .remove("${prefix}bg_color")
             .remove("${prefix}trans_bg")
+            .remove("${prefix}design_id")
             .remove("az_idx_$appWidgetId")
             .remove("az_cnt_$appWidgetId")
             .remove("ay_idx_$appWidgetId")
@@ -340,6 +355,7 @@ object WidgetConfigStore {
         ed.putInt("${prefix}hand_color", cfg.customHandColor)
         ed.putInt("${prefix}bg_color", cfg.customBgColor)
         ed.putBoolean("${prefix}trans_bg", cfg.transparentBg)
+        ed.putString("${prefix}design_id", cfg.designId)
     }
 
     // ---- Per-widget interactive states (Azkar counter & Ayah index) ----

@@ -41,7 +41,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
         fun build(context: Context, appWidgetId: Int = 0): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.widget_digital_clock)
             val cfg = WidgetConfigStore.load(context, appWidgetId, WidgetConfigStore.TYPE_DIGITAL_CLOCK)
-            val pal = WidgetConfigStore.resolveColor(context, cfg.colorTheme)
+            val pal = WidgetConfigStore.resolveDesignColor(context, cfg)
 
             v.setImageViewBitmap(R.id.dc_bg, WidgetCanvasArt.renderCardBackground(context, 760, 400, cfg, 24f))
 
@@ -50,7 +50,7 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             v.setViewVisibility(R.id.dc_analog, if (showAnalog) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.dc_time, if (showDigital) View.VISIBLE else View.GONE)
             if (showAnalog) {
-                v.setImageViewBitmap(R.id.dc_analog, WidgetCanvasArt.renderAnalogClock(context, 160, cfg))
+                WidgetCanvasArt.applyLiveAnalogClock(context, v, R.id.dc_analog, 192, cfg)
             }
 
             val fmt = if (cfg.use24Hour) "HH:mm" else "h:mm a"

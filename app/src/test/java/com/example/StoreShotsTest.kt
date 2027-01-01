@@ -146,7 +146,7 @@ class StoreShotsTest {
                     Box(Modifier.size(width = 340.dp, height = 230.dp).padding(6.dp)) {
                         WidgetLivePreviewCard(
                             typeKey = WidgetConfigStore.TYPE_PRAYER_LARGE,
-                            cfg = WidgetConfig
+                            cfg = WidgetConfig()
                         )
                     }
                 }

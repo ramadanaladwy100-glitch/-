@@ -1,0 +1,30 @@
+مصادر وتراخيص تسجيلات الأذان المدمجة في تطبيق ترتيلي
+=====================================================
+
+تم ترقية وإعادة معالجة (Remastering & Loudness Normalization) تسجيلات الأذان لتقليل الضوضاء
+ومنع التشويه (Clipping) وتوحيد مستوى الصوت عند نحو -15 LUFS مع الحفاظ على خامة صوت المؤذنين الطبيعية.
+
+التسجيلات المستبدلة بنسخ أعلى جودة (44.1 kHz Stereo — Public Domain Mark 1.0):
+المصدر: Internet Archive — مجموعه "azaan-of-world-mosques_202608"
+الترخيص: https://creativecommons.org/publicdomain/mark/1.0/
+
+1. adhan_makkah.mp3
+   - الملف الأصلي: "1st Haram Makkah best.mp3" (44.1 kHz Stereo, 204.9s)
+2. adhan_abdulbasit.mp3
+   - الملف الأصلي: "Cairo Abdul Baset.mp3" (44.1 kHz Stereo, 200.7s)
+3. adhan_alimulla.mp3
+   - الملف الأصلي: "4th Haram Makkah by Mulla.mp3" (44.1 kHz Stereo, 175.6s)
+4. adhan_madinah.mp3
+   - الملف الأصلي: "عبدالعزيز بخاري (Madinah)" (44.1 kHz Stereo, 276.6s)
+
+التسجيلات المعاد معالجتها وتحسينها من ملفات التطبيق الأصلية (مع الحفاظ على أصوات المؤذنين):
+5. adhan_alafasy.mp3 (48 kHz Stereo — إزالة التشويه وتوحيد المستوى)
+6. adhan_egypt.mp3 (44.1 kHz Stereo — تقليل ضوضاء خفيف وتوحيد المستوى)
+7. adhan_tobar.mp3 (44.1 kHz Stereo — تنقية وتوحيد المستوى)
+8. adhan_custom.mp3 (44.1 kHz Stereo — تنقية وتوحيد المستوى)
+9. adhan_minshawi.mp3 (32 kHz Mono — معالجة من المصدر الأصلي 16kbps وتقليل الضوضاء وتوحيد المستوى)
+10. adhan_refaat.mp3 (32 kHz Mono — معالجة من المصدر الأصلي 16kbps وإزالة التشويه وتوحيد المستوى)
+
+ملاحظة حول الإقامة:
+لا يحتوي التطبيق حاليًا على ملفات إقامة مدمجة في res/raw/؛ يمكن للمستخدم استيراد ملف الإقامة
+الخاص به من الجهاز أو استخدام نغمة التنبيه الافتراضية دون الإنترنت.

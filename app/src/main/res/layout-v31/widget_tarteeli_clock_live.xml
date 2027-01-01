@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/tw_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:contentDescription="ساعة ترتيلي" />
+
+    <!-- ساعة عقارب حقيقية مدفوعة من نظام أندرويد: عقارب الساعات والدقائق والثواني تتحرك بدقة كل ثانية بدون إيقاظ المعالج -->
+    <FrameLayout
+        android:id="@+id/tw_analog_box"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layoutDirection="ltr">
+
+        <AnalogClock
+            android:id="@+id/tw_analog"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_gravity="top|left"
+            android:dial="@drawable/clock_dial"
+            android:hand_hour="@drawable/clock_hand_hour"
+            android:hand_minute="@drawable/clock_hand_minute"
+            android:hand_second="@drawable/clock_hand_second" />
+    </FrameLayout>
+
+    <TextClock
+        android:id="@+id/tw_time"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|right"
+        android:gravity="top|right"
+        android:layoutDirection="ltr"
+        android:includeFontPadding="false"
+        android:fontFamily="@font/cairo"
+        android:textStyle="bold"
+        android:textColor="#F2DEA4"
+        android:shadowColor="#AA000000"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="5"
+        android:format12Hour="h:mm:ss"
+        android:format24Hour="H:mm:ss" />
+
+    <TextClock
+        android:id="@+id/tw_ampm"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|left"
+        android:gravity="top|left"
+        android:layoutDirection="ltr"
+        android:includeFontPadding="false"
+        android:fontFamily="@font/cairo"
+        android:textStyle="bold"
+        android:textColor="#F2DEA4"
+        android:shadowColor="#AA000000"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="5"
+        android:format12Hour="a"
+        android:format24Hour="" />
+
+    <Chronometer
+        android:id="@+id/tw_count"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:gravity="top|center_horizontal"
+        android:includeFontPadding="false"
+        android:fontFamily="@font/cairo"
+        android:textStyle="bold"
+        android:textColor="#F2DEA4"
+        android:shadowColor="#AA000000"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="5"
+        android:countDown="true"
+        android:format="%s" />
+
+    <FrameLayout
+        android:id="@+id/tw_medallion_box"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <ImageView
+            android:id="@+id/tw_medallion"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_gravity="end|top"
+            android:contentDescription="الصلاة على النبي"
+            android:src="@drawable/salawat_widget_line" />
+    </FrameLayout>
+</FrameLayout>

@@ -171,11 +171,11 @@ object TarteeliClockDesign {
                 canvas.drawText(model.city, 790f, 944f, paint(context, 40f, Paint.Align.RIGHT, false))
             }
 
-            // عقارب الساعة والدقيقة بتترسم عادي في الويدجت كمان (رمضان طلبها) —
-            // الويدجت بيعيد رسم نفسه على رأس كل دقيقة، فالوقت الرقمي والعقارب بيقروا نفس الساعة.
-            // عقرب الثواني بيتـرسم في الويدجت كمان (قرار رمضان النهائي): الويدجت بيعيد رسم
-            // نفسه كل ثانية والشاشة مفتوحة بس، وبيقف أول ما تقفل (شوف scheduleTick).
-            drawHands(canvas, model, secondHand = true)
+            // على أندرويد 12+ (live == true)، يدير عنصر <AnalogClock> الأصلي في اللانشر
+            // عقارب الساعات والدقائق والثواني كل ثانية مباشرة — نتخطى رسمها الثابت لمنع الازدواج.
+            if (!live) {
+                drawHands(canvas, model, secondHand = true)
+            }
 
             canvas.restore()
             out

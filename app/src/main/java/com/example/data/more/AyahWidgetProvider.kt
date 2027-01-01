@@ -64,7 +64,7 @@ class AyahWidgetProvider : AppWidgetProvider() {
         fun build(context: Context, appWidgetId: Int = 0): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.widget_ayah)
             val cfg = WidgetConfigStore.load(context, appWidgetId, WidgetConfigStore.TYPE_AYAH)
-            val pal = WidgetConfigStore.resolveColor(context, cfg.colorTheme)
+            val pal = WidgetConfigStore.resolveDesignColor(context, cfg)
 
             v.setImageViewBitmap(R.id.ay_bg, WidgetCanvasArt.renderCardBackground(context, 720, 380, cfg, 24f))
             v.setTextColor(R.id.w_ayah_label, pal.accent)

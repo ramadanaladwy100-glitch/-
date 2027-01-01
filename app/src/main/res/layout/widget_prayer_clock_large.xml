@@ -116,12 +116,15 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <ImageView
+            <AnalogClock
                 android:id="@+id/pcl_analog"
                 android:layout_width="78dp"
                 android:layout_height="78dp"
                 android:layout_marginStart="8dp"
-                android:contentDescription="ساعة عقارب إسلامية" />
+                android:contentDescription="ساعة عقارب إسلامية"
+                android:dial="@drawable/clock_dial"
+                android:hand_hour="@drawable/clock_hand_hour"
+                android:hand_minute="@drawable/clock_hand_minute" />
         </LinearLayout>
 
         <!-- مساحة تفاعلية شفافة فوق بطاقات الصلوات الخمس المرسومة بالخلفية -->

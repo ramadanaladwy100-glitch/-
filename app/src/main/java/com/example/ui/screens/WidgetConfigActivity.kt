@@ -110,6 +110,22 @@ class WidgetConfigActivity : ComponentActivity() {
                         ) {
                             Text("معاينة مباشرة", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
                             WidgetLivePreviewCard(typeKey = typeKey, cfg = cfg)
+                            WidgetDesignGallery(
+                                typeKey = typeKey,
+                                currentCfg = cfg,
+                                appliedDesignId = cfg.designId,
+                                onApplyDesign = { designId ->
+                                    val updated = WidgetConfigStore.applyDesignPreservingSettings(cfg, designId)
+                                    cfg = updated
+                                    WidgetConfigStore.saveForWidget(this@WidgetConfigActivity, appWidgetId, typeKey, updated)
+                                    updateSingleWidget(appWidgetId, typeKey)
+                                    android.widget.Toast.makeText(
+                                        this@WidgetConfigActivity,
+                                        "تم تطبيق تصميم «${WidgetDesigns.byId(designId).title}» ✓",
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            )
                             Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(14.dp)) {
                                     WidgetCustomizationPanel(typeKey = typeKey, cfg = cfg) { cfg = it }

@@ -128,8 +128,12 @@ open class TarteeliClockWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        /** التكة الجاية — بتبدأ بس لو الشاشة مفتوحة (مفيش تحديث كل ثانية في وضع النوم) */
+        /** التكة الجاية — للأجهزة الأقدم من أندرويد 12 فقط؛ على أندرويد 12+ يحرّك اللانشر عقرب الثواني أصليًا بدون إيقاظ المعالج */
         fun scheduleTick(context: Context, delayMs: Long = TICK_MS, cls: Class<*> = TarteeliClockWidgetProvider::class.java) {
+            if (Build.VERSION.SDK_INT >= 31) {
+                stopTicking(context, cls)
+                return
+            }
             if (!screenOn(context)) return
             try {
                 val am = context.getSystemService(AlarmManager::class.java) ?: return
@@ -791,6 +795,24 @@ open class TarteeliClockWidgetProvider : AppWidgetProvider() {
                 (-centreOffset).coerceAtLeast(0),
                 0
             )
+
+            // ساعة العقارب الحيّة: موضوعة بالضبط فوق مركز المينا (345, 348) داخل تصميم 1536×1024
+            // نصف قطر 196 يطابق أطوال العقارب الأصلية، ويديرها اللانشر مباشرة كل ثانية بدون استنزاف بطارية
+            if (Build.VERSION.SDK_INT >= 31) {
+                val halfR = 196f
+                val boxSizePx = (halfR * 2f * k).coerceAtLeast(24f)
+                val padLeft = dx(345f - halfR).toInt().coerceAtLeast(0)
+                val padTop = dy(348f - halfR).toInt().coerceAtLeast(0)
+                v.setViewLayoutWidth(R.id.tw_analog, boxSizePx, TypedValue.COMPLEX_UNIT_PX)
+                v.setViewLayoutHeight(R.id.tw_analog, boxSizePx, TypedValue.COMPLEX_UNIT_PX)
+                v.setViewPadding(R.id.tw_analog_box, padLeft, padTop, 0, 0)
+                WidgetCanvasArt.applyLiveHandsOnly(
+                    views = v,
+                    viewId = R.id.tw_analog,
+                    sizePx = 220,
+                    showSecondHand = true
+                )
+            }
         }
 
         /** يصغّر النص لو أعرض من المساحة المتاحة (عشان ما يتعداش حدود الكارت في أي مقاس) */
