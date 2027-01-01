@@ -27,8 +27,6 @@ import com.example.data.more.WidgetConfig
 import com.example.data.more.WidgetConfigStore
 import com.example.data.quran.QuranSurahTextProvider
 import com.example.ui.theme.THEME_EMERALD
-import org.robolectric.util.ReflectionHelpers
-import android.media.AudioManager
 import com.example.data.notifications.SystemAlarm
 import com.example.ui.screens.AdhanScreen
 import com.example.ui.screens.AzkarScreen
@@ -75,14 +73,6 @@ class StoreShotsTest {
         }
         DashboardPrefs.setHomeStyle(app, DashboardPrefs.HOME_TARTEELY)
         QuranSurahTextProvider.init(app)
-        // بيئة الاختبار بتظهر كجهاز اسمه robolectric وده بيدخّل كارت «إعدادات الخلفية» في شاشة الأذان
-        runCatching { ReflectionHelpers.setStaticField(android.os.Build::class.java, "MANUFACTURER", "samsung") }
-        runCatching { ReflectionHelpers.setStaticField(android.os.Build::class.java, "BRAND", "samsung") }
-        runCatching { ReflectionHelpers.setStaticField(android.os.Build::class.java, "MODEL", "Galaxy A54") }
-        runCatching {
-            val am = app.getSystemService(AudioManager::class.java)
-            am.setStreamVolume(AudioManager.STREAM_ALARM, 7, 0)
-        }
         app.getSharedPreferences("tarteeli_profile", 0).edit().putString("name", "أحمد").apply()
         app.getSharedPreferences("tarteeli_mushaf", 0).edit().putBoolean("download_prompt_seen", true).apply()
         MoreStore.savePrayerTimes(
