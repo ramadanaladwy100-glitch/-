@@ -52,8 +52,17 @@ class StoreShotsTest {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val nm = app.getSystemService(NotificationManager::class.java)
         shadowOf(nm).setNotificationsEnabled(true)
+        // نسخة Robolectric عندنا مش فيها Setter مباشر لاستثناء البطارية، فبنجرّبه بالانعكاس
+        // على أسماء/توقيعات محتملة؛ لو مفيش، الكارت هيفضل ظاهر وده هيبان في اللقطة.
         val pm = app.getSystemService(PowerManager::class.java)
-        shadowOf(pm).setIsIgnoringBatteryOptimizations(app.packageName, true)
+        val spm: Any = shadowOf(pm)
+        runCatching {
+            val m = spm.javaClass.methods.firstOrNull {
+                it.name in setOf("setIsIgnoringBatteryOptimizations", "setIgnoringBatteryOptimizations") &&
+                    it.parameterTypes.size == 2
+            }
+            m?.invoke(spm, app.packageName, true)
+        }
         DashboardPrefs.setHomeStyle(app, DashboardPrefs.HOME_TARTEELY)
         MoreStore.savePrayerTimes(
             app,
